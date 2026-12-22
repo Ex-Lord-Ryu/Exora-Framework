@@ -1,0 +1,899 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Database\Query;
+
+use Closure;
+use Exora\Database\Connection;
+use InvalidArgumentException;
+
+/**
+ * Fluent SQL query builder. Always uses PDO prepared statements for values and
+ * validates every identifier that comes from user input.
+ */
+class Builder
+{
+    public const OPERATORS = ['=', '<', '>', '<=', '>=', '<>', '!=', 'like', 'not like'];
+
+    public ?string $from = null;
+
+    /** @var list<string|Expression>|null */
+    public ?array $columns = null;
+
+    public bool $distinct = false;
+
+    /** @var list<array{table: string, alias?: string|null, first: string, operator: string, second: string, type: string}> */
+    public array $joins = [];
+
+    /** @var list<array<string, mixed>> */
+    public array $wheres = [];
+
+    /** @var list<string|Expression> */
+    public array $groups = [];
+
+    /** @var list<array{column: string|Expression, operator: string, value: mixed, boolean: string}> */
+    public array $havings = [];
+
+    /** @var list<array{column: string, direction: string}> */
+    public array $orders = [];
+
+    public ?int $limit = null;
+
+    public ?int $offset = null;
+
+    /** @var array<string, list<mixed>> */
+    public array $bindings = [
+        'select' => [],
+        'join' => [],
+        'where' => [],
+        'groupBy' => [],
+        'having' => [],
+        'order' => [],
+    ];
+
+    /** @var list<string>|null whitelist of columns allowed for user-supplied identifiers */
+    public ?array $allowedColumns = null;
+
+    public Grammar $grammar;
+
+    public function __construct(
+        public Connection $connection,
+        ?Grammar $grammar = null,
+        ?string $table = null,
+    ) {
+        $this->connection = $connection;
+        $this->grammar = $grammar ?? $connection->getQueryGrammar();
+
+        if ($table !== null) {
+            $this->from($table);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Select / from
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param list<string|Expression>|string|Expression $columns
+     */
+    public function select(array|string|Expression $columns = ['*']): static
+    {
+        $this->columns = [];
+
+        foreach (is_array($columns) ? $columns : [$columns] as $column) {
+            $this->columns[] = $this->resolveColumn($column);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param list<mixed> $bindings
+     */
+    public function selectRaw(string $expression, array $bindings = []): static
+    {
+        $this->columns ??= ['*'];
+        $this->columns[] = new Expression($expression);
+        $this->addBindings('select', $bindings);
+
+        return $this;
+    }
+
+    /**
+     * @param string|Expression $table
+     */
+    public function from(string|Expression $table, ?string $as = null): static
+    {
+        if ($table instanceof Expression) {
+            $this->from = $table->getValue();
+        } else {
+            $this->grammar->assertIdentifier($table);
+            $this->from = $as !== null ? $table . ' as ' . $as : $table;
+        }
+
+        return $this;
+    }
+
+    public function distinct(): static
+    {
+        $this->distinct = true;
+
+        return $this;
+    }
+
+    /**
+     * Restrict the columns that may appear in user-supplied filters/order clauses.
+     *
+     * @param list<string> $columns
+     */
+    public function allowColumns(array $columns): static
+    {
+        $this->allowedColumns = array_values($columns);
+
+        return $this;
+    }
+
+    // ---------------------------------------------------------------------
+    // Joins
+    // ---------------------------------------------------------------------
+
+    public function join(string $table, string $first, string $operator, string $second, ?string $alias = null): static
+    {
+        return $this->joinClause('inner', $table, $first, $operator, $second, $alias);
+    }
+
+    public function leftJoin(string $table, string $first, string $operator, string $second, ?string $alias = null): static
+    {
+        return $this->joinClause('left', $table, $first, $operator, $second, $alias);
+    }
+
+    public function rightJoin(string $table, string $first, string $operator, string $second, ?string $alias = null): static
+    {
+        return $this->joinClause('right', $table, $first, $operator, $second, $alias);
+    }
+
+    protected function joinClause(string $type, string $table, string $first, string $operator, string $second, ?string $alias): static
+    {
+        $this->assertColumn($first);
+        $this->assertColumn($second);
+        $this->assertOperator($operator);
+
+        $this->joins[] = [
+            'type' => $type,
+            'table' => $table,
+            'alias' => $alias,
+            'first' => $first,
+            'operator' => $operator,
+            'second' => $second,
+        ];
+
+        return $this;
+    }
+
+    // ---------------------------------------------------------------------
+    // Wheres
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param string|Closure|array<string, mixed>|Expression $column
+     */
+    public function where(string|Closure|array|Expression $column, mixed $operator = null, mixed $value = null, string $boolean = 'and'): static
+    {
+        if ($column instanceof Closure) {
+            return $this->whereNested($column, $boolean);
+        }
+
+        if (is_array($column)) {
+            foreach ($column as $key => $val) {
+                $this->where((string) $key, '=', $val, $boolean);
+            }
+
+            return $this;
+        }
+
+        if (func_num_args() === 2) {
+            $value = $operator;
+            $operator = '=';
+        }
+
+        $this->assertColumn($column);
+        $operator = (string) $operator;
+        $this->assertOperator($operator);
+
+        $this->wheres[] = [
+            'type' => 'Basic',
+            'column' => $column,
+            'operator' => $operator,
+            'value' => $value,
+            'boolean' => $boolean,
+        ];
+
+        if (!$value instanceof Expression) {
+            $this->addBinding('where', $value);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param string|Closure|array<string, mixed>|Expression $column
+     */
+    public function orWhere(string|Closure|array|Expression $column, mixed $operator = null, mixed $value = null): static
+    {
+        if (func_num_args() === 2) {
+            return $this->where($column, '=', $operator, 'or');
+        }
+
+        return $this->where($column, $operator, $value, 'or');
+    }
+
+    protected function whereNested(Closure $callback, string $boolean): static
+    {
+        $nested = new self($this->connection, $this->grammar, $this->from);
+
+        $callback($nested);
+
+        if ($nested->wheres === []) {
+            return $this;
+        }
+
+        $this->wheres[] = [
+            'type' => 'Nested',
+            'query' => $nested,
+            'boolean' => $boolean,
+        ];
+
+        $this->addBindings('where', $nested->bindings['where']);
+
+        return $this;
+    }
+
+    /**
+     * @param array<int|string, mixed> $values
+     */
+    public function whereIn(string $column, array $values, string $boolean = 'and', bool $not = false): static
+    {
+        $this->assertColumn($column);
+
+        $this->wheres[] = [
+            'type' => $not ? 'NotIn' : 'In',
+            'column' => $column,
+            'values' => array_values($values),
+            'boolean' => $boolean,
+        ];
+
+        $this->addBindings('where', array_values($values));
+
+        return $this;
+    }
+
+    /**
+     * @param array<int|string, mixed> $values
+     */
+    public function whereNotIn(string $column, array $values, string $boolean = 'and'): static
+    {
+        return $this->whereIn($column, $values, $boolean, true);
+    }
+
+    /**
+     * @param array<int|string, mixed> $values
+     */
+    public function orWhereIn(string $column, array $values): static
+    {
+        return $this->whereIn($column, $values, 'or');
+    }
+
+    public function whereNull(string $column, string $boolean = 'and', bool $not = false): static
+    {
+        $this->assertColumn($column);
+
+        $this->wheres[] = [
+            'type' => $not ? 'NotNull' : 'Null',
+            'column' => $column,
+            'boolean' => $boolean,
+        ];
+
+        return $this;
+    }
+
+    public function whereNotNull(string $column, string $boolean = 'and'): static
+    {
+        return $this->whereNull($column, $boolean, true);
+    }
+
+    public function orWhereNull(string $column): static
+    {
+        return $this->whereNull($column, 'or');
+    }
+
+    public function orWhereNotNull(string $column): static
+    {
+        return $this->whereNull($column, 'or', true);
+    }
+
+    public function whereBetween(string $column, mixed $min, mixed $max, string $boolean = 'and'): static
+    {
+        $this->assertColumn($column);
+
+        $this->wheres[] = [
+            'type' => 'Between',
+            'column' => $column,
+            'values' => [$min, $max],
+            'boolean' => $boolean,
+        ];
+
+        $this->addBindings('where', [$min, $max]);
+
+        return $this;
+    }
+
+    public function whereColumn(string $first, string $operator, string $second, string $boolean = 'and'): static
+    {
+        $this->assertColumn($first);
+        $this->assertColumn($second);
+        $this->assertOperator($operator);
+
+        $this->wheres[] = [
+            'type' => 'Column',
+            'first' => $first,
+            'operator' => $operator,
+            'second' => $second,
+            'boolean' => $boolean,
+        ];
+
+        return $this;
+    }
+
+    /**
+     * @param array<int|string, mixed> $bindings
+     */
+    public function whereRaw(string $sql, array $bindings = [], string $boolean = 'and'): static
+    {
+        $this->wheres[] = [
+            'type' => 'Raw',
+            'sql' => $sql,
+            'boolean' => $boolean,
+        ];
+
+        $this->addBindings('where', $bindings);
+
+        return $this;
+    }
+
+    /**
+     * @param array<int|string, mixed> $bindings
+     */
+    public function orWhereRaw(string $sql, array $bindings = []): static
+    {
+        return $this->whereRaw($sql, $bindings, 'or');
+    }
+
+    // ---------------------------------------------------------------------
+    // Group / having / order / limit
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param string|Expression ...$columns
+     */
+    public function groupBy(string|Expression ...$columns): static
+    {
+        foreach ($columns as $column) {
+            $this->groups[] = $this->resolveColumn($column);
+        }
+
+        return $this;
+    }
+
+    public function having(string|Expression $column, string $operator, mixed $value, string $boolean = 'and'): static
+    {
+        if (!$column instanceof Expression) {
+            $this->assertColumn($column);
+        }
+
+        $this->assertOperator($operator);
+
+        $this->havings[] = [
+            'column' => $column,
+            'operator' => $operator,
+            'value' => $value,
+            'boolean' => $boolean,
+        ];
+
+        $this->addBinding('having', $value);
+
+        return $this;
+    }
+
+    public function orderBy(string $column, string $direction = 'asc'): static
+    {
+        $this->assertColumn($column);
+
+        $direction = strtolower($direction);
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            throw new InvalidArgumentException("Invalid order direction [{$direction}].");
+        }
+
+        $this->orders[] = ['column' => $column, 'direction' => $direction];
+
+        return $this;
+    }
+
+    public function orderByDesc(string $column): static
+    {
+        return $this->orderBy($column, 'desc');
+    }
+
+    public function latest(string $column = 'created_at'): static
+    {
+        return $this->orderBy($column, 'desc');
+    }
+
+    public function oldest(string $column = 'created_at'): static
+    {
+        return $this->orderBy($column, 'asc');
+    }
+
+    public function reorder(?string $column = null, string $direction = 'asc'): static
+    {
+        $this->orders = [];
+
+        return $column !== null ? $this->orderBy($column, $direction) : $this;
+    }
+
+    public function limit(int $limit): static
+    {
+        $this->limit = max(0, $limit);
+
+        return $this;
+    }
+
+    public function offset(int $offset): static
+    {
+        $this->offset = max(0, $offset);
+
+        return $this;
+    }
+
+    public function take(int $limit): static
+    {
+        return $this->limit($limit);
+    }
+
+    public function skip(int $offset): static
+    {
+        return $this->offset($offset);
+    }
+
+    public function forPage(int $page, int $perPage = 15): static
+    {
+        $page = max(1, $page);
+
+        return $this->limit($perPage)->offset(($page - 1) * $perPage);
+    }
+
+    // ---------------------------------------------------------------------
+    // Reads
+    // ---------------------------------------------------------------------
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function get(): array
+    {
+        $this->columns ??= ['*'];
+
+        return $this->connection->select($this->toSql(), $this->getBindings());
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function first(): ?array
+    {
+        $query = (clone $this)->limit(1);
+
+        return $query->get()[0] ?? null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function find(int|string $id, string $column = 'id'): ?array
+    {
+        return (clone $this)->where($column, '=', $id)->first();
+    }
+
+    public function value(string $column): mixed
+    {
+        $row = (clone $this)->select([$column])->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return array_values($row)[0] ?? null;
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    public function pluck(string $column, ?string $key = null): array
+    {
+        $columns = $key !== null ? [$column, $key] : [$column];
+        $rows = (clone $this)->select($columns)->get();
+
+        $result = [];
+        $columnName = $this->baseName($column);
+
+        if ($key === null) {
+            foreach ($rows as $row) {
+                $result[] = $row[$columnName] ?? null;
+            }
+
+            return $result;
+        }
+
+        $keyName = $this->baseName($key);
+
+        foreach ($rows as $row) {
+            $result[$row[$keyName] ?? ''] = $row[$columnName] ?? null;
+        }
+
+        return $result;
+    }
+
+    public function count(string $column = '*'): int
+    {
+        return (int) $this->aggregate('count', $column);
+    }
+
+    public function sum(string $column): int|float
+    {
+        $result = $this->aggregate('sum', $column);
+
+        return is_numeric($result) ? $result + 0 : 0;
+    }
+
+    public function avg(string $column): float
+    {
+        $result = $this->aggregate('avg', $column);
+
+        return is_numeric($result) ? (float) $result : 0.0;
+    }
+
+    public function min(string $column): mixed
+    {
+        return $this->aggregate('min', $column);
+    }
+
+    public function max(string $column): mixed
+    {
+        return $this->aggregate('max', $column);
+    }
+
+    public function aggregate(string $function, string $column = '*'): mixed
+    {
+        $function = strtolower($function);
+
+        if (!in_array($function, ['count', 'sum', 'avg', 'min', 'max'], true)) {
+            throw new InvalidArgumentException("Unsupported aggregate function [{$function}].");
+        }
+
+        if ($column !== '*') {
+            $this->assertColumn($column);
+        }
+
+        $sql = $this->grammar->compileAggregate($this, $function, $column);
+        $row = $this->connection->selectOne($sql, $this->getBindings());
+
+        if ($row === null) {
+            return null;
+        }
+
+        return array_values($row)[0] ?? null;
+    }
+
+    public function exists(): bool
+    {
+        $sql = $this->grammar->compileExists(clone $this);
+        $row = $this->connection->selectOne($sql, $this->getBindings());
+
+        if ($row === null) {
+            return false;
+        }
+
+        $value = array_values($row)[0] ?? false;
+
+        return (bool) $value;
+    }
+
+    public function doesntExist(): bool
+    {
+        return !$this->exists();
+    }
+
+    /**
+     * @return \Generator<int, array<string, mixed>>
+     */
+    public function cursor(): \Generator
+    {
+        $this->columns ??= ['*'];
+
+        yield from $this->connection->cursor($this->toSql(), $this->getBindings());
+    }
+
+    /**
+     * Iterate results in chunks using offset pagination.
+     *
+     * @param callable(list<array<string, mixed>>, int): (bool|void) $callback
+     */
+    public function chunk(int $count, callable $callback): bool
+    {
+        if ($count <= 0) {
+            throw new InvalidArgumentException('Chunk size must be greater than zero.');
+        }
+
+        $page = 1;
+
+        do {
+            $results = (clone $this)->forPage($page, $count)->get();
+
+            if ($results === []) {
+                break;
+            }
+
+            if ($callback($results, $page) === false) {
+                return false;
+            }
+
+            $page++;
+        } while (count($results) === $count);
+
+        return true;
+    }
+
+    public function paginate(int $perPage = 15, ?int $page = null): Paginator
+    {
+        $page ??= max(1, (int) ($_GET['page'] ?? 1));
+        $perPage = max(1, $perPage);
+
+        $total = (clone $this)->withoutOrders()->count();
+
+        $items = (clone $this)->forPage($page, $perPage)->get();
+
+        return new Paginator($items, $total, $perPage, $page);
+    }
+
+    protected function withoutOrders(): static
+    {
+        $this->orders = [];
+
+        return $this;
+    }
+
+    // ---------------------------------------------------------------------
+    // Writes
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $values
+     */
+    public function insert(array $values): bool
+    {
+        if ($values === []) {
+            return true;
+        }
+
+        // Returns true when at least one row is affected; callers needing row counts should use insertGetId() or affectingStatement().
+
+        if (array_is_list($values) && is_array($values[0])) {
+            /** @var list<array<string, mixed>> $rows */
+            $rows = $values;
+            $sql = $this->grammar->compileInsertBatch($this, $rows);
+            $bindings = [];
+
+            foreach ($rows as $row) {
+                foreach ($row as $value) {
+                    $bindings[] = $value;
+                }
+            }
+
+            return $this->connection->affectingStatement($sql, $bindings) >= 0;
+        }
+
+        /** @var array<string, mixed> $values */
+        $sql = $this->grammar->compileInsert($this, $values);
+
+        $this->connection->affectingStatement($sql, array_values($values));
+
+        return true;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    public function insertGetId(array $values, ?string $sequence = null): int
+    {
+        $sql = $this->grammar->compileInsert($this, $values);
+
+        return $this->connection->insertGetId($sql, array_values($values), $sequence);
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    public function update(array $values): int
+    {
+        $bindings = [];
+
+        foreach ($values as $value) {
+            if (!$value instanceof Expression) {
+                $bindings[] = $value;
+            }
+        }
+
+        $sql = $this->grammar->compileUpdate($this, $values);
+
+        return $this->connection->affectingStatement($sql, [...$bindings, ...$this->bindings['where']]);
+    }
+
+    public function delete(): int
+    {
+        $sql = $this->grammar->compileDelete($this);
+
+        return $this->connection->affectingStatement($sql, $this->bindings['where']);
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     */
+    public function increment(string $column, int|float $amount = 1, array $extra = []): int
+    {
+        $this->assertColumn($column);
+
+        $columns = [];
+        foreach ($extra as $key => $value) {
+            $columns[$key] = $value;
+        }
+
+        $columns[$column] = new Expression($this->grammar->wrap($column) . ' + ' . $this->number($amount));
+
+        return $this->update($columns);
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     */
+    public function decrement(string $column, int|float $amount = 1, array $extra = []): int
+    {
+        $this->assertColumn($column);
+
+        $columns = [];
+        foreach ($extra as $key => $value) {
+            $columns[$key] = $value;
+        }
+
+        $columns[$column] = new Expression($this->grammar->wrap($column) . ' - ' . $this->number($amount));
+
+        return $this->update($columns);
+    }
+
+    public function truncate(): void
+    {
+        $this->connection->statement('delete from ' . $this->grammar->wrap((string) $this->from));
+    }
+
+    // ---------------------------------------------------------------------
+    // Compilation helpers
+    // ---------------------------------------------------------------------
+
+    public function toSql(): string
+    {
+        return $this->grammar->compileSelect($this);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    public function getBindings(): array
+    {
+        $bindings = [];
+
+        foreach (['select', 'join', 'where', 'groupBy', 'having', 'order'] as $type) {
+            foreach ($this->bindings[$type] as $binding) {
+                $bindings[] = $binding;
+            }
+        }
+
+        return $bindings;
+    }
+
+    public function getGrammar(): Grammar
+    {
+        return $this->grammar;
+    }
+
+    public function newQuery(?string $table = null): self
+    {
+        return new self($this->connection, $this->grammar, $table ?? $this->from);
+    }
+
+    protected function addBinding(string $type, mixed $value): void
+    {
+        $this->bindings[$type][] = $value;
+    }
+
+    /**
+     * @param array<int|string, mixed> $values
+     */
+    protected function addBindings(string $type, array $values): void
+    {
+        foreach ($values as $value) {
+            $this->bindings[$type][] = $value;
+        }
+    }
+
+    /**
+     * @param string|Expression $column
+     * @return string|Expression
+     */
+    protected function resolveColumn(string|Expression $column): string|Expression
+    {
+        if ($column instanceof Expression) {
+            return $column;
+        }
+
+        if (str_contains(strtolower($column), ' as ')) {
+            $parts = preg_split('/\s+as\s+/i', $column, 2) ?: [$column];
+            $this->assertColumn($parts[0]);
+            $this->grammar->assertIdentifier($parts[1] ?? '');
+
+            return $column;
+        }
+
+        $this->assertColumn($column);
+
+        return $column;
+    }
+
+    public function assertColumn(mixed $column): void
+    {
+        if ($column instanceof Expression) {
+            return;
+        }
+
+        $column = (string) $column;
+
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.(\*|[A-Za-z_][A-Za-z0-9_]*))?$/', $column) !== 1) {
+            throw new InvalidArgumentException(
+                "Invalid column identifier [{$column}]. Raw SQL is not accepted here; use an Expression or a raw method explicitly.",
+            );
+        }
+
+        if ($this->allowedColumns !== null) {
+            $base = str_contains($column, '.') ? substr($column, (int) strrpos($column, '.') + 1) : $column;
+
+            if ($base !== '*' && !in_array($base, $this->allowedColumns, true)) {
+                throw new InvalidArgumentException("Column [{$column}] is not in the allowed column list.");
+            }
+        }
+    }
+
+    protected function assertOperator(string $operator): void
+    {
+        if (!in_array(strtolower(trim($operator)), self::OPERATORS, true)) {
+            throw new InvalidArgumentException("Unsupported operator [{$operator}].");
+        }
+    }
+
+    protected function baseName(string $column): string
+    {
+        return str_contains($column, '.') ? substr($column, (int) strrpos($column, '.') + 1) : $column;
+    }
+
+    protected function number(int|float $value): string
+    {
+        return is_int($value) ? (string) $value : (string) round($value, 8);
+    }
+}

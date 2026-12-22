@@ -1,0 +1,429 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Database;
+
+use Exora\Core\Support\Arr;
+use PDO;
+use PDOException;
+use PDOStatement;
+use Throwable;
+
+class Connection
+{
+    protected ?PDO $pdo = null;
+
+    protected int $transactions = 0;
+
+    /** @var list<array{sql: string, bindings: array<int, mixed>, time: float}> */
+    protected array $queryLog = [];
+
+    protected bool $loggingQueries = false;
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    public function __construct(protected array $config, protected string $name = 'default')
+    {
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    public function setConfig(array $config): void
+    {
+        $this->config = $config;
+        $this->pdo = null;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function getDriverName(): string
+    {
+        $driver = strtolower((string) ($this->config['driver'] ?? 'sqlite'));
+
+        return $driver === 'mariadb' ? 'mysql' : $driver;
+    }
+
+    public function getConfig(string $key, mixed $default = null): mixed
+    {
+        return Arr::get($this->config, $key, $default);
+    }
+
+    public function getTablePrefix(): string
+    {
+        return (string) ($this->config['prefix'] ?? '');
+    }
+
+    public function pdo(): PDO
+    {
+        if ($this->pdo !== null) {
+            return $this->pdo;
+        }
+
+        $driver = $this->getDriverName();
+        $dsn = $this->buildDsn($driver);
+
+        $options = array_replace([
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_STRINGIFY_FETCHES => false,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ], (array) ($this->config['options'] ?? []));
+
+        try {
+            $this->pdo = new PDO($dsn, $this->config['username'] ?? null, $this->config['password'] ?? null, $options);
+        } catch (PDOException $e) {
+            throw new DatabaseException(
+                "Could not connect to database [{$this->name}] using driver [{$driver}]: {$e->getMessage()}",
+                0,
+                $e,
+            );
+        }
+
+        if ($driver === 'sqlite') {
+            $this->pdo->exec('PRAGMA foreign_keys = ON');
+        }
+
+        return $this->pdo;
+    }
+
+    protected function buildDsn(string $driver): string
+    {
+        if ($driver === 'sqlite') {
+            $database = (string) ($this->config['database'] ?? ':memory:');
+
+            return 'sqlite:' . $database;
+        }
+
+        if ($driver === 'mysql') {
+            $parts = [
+                'host=' . ($this->config['host'] ?? '127.0.0.1'),
+                'port=' . ($this->config['port'] ?? 3306),
+                'dbname=' . ($this->config['database'] ?? ''),
+            ];
+
+            if (!empty($this->config['charset'])) {
+                $parts[] = 'charset=' . $this->config['charset'];
+            }
+
+            if (!empty($this->config['unix_socket'])) {
+                array_unshift($parts, 'unix_socket=' . $this->config['unix_socket']);
+            }
+
+            return 'mysql:' . implode(';', $parts);
+        }
+
+        throw new DatabaseException("Unsupported database driver [{$driver}].");
+    }
+
+    /**
+     * Run a SELECT statement.
+     *
+     * @param array<int, mixed> $bindings
+     * @return list<array<string, mixed>>
+     */
+    public function select(string $sql, array $bindings = []): array
+    {
+        $statement = $this->run($sql, $bindings);
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
+
+        return $rows;
+    }
+
+    /**
+     * @param array<int, mixed> $bindings
+     */
+    public function cursor(string $sql, array $bindings = []): \Generator
+    {
+        $statement = $this->run($sql, $bindings);
+
+        while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
+            /** @var array<string, mixed> $row */
+            yield $row;
+        }
+    }
+
+    /**
+     * Run a SELECT and return the first row.
+     *
+     * @param array<int, mixed> $bindings
+     * @return array<string, mixed>|null
+     */
+    public function selectOne(string $sql, array $bindings = []): ?array
+    {
+        $rows = $this->select($sql, $bindings);
+
+        return $rows[0] ?? null;
+    }
+
+    /**
+     * Run a statement that modifies data and return affected row count.
+     *
+     * @param array<int, mixed> $bindings
+     */
+    public function affectingStatement(string $sql, array $bindings = []): int
+    {
+        return $this->run($sql, $bindings)->rowCount();
+    }
+
+    /**
+     * Execute an unprepared SQL statement (DDL, pragma, etc.).
+     */
+    public function statement(string $sql): bool
+    {
+        $this->logQuery($sql, []);
+
+        return $this->pdo()->exec($sql) !== false;
+    }
+
+    /**
+     * @param array<int, mixed> $bindings
+     */
+    public function insert(string $sql, array $bindings = []): bool
+    {
+        return $this->affectingStatement($sql, $bindings) > 0;
+    }
+
+    /**
+     * @param array<int, mixed> $bindings
+     */
+    public function insertGetId(string $sql, array $bindings = [], ?string $sequence = null): int
+    {
+        $this->run($sql, $bindings);
+
+        $id = $this->pdo()->lastInsertId($sequence);
+
+        return (int) $id;
+    }
+
+    public function lastInsertId(): int
+    {
+        return (int) $this->pdo()->lastInsertId();
+    }
+
+    public function getPdo(): PDO
+    {
+        return $this->pdo();
+    }
+
+    public function getQueryGrammar(): Query\Grammar
+    {
+        return match ($this->getDriverName()) {
+            'mysql' => new Query\MySqlGrammar(),
+            default => new Query\SqliteGrammar(),
+        };
+    }
+
+    public function getSchemaGrammar(): Schema\Grammars\Grammar
+    {
+        return match ($this->getDriverName()) {
+            'mysql' => new Schema\Grammars\MySqlGrammar(),
+            default => new Schema\Grammars\SqliteGrammar(),
+        };
+    }
+
+    public function getSchemaBuilder(): Schema\Builder
+    {
+        return new Schema\Builder($this);
+    }
+
+    public function table(string $table): Query\Builder
+    {
+        return new Query\Builder($this, null, $table);
+    }
+
+    public function query(): Query\Builder
+    {
+        return new Query\Builder($this);
+    }
+
+    // ---------------------------------------------------------------------
+    // Transactions
+    // ---------------------------------------------------------------------
+
+    /**
+     * Execute a callback inside a database transaction.
+     *
+     * @template T
+     * @param callable(self): T $callback
+     * @return T
+     */
+    public function transaction(callable $callback): mixed
+    {
+        $this->beginTransaction();
+
+        try {
+            $result = $callback($this);
+            $this->commit();
+        } catch (Throwable $e) {
+            $this->rollBack();
+
+            throw $e;
+        }
+
+        return $result;
+    }
+
+    public function beginTransaction(): void
+    {
+        if ($this->transactions === 0) {
+            $this->pdo()->beginTransaction();
+        } else {
+            $this->pdo()->exec('SAVEPOINT trans' . ($this->transactions + 1));
+        }
+
+        $this->transactions++;
+    }
+
+    public function commit(): void
+    {
+        if ($this->transactions <= 0) {
+            return;
+        }
+
+        $this->transactions--;
+
+        if ($this->transactions === 0) {
+            $this->pdo()->commit();
+        } else {
+            $this->pdo()->exec('RELEASE SAVEPOINT trans' . ($this->transactions + 1));
+        }
+    }
+
+    public function rollBack(): void
+    {
+        if ($this->transactions <= 0) {
+            return;
+        }
+
+        if ($this->transactions === 1) {
+            $this->transactions = 0;
+
+            if ($this->pdo()->inTransaction()) {
+                $this->pdo()->rollBack();
+            }
+
+            return;
+        }
+
+        $this->pdo()->exec('ROLLBACK TO SAVEPOINT trans' . $this->transactions);
+        $this->transactions--;
+    }
+
+    public function transactionLevel(): int
+    {
+        return $this->transactions;
+    }
+
+    // ---------------------------------------------------------------------
+    // Query log (debugging)
+    // ---------------------------------------------------------------------
+
+    public function enableQueryLog(): void
+    {
+        $this->loggingQueries = true;
+    }
+
+    public function disableQueryLog(): void
+    {
+        $this->loggingQueries = false;
+    }
+
+    /**
+     * @return list<array{sql: string, bindings: array<int, mixed>, time: float}>
+     */
+    public function getQueryLog(): array
+    {
+        return $this->queryLog;
+    }
+
+    public function flushQueryLog(): void
+    {
+        $this->queryLog = [];
+    }
+
+    /**
+     * @param array<int, mixed> $bindings
+     */
+    protected function run(string $sql, array $bindings): PDOStatement
+    {
+        $start = microtime(true);
+        $statement = $this->pdo()->prepare($sql);
+
+        foreach (array_values($bindings) as $index => $value) {
+            $statement->bindValue($index + 1, $this->prepareBinding($value), $this->bindingType($value));
+        }
+
+        $statement->execute();
+        $this->logQuery($sql, $bindings, microtime(true) - $start);
+
+        return $statement;
+    }
+
+    protected function prepareBinding(mixed $value): mixed
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d H:i:s');
+        }
+
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+
+        if (is_bool($value)) {
+            return $value ? 1 : 0;
+        }
+
+        return $value;
+    }
+
+    protected function bindingType(mixed $value): int
+    {
+        if ($value instanceof \DateTimeInterface || $value instanceof \BackedEnum || is_bool($value)) {
+            return PDO::PARAM_STR;
+        }
+
+        return match (true) {
+            is_int($value) => PDO::PARAM_INT,
+            $value === null => PDO::PARAM_NULL,
+            is_resource($value) => PDO::PARAM_LOB,
+            default => PDO::PARAM_STR,
+        };
+    }
+
+    /**
+     * @param array<int, mixed> $bindings
+     */
+    protected function logQuery(string $sql, array $bindings, float $time = 0.0): void
+    {
+        if (!$this->loggingQueries) {
+            return;
+        }
+
+        $this->queryLog[] = ['sql' => $sql, 'bindings' => $bindings, 'time' => $time];
+    }
+
+    public function disconnect(): void
+    {
+        $this->pdo = null;
+        $this->transactions = 0;
+    }
+
+    public function __destruct()
+    {
+        if ($this->transactions > 0) {
+            try {
+                $this->pdo?->rollBack();
+            } catch (PDOException) {
+                // Ignore errors during shutdown.
+            }
+        }
+    }
+}

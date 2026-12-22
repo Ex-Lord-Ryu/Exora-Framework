@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Database\Migrations;
+
+use Exora\Core\Support\Str;
+use Exora\Database\Connection;
+use Exora\Database\Schema\Blueprint;
+
+class Migrator
+{
+    public function __construct(
+        protected Connection $connection,
+        protected string $path,
+        protected string $table = 'migrations',
+    ) {
+    }
+
+    public function getPath(): string
+    {
+        return $this->path;
+    }
+
+    public function getRepositoryName(): string
+    {
+        return $this->table;
+    }
+
+    public function ensureRepository(): void
+    {
+        $schema = $this->connection->getSchemaBuilder();
+
+        if ($schema->hasTable($this->table)) {
+            return;
+        }
+
+        $table = $this->table;
+
+        $schema->create($table, function (Blueprint $blueprint): void {
+            $blueprint->increments('id');
+            $blueprint->string('migration');
+            $blueprint->integer('batch');
+            $blueprint->unique('migration');
+        });
+    }
+
+    /**
+     * @return list<string> migration names (file basenames without .php), sorted
+     */
+    public function getMigrationFiles(): array
+    {
+        if (!is_dir($this->path)) {
+            return [];
+        }
+
+        $files = glob(rtrim($this->path, '/\\') . DIRECTORY_SEPARATOR . '*.php') ?: [];
+        $names = array_map(static fn (string $file): string => pathinfo($file, PATHINFO_FILENAME), $files);
+        sort($names);
+
+        return $names;
+    }
+
+    /**
+     * @return list<array{migration: string, batch: int}>
+     */
+    public function getRan(): array
+    {
+        $this->ensureRepository();
+
+        $rows = $this->connection->select('select migration, batch from ' . $this->connection->getQueryGrammar()->wrap($this->table) . ' order by batch asc, id asc');
+        $ran = [];
+
+        foreach ($rows as $row) {
+            $ran[] = ['migration' => (string) $row['migration'], 'batch' => (int) $row['batch']];
+        }
+
+        return $ran;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function pendingMigrations(): array
+    {
+        $ran = array_map(static fn (array $row): string => $row['migration'], $this->getRan());
+
+        return array_values(array_filter(
+            $this->getMigrationFiles(),
+            static fn (string $name): bool => !in_array($name, $ran, true),
+        ));
+    }
+
+    /**
+     * Run all pending migrations. Returns the names that ran.
+     *
+     * @return list<string>
+     */
+    public function run(): array
+    {
+        $this->ensureRepository();
+
+        $pending = $this->pendingMigrations();
+
+        if ($pending === []) {
+            return [];
+        }
+
+        $batch = $this->getLastBatch() + 1;
+        $ran = [];
+
+        foreach ($pending as $name) {
+            $migration = $this->resolve($name);
+            $migration->up();
+
+            $this->connection->table($this->table)->insert([
+                'migration' => $name,
+                'batch' => $batch,
+            ]);
+
+            $ran[] = $name;
+        }
+
+        return $ran;
+    }
+
+    /**
+     * Roll back the last batch, or the given number of migrations.
+     *
+     * @return list<string> names that were rolled back
+     */
+    public function rollback(?int $steps = null): array
+    {
+        $ran = $this->getRan();
+
+        if ($ran === []) {
+            return [];
+        }
+
+        if ($steps === null) {
+            $lastBatch = (int) end($ran)['batch'];
+            $toRollback = array_values(array_filter($ran, static fn (array $row): bool => $row['batch'] === $lastBatch));
+        } else {
+            $toRollback = array_slice($ran, -max(1, $steps));
+        }
+
+        $toRollback = array_reverse($toRollback);
+        $rolledBack = [];
+
+        foreach ($toRollback as $row) {
+            $name = $row['migration'];
+            $migration = $this->resolve($name);
+            $migration->down();
+
+            $this->connection->table($this->table)->where('migration', '=', $name)->delete();
+            $rolledBack[] = $name;
+        }
+
+        return $rolledBack;
+    }
+
+    /**
+     * Roll back every ran migration.
+     *
+     * @return list<string>
+     */
+    public function reset(): array
+    {
+        $ran = $this->getRan();
+
+        if ($ran === []) {
+            return [];
+        }
+
+        return $this->rollback(count($ran));
+    }
+
+    /**
+     * @return list<array{migration: string, batch: ?int, ran: bool}>
+     */
+    public function status(): array
+    {
+        $ran = [];
+
+        foreach ($this->getRan() as $row) {
+            $ran[$row['migration']] = $row['batch'];
+        }
+
+        $status = [];
+
+        foreach ($this->getMigrationFiles() as $name) {
+            $status[] = [
+                'migration' => $name,
+                'batch' => $ran[$name] ?? null,
+                'ran' => array_key_exists($name, $ran),
+            ];
+        }
+
+        return $status;
+    }
+
+    public function getLastBatch(): int
+    {
+        $ran = $this->getRan();
+        $last = end($ran);
+
+        return $last === false ? 0 : (int) $last['batch'];
+    }
+
+    /**
+     * Instantiate the Migration defined by a migration file. Files may return an
+     * anonymous Migration instance, or define a class named after the file
+     * (timestamp prefix stripped, StudlyCase).
+     */
+    public function resolve(string $name): Migration
+    {
+        $file = rtrim($this->path, '/\\') . DIRECTORY_SEPARATOR . $name . '.php';
+
+        if (!is_file($file)) {
+            throw new MigrationException("Migration file [{$file}] does not exist.");
+        }
+
+        $result = require $file;
+
+        if ($result instanceof Migration) {
+            return $result;
+        }
+
+        $class = $this->classFromName($name);
+
+        if (class_exists($class)) {
+            $instance = new $class();
+
+            if ($instance instanceof Migration) {
+                return $instance;
+            }
+        }
+
+        throw new MigrationException(
+            "Migration [{$name}] must return a Migration instance (anonymous class) or define class [{$class}] extending " . Migration::class . '.',
+        );
+    }
+
+    public function classFromName(string $name): string
+    {
+        $withoutTimestamp = preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', $name) ?? $name;
+
+        return Str::studly($withoutTimestamp);
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "name": "exora/database",
+    "description": "Exora data layer: PDO connections, Query Builder, Schema Builder, Migrations, and Model.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-pdo": "*",
+        "exora/core": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Database\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

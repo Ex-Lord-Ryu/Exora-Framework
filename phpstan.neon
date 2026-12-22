@@ -3,6 +3,8 @@ parameters:
     paths:
         - packages/core/src
         - packages/http/src
+        - packages/database/src
+        - packages/console/src
         - tests
     tmpDir: build/phpstan
     treatPhpDocTypesAsCertain: false

@@ -13,11 +13,19 @@
         <testsuite name="Http">
             <directory>tests/http</directory>
         </testsuite>
+        <testsuite name="Database">
+            <directory>tests/database</directory>
+        </testsuite>
+        <testsuite name="Console">
+            <directory>tests/console</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
             <directory>packages/core/src</directory>
             <directory>packages/http/src</directory>
+            <directory>packages/database/src</directory>
+            <directory>packages/console/src</directory>
         </include>
     </source>
 </phpunit>

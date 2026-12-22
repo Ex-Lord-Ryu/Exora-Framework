@@ -1,6 +1,6 @@
 {
     "name": "exora/exora",
-    "description": "Exora Framework — lightweight PHP + JavaScript framework with a Laravel-like API, AI-ready.",
+    "description": "Exora Framework - lightweight PHP + JavaScript framework with a Laravel-like API, AI-ready.",
     "type": "project",
     "license": "proprietary",
     "require": {
@@ -10,7 +10,8 @@
         "psr/http-factory": "^1.0",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0",
-        "psr/log": "^3.0"
+        "psr/log": "^3.0",
+        "ext-pdo": "*"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
@@ -19,22 +20,29 @@
     },
     "replace": {
         "exora/core": "self.version",
-        "exora/http": "self.version"
+        "exora/http": "self.version",
+        "exora/database": "self.version",
+        "exora/console": "self.version"
     },
     "autoload": {
         "psr-4": {
             "Exora\\Core\\": "packages/core/src/",
-            "Exora\\Http\\": "packages/http/src/"
+            "Exora\\Http\\": "packages/http/src/",
+            "Exora\\Database\\": "packages/database/src/",
+            "Exora\\Console\\": "packages/console/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
-            "packages/http/src/helpers.php"
+            "packages/http/src/helpers.php",
+            "packages/database/src/helpers.php"
         ]
     },
     "autoload-dev": {
         "psr-4": {
             "Exora\\Tests\\Core\\": "tests/core/",
-            "Exora\\Tests\\Http\\": "tests/http/"
+            "Exora\\Tests\\Http\\": "tests/http/",
+            "Exora\\Tests\\Database\\": "tests/database/",
+            "Exora\\Tests\\Console\\": "tests/console/"
         }
     },
     "scripts": {
