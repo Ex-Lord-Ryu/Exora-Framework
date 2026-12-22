@@ -6,6 +6,7 @@
 .env
 .env.*
 !.env.example
+!examples/crud/.env
 /coverage/
 /examples/crud/storage/*.sqlite
 /examples/crud/storage/logs/
