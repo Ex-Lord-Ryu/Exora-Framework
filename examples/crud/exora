@@ -1,0 +1,74 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Database\Seeders\ProductSeeder;
+use Exora\Console\Application as ConsoleApplication;
+use Exora\Console\Commands\DbTableCommand;
+use Exora\Console\Commands\MakeControllerCommand;
+use Exora\Console\Commands\MakeMigrationCommand;
+use Exora\Console\Commands\MakeModelCommand;
+use Exora\Console\Commands\MakeSeederCommand;
+use Exora\Console\Commands\MigrateCommand;
+use Exora\Console\Commands\MigrateRollbackCommand;
+use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\ServeCommand;
+use Exora\Console\Command;
+use Exora\Console\Input;
+use Exora\Console\Output;
+
+require __DIR__ . '/bootstrap/app.php';
+
+require_once __DIR__ . '/app/Models/Product.php';
+require_once __DIR__ . '/database/seeders/ProductSeeder.php';
+
+final class DbSeedCommand extends Command
+{
+    protected string $name = 'db:seed';
+
+    protected string $description = 'Run database seeders';
+
+    public function handle(Input $input, Output $output): int
+    {
+        $class = $input->argument(0, ProductSeeder::class);
+
+        if (!is_string($class) || !class_exists($class)) {
+            $output->error("Seeder class [{$class}] does not exist.");
+
+            return 1;
+        }
+
+        $seeder = new $class();
+
+        if ($seeder instanceof \Exora\Database\Seeder) {
+            $seeder->run();
+            $output->success("Seeded: {$class}");
+
+            return 0;
+        }
+
+        $output->error("Class [{$class}] is not a seeder.");
+
+        return 1;
+    }
+}
+
+$console = new ConsoleApplication('Exora', \Exora\Core\Application::VERSION);
+
+foreach ([
+    new ServeCommand(),
+    new MakeModelCommand(),
+    new MakeControllerCommand(),
+    new MakeMigrationCommand(),
+    new MakeSeederCommand(),
+    new MigrateCommand(),
+    new MigrateRollbackCommand(),
+    new MigrateStatusCommand(),
+    new DbTableCommand(),
+    new DbSeedCommand(),
+] as $command) {
+    $console->add($command);
+}
+
+exit($console->run());
