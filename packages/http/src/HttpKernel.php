@@ -1,0 +1,275 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Http;
+
+use Exora\Core\Application;
+use Exora\Http\Exception\Handler;
+use Exora\Http\Router\Router;
+use Exora\Http\Router\RouterException;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Throwable;
+
+class HttpKernel
+{
+    protected Handler $handler;
+
+    /** @var list<callable(ServerRequestInterface, ResponseInterface): void> */
+    protected array $terminateCallbacks = [];
+
+    /** @var array<string, class-string> */
+    protected array $middlewareAliases = [];
+
+    /** @var list<class-string|callable> */
+    protected array $globalMiddleware = [];
+
+    public function __construct(
+        protected Application $app,
+        protected Router $router,
+        ?Handler $handler = null,
+    ) {
+        $this->handler = $handler ?? Handler::fromApplication($app);
+
+        $this->router->setActionDispatcher(function (callable|array $action, ServerRequestInterface $request, array $parameters): mixed {
+            return $this->dispatchAction($action, $request, $parameters);
+        });
+    }
+
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        try {
+            [$route, $parameters] = $this->router->matchRequest($request);
+
+            $request = $request->withAttribute('route', $route);
+            $request = $request->withAttribute('route_parameters', $parameters);
+
+            $middleware = [...$this->globalMiddleware, ...$this->resolveRouteMiddleware($route->getMiddleware())];
+
+            $destination = function (ServerRequestInterface $req) use ($route, $parameters): ResponseInterface {
+                return $this->router->runRoute($req, $route, $parameters);
+            };
+
+            $pipeline = new \Exora\Http\Middleware\Pipeline($this->app);
+            $pipeline->send($request)->through($middleware);
+
+            /** @var ResponseInterface $response */
+            $response = $pipeline->then($destination);
+
+            return $response;
+        } catch (Throwable $e) {
+            return $this->handler->render($request, $e);
+        }
+    }
+
+    public function terminate(ServerRequestInterface $request, ResponseInterface $response): void
+    {
+        foreach ($this->terminateCallbacks as $callback) {
+            $callback($request, $response);
+        }
+
+        $this->terminateCallbacks = [];
+    }
+
+    /**
+     * @param callable(ServerRequestInterface, ResponseInterface): void $callback
+     */
+    public function onTerminate(callable $callback): void
+    {
+        $this->terminateCallbacks[] = $callback;
+    }
+
+    /**
+     * @param class-string|callable $middleware
+     */
+    public function pushMiddleware(string|callable $middleware): void
+    {
+        $this->globalMiddleware[] = $middleware;
+    }
+
+    /**
+     * @param array<string, class-string> $aliases
+     */
+    public function aliasMiddleware(array $aliases): void
+    {
+        $this->middlewareAliases = array_merge($this->middlewareAliases, $aliases);
+    }
+
+    public function getRouter(): Router
+    {
+        return $this->router;
+    }
+
+    public function getHandler(): Handler
+    {
+        return $this->handler;
+    }
+
+    /**
+     * @param list<string> $middleware
+     * @return list<mixed>
+     */
+    protected function resolveRouteMiddleware(array $middleware): array
+    {
+        $resolved = [];
+
+        foreach ($middleware as $item) {
+            if (class_exists($item)) {
+                $resolved[] = $item;
+                continue;
+            }
+
+            // Support "alias:param1,param2"
+            [$alias, $params] = array_pad(explode(':', $item, 2), 2, '');
+            $alias = trim($alias);
+            $class = $this->middlewareAliases[$alias] ?? null;
+
+            if ($class === null) {
+                throw new RouterException("Middleware [{$item}] is not registered.");
+            }
+
+            $resolved[] = $params === '' ? $class : new $class(...array_map('trim', explode(',', $params)));
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * Invoke a controller action or closure, resolving its dependencies from the
+     * container and injecting the request and route parameters by name/position.
+     *
+     * @param callable|array<int|string, mixed> $action
+     * @param array<string, string> $parameters
+     */
+    protected function dispatchAction(callable|array $action, ServerRequestInterface $request, array $parameters): mixed
+    {
+        if (is_array($action)) {
+            if (!isset($action[0]) || (!is_object($action[0]) && !is_string($action[0]))) {
+                throw new RouterException('Route action is not callable.');
+            }
+
+            if (is_string($action[0])) {
+                $action = [$this->app->make($action[0]), is_string($action[1] ?? null) ? $action[1] : '__invoke'];
+            }
+        }
+
+        $reflection = $this->reflectAction($action);
+        $overrides = [];
+        $positional = [];
+        $castParameters = [];
+
+        foreach ($parameters as $name => $value) {
+            $castParameters[$name] = $value;
+        }
+
+        $routeParameterNames = array_keys($castParameters);
+
+        foreach ($reflection->getParameters() as $index => $parameter) {
+            $type = $parameter->getType();
+
+            if ($type instanceof \ReflectionNamedType && !$type->isBuiltin()) {
+                $name = $type->getName();
+
+                if ($name === ServerRequestInterface::class || $name === Request::class || $name === \Psr\Http\Message\RequestInterface::class) {
+                    $overrides[$parameter->getName()] = $request;
+                    continue;
+                }
+            }
+
+            $paramName = $parameter->getName();
+
+            if (array_key_exists($paramName, $castParameters)) {
+                $overrides[$paramName] = $this->castForType($castParameters[$paramName], $parameter);
+                continue;
+            }
+
+            if ($paramName === 'request' && !$parameter->isVariadic()) {
+                $overrides[$paramName] = $request;
+                continue;
+            }
+
+            // Positional fallback for unmatched route parameters (e.g. function ($id) vs {user}).
+            if (isset($routeParameterNames[$index]) && !array_key_exists($routeParameterNames[$index], $overrides)) {
+                $overrides[$paramName] = $this->castForType($castParameters[$routeParameterNames[$index]], $parameter);
+            }
+        }
+
+        if (is_array($action)) {
+            $target = $action[0];
+            $method = is_string($action[1] ?? null) ? $action[1] : '__invoke';
+
+            if (!is_object($target)) {
+                throw new RouterException('Route action is not callable.');
+            }
+
+            return $this->app->call([$target, $method], $overrides);
+        }
+
+        return $this->app->call($action, $overrides);
+    }
+
+    /**
+     * @param callable|array<int|string, mixed> $action
+     */
+    protected function reflectAction(callable|array $action): \ReflectionFunctionAbstract
+    {
+        if (is_array($action)) {
+            $method = $action[1] ?? '__invoke';
+            $target = $action[0] ?? null;
+
+            if (!is_object($target) && !is_string($target)) {
+                throw new RouterException('Route action is not callable.');
+            }
+
+            return new \ReflectionMethod($target, is_string($method) ? $method : '__invoke');
+        }
+
+        if ($action instanceof \Closure) {
+            return new \ReflectionFunction($action);
+        }
+
+        if (is_object($action)) {
+            return new \ReflectionMethod($action, '__invoke');
+        }
+
+        /** @var callable-string $action */
+        return new \ReflectionFunction($action);
+    }
+
+    protected function castParameter(string $value): mixed
+    {
+        if ($value !== '' && preg_match('/^-?\d+$/', $value) === 1) {
+            $int = (int) $value;
+
+            if ((string) $int === $value) {
+                return $int;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Cast a raw string parameter to match the declared PHP type of a target parameter.
+     */
+    protected function castForType(mixed $value, \ReflectionParameter $parameter): mixed
+    {
+        if (!is_string($value)) {
+            return $value;
+        }
+
+        $type = $parameter->getType();
+
+        if (!$type instanceof \ReflectionNamedType) {
+            return $value;
+        }
+
+        return match ($type->getName()) {
+            'int' => preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : $value,
+            'float' => is_numeric($value) ? (float) $value : $value,
+            'bool' => in_array(strtolower($value), ['1', 'true', 'on', 'yes'], true),
+            default => $value,
+        };
+    }
+}

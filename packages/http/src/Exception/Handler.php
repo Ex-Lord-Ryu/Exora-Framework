@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Http\Exception;
+
+use Exora\Core\Application;
+use Exora\Http\Response;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Converts any throwable into an HTTP response, in JSON or HTML form,
+ * and logs unexpected exceptions.
+ */
+class Handler
+{
+    public function __construct(
+        protected bool $debug = false,
+        protected ?LoggerInterface $logger = null,
+    ) {
+    }
+
+    public static function fromApplication(Application $app): self
+    {
+        $logger = null;
+
+        if ($app->has('log')) {
+            $manager = $app->make('log');
+
+            if ($manager instanceof \Exora\Core\Log\LogManager) {
+                $logger = $manager->channel();
+            }
+        }
+
+        return new self($app->isDebug(), $logger);
+    }
+
+    public function report(Throwable $e): void
+    {
+        if ($this->logger === null) {
+            return;
+        }
+
+        $this->logger->error($e->getMessage(), ['exception' => $e]);
+    }
+
+    public function render(ServerRequestInterface $request, Throwable $e): ResponseInterface
+    {
+        $status = 500;
+        $headers = [];
+
+        if ($e instanceof HttpException) {
+            $status = $e->getStatusCode();
+            $headers = $e->getHeaders();
+        }
+
+        if ($status >= 500) {
+            $this->report($e);
+        }
+
+        $wantsJson = $this->expectsJson($request);
+
+        if ($e instanceof ValidationException && $wantsJson) {
+            return Response::json([
+                'message' => $e->getMessage(),
+                'errors' => $e->getErrors(),
+            ], 422, $headers);
+        }
+
+        if ($wantsJson) {
+            return $this->renderJson($e, $status, $headers);
+        }
+
+        return $this->renderHtml($e, $status, $headers);
+    }
+
+    /**
+     * Render an exception for CLI output.
+     */
+    public function renderForConsole(Throwable $e): string
+    {
+        $lines = [
+            '[' . $e::class . '] ' . $e->getMessage(),
+            'at ' . $e->getFile() . ':' . $e->getLine(),
+        ];
+
+        if ($this->debug) {
+            $lines[] = '';
+            $lines[] = $e->getTraceAsString();
+        }
+
+        return implode(PHP_EOL, $lines);
+    }
+
+    /**
+     * @param array<string, string|list<string>> $headers
+     */
+    protected function renderJson(Throwable $e, int $status, array $headers): ResponseInterface
+    {
+        $payload = ['message' => $this->publicMessage($e, $status)];
+
+        if ($e instanceof ValidationException) {
+            $payload['errors'] = $e->getErrors();
+        }
+
+        if ($this->debug) {
+            $payload['exception'] = $e::class;
+            $payload['file'] = $e->getFile();
+            $payload['line'] = $e->getLine();
+            $payload['trace'] = explode("\n", $e->getTraceAsString());
+        }
+
+        return Response::json($payload, $status, $headers);
+    }
+
+    /**
+     * @param array<string, string|list<string>> $headers
+     */
+    protected function renderHtml(Throwable $e, int $status, array $headers): ResponseInterface
+    {
+        $title = $status . ' ' . HttpException::reasonPhrase($status);
+        $message = $this->publicMessage($e, $status);
+
+        $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'
+            . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</title></head><body style="font-family: system-ui, sans-serif; margin: 3rem;">'
+            . '<h1>' . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>'
+            . '<p>' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+
+        if ($this->debug) {
+            $html .= '<hr><p><strong>' . htmlspecialchars($e::class, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong><br>'
+                . htmlspecialchars($e->getFile() . ':' . $e->getLine(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>'
+                . '<pre style="overflow:auto; background:#f5f5f5; padding:1rem;">'
+                . htmlspecialchars($e->getTraceAsString(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</pre>';
+        }
+
+        $html .= '</body></html>';
+
+        return Response::make($html, $status, $headers);
+    }
+
+    protected function publicMessage(Throwable $e, int $status): string
+    {
+        if ($this->debug) {
+            return $e->getMessage();
+        }
+
+        if ($e instanceof HttpException) {
+            return $e->getMessage() !== '' ? $e->getMessage() : HttpException::reasonPhrase($status);
+        }
+
+        return 'Server Error';
+    }
+
+    protected function expectsJson(ServerRequestInterface $request): bool
+    {
+        $accept = strtolower($request->getHeaderLine('Accept'));
+
+        if (str_contains($accept, 'application/json') || str_contains($accept, '+json')) {
+            return true;
+        }
+
+        if ($request->hasHeader('X-Requested-With')) {
+            return true;
+        }
+
+        $contentType = strtolower($request->getHeaderLine('Content-Type'));
+
+        return str_contains($contentType, '/json') || str_contains($contentType, '+json');
+    }
+}
