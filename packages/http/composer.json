@@ -1,0 +1,22 @@
+{
+    "name": "exora/http",
+    "description": "Exora HTTP layer: Request, Response, Router, Middleware, Error handling.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^2.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/log": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Http\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

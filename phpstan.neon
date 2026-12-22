@@ -1,0 +1,8 @@
+parameters:
+    level: 8
+    paths:
+        - packages/core/src
+        - packages/http/src
+        - tests
+    tmpDir: build/phpstan
+    treatPhpDocTypesAsCertain: false
