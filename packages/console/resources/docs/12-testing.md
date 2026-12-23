@@ -1,0 +1,31 @@
+# Testing dan Kualitas
+
+## PHPUnit
+
+- Unit test per paket; test HTTP seperti `$kernel->handle(Request::create('/', 'GET'))`.
+- Database test memakai SQLite in-memory.
+- Jalankan: `composer test`.
+
+## Static analysis dan format
+
+- PHPStan level 8: `composer analyse`.
+- Format PSR-12: `composer cs:check` / `composer cs:fix`.
+
+## CI
+
+GitHub Actions menjalankan test, PHPStan, dan cs:check untuk PHP 8.2–8.4, plus typecheck, test, dan build untuk paket JavaScript.
+
+## Benchmark
+
+```
+php benchmark/run.php 200
+```
+
+Target awal (diukur pada mesin yang sama dengan OPcache aktif):
+
+| Ukuran | Target |
+| --- | --- |
+| Memori halaman "hello world" | Di bawah 2 MB |
+| Waktu boot framework | Di bawah 5 ms |
+| Dependensi runtime inti | Hanya paket interface PSR |
+| Proyek baru sampai halaman pertama | Di bawah 5 menit |

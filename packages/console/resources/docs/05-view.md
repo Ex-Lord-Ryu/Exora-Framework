@@ -1,0 +1,50 @@
+# View
+
+Template berada di `resources/views/*.exo.php` (atau `.php`). Dirender lewat `view('home', ['name' => 'Exora'])`; controller boleh mengembalikan `View` langsung.
+
+## Sintaks
+
+```html
+<h1>{{ $title }}</h1>          {{-- escape otomatis --}}
+<div>{!! $html !!}</div>       {{-- raw, hanya untuk konten tepercaya --}}
+<p>{{ $name ?? 'Tamu' }}</p>
+
+@if($age >= 18) dewasa @elseif($age >= 13) remaja @else anak @endif
+@foreach($items as $item) {{ $item->name }} @endforeach
+@forelse($items as $item) {{ $item }} @empty kosong @endforelse
+
+@php $x = 1 + 2; @endphp
+@json($data)
+@verbatim {{ tidak diproses }} @endverbatim
+@{{ mustache }}
+@@directive
+{{-- komentar --}}
+```
+
+## Layout, section, partial, component
+
+```html
+{{-- resources/views/layouts/app.exo.php --}}
+<html><head><title>@yield("title", "Exora")</title></head>
+<body>@yield("content") @stack("scripts")</body></html>
+
+{{-- resources/views/home.exo.php --}}
+@extends("layouts.app")
+@section("title", "Home")
+@section("content")
+    <h1>{{ $title }}</h1>
+    @include("partials.header", ["label" => "Hi"])
+    @push("scripts")<script>app()</script>@endpush
+@endsection
+```
+
+- `@parent` di dalam section mewarisi isi section dari layout.
+- `@component("card")...@endcomponent` menyediakan `$slot` (sudah berupa HTML aman).
+- `@method("PUT")` mencetak `<input type="hidden" name="_method" value="PUT">`.
+
+## Helper
+
+- `e($value)` — escape HTML (`Htmlable` / `html()` tidak di-escape ulang).
+- `html('<b>ok</b>')` — tandai string sebagai HTML aman.
+- `view('name', $data)`, `view()` — factory.
+- `php exora view:clear` menghapus cache kompilasi.

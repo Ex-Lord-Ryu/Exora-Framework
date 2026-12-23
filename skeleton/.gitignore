@@ -1,0 +1,12 @@
+/vendor/
+/node_modules/
+/.phpunit.cache/
+/.phpunit.result.cache
+/build/
+.env
+/storage/*.sqlite
+/storage/logs/
+/storage/sessions/
+/storage/views/
+/storage/cache/
+/bootstrap/cache/*.php

@@ -1,6 +1,6 @@
 {
     "name": "@exora/client",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "Exora HTTP client: JSON requests, CSRF handling, and SSE streaming.",
     "type": "module",
     "main": "./dist/index.js",

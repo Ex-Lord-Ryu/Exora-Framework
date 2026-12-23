@@ -11,5 +11,9 @@
         "psr-4": {
             "Exora\\Console\\": "src/"
         }
-    }
+    },
+    "extra": {
+        "docs": "resources/docs"
+    },
+    "version": "1.0.0"
 }

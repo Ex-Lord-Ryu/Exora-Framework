@@ -18,28 +18,28 @@ Batasan versi 1: tidak mengejar kompatibilitas penuh dengan Laravel, tidak menja
 
 Bagian ini adalah usulan; ubah sebelum mulai menulis kode.
 
-| Aspek | Usulan | Alasan |
-| --- | --- | --- |
-| PHP | Mulai dari 8.2, dinaikkan bertahap | Titik awal; patch keamanan 8.2 berakhir 31 Desember 2026 |
-| Namespace | `Exora\` | Konsisten dengan nama |
-| Paket | Monorepo, `exora/core`, `exora/database`, dst. | Mudah dikembangkan sendiri, tetap bisa dipisah |
-| Standar | PSR-3, 4, 7, 11, 15, 16 | Komponen luar mudah dipasang |
-| Database | PDO; MySQL/MariaDB dan SQLite dulu | PostgreSQL menyusul, Oracle belakangan |
-| Testing | PHPUnit | Dependensi dev saja; PHPUnit 11 mendukung 8.2 |
-| JavaScript | TypeScript + Vite | Opsional untuk aplikasi API murni |
-| CLI | `php exora` | Padanan `php artisan` |
+| Aspek      | Usulan                                         | Alasan                                                   |
+| ---------- | ---------------------------------------------- | -------------------------------------------------------- |
+| PHP        | Mulai dari 8.2, dinaikkan bertahap             | Titik awal; patch keamanan 8.2 berakhir 31 Desember 2026 |
+| Namespace  | `Exora\`                                       | Konsisten dengan nama                                    |
+| Paket      | Monorepo, `exora/core`, `exora/database`, dst. | Mudah dikembangkan sendiri, tetap bisa dipisah           |
+| Standar    | PSR-3, 4, 7, 11, 15, 16                        | Komponen luar mudah dipasang                             |
+| Database   | PDO; MySQL/MariaDB dan SQLite dulu             | PostgreSQL menyusul, Oracle belakangan                   |
+| Testing    | PHPUnit                                        | Dependensi dev saja; PHPUnit 11 mendukung 8.2            |
+| JavaScript | TypeScript + Vite                              | Opsional untuk aplikasi API murni                        |
+| CLI        | `php exora`                                    | Padanan `php artisan`                                    |
 
 ## 3. Arsitektur
 
 ### Lapisan
 
-| Lapisan | Isi | Boleh bergantung pada |
-| --- | --- | --- |
-| Core | Container, Config, Env, Events, Support | PHP dan PSR |
-| HTTP | Request, Response, Router, Middleware | Core |
-| Console | Kernel CLI, command, generator | Core |
-| Data | Database, Query Builder, Model, Migration | Core |
-| Fitur | View, Auth, Validation, Cache, Queue, AI | Core, HTTP, Data |
+| Lapisan | Isi                                       | Boleh bergantung pada |
+| ------- | ----------------------------------------- | --------------------- |
+| Core    | Container, Config, Env, Events, Support   | PHP dan PSR           |
+| HTTP    | Request, Response, Router, Middleware     | Core                  |
+| Console | Kernel CLI, command, generator            | Core                  |
+| Data    | Database, Query Builder, Model, Migration | Core                  |
+| Fitur   | View, Auth, Validation, Cache, Queue, AI  | Core, HTTP, Data      |
 
 Aturan utamanya: lapisan bawah tidak boleh mengenal lapisan atas.
 
@@ -180,14 +180,14 @@ Route::prefix('api')->group(function () {
 
 ### 5.6 Console
 
-| Command | Fungsi |
-| --- | --- |
-| `serve` | Server lokal |
-| `make:controller`, `make:model`, `make:migration` | Generator |
-| `make:agent`, `make:tool` | Generator AI |
-| `migrate`, `migrate:rollback`, `migrate:status` | Skema database |
-| `route:list`, `route:cache`, `config:cache` | Inspeksi dan optimasi |
-| `queue:work`, `test` | Worker dan pengujian |
+| Command                                           | Fungsi                |
+| ------------------------------------------------- | --------------------- |
+| `serve`                                           | Server lokal          |
+| `make:controller`, `make:model`, `make:migration` | Generator             |
+| `make:agent`, `make:tool`                         | Generator AI          |
+| `migrate`, `migrate:rollback`, `migrate:status`   | Skema database        |
+| `route:list`, `route:cache`, `config:cache`       | Inspeksi dan optimasi |
+| `queue:work`, `test`                              | Worker dan pengujian  |
 
 ## 6. Data Layer
 
@@ -227,11 +227,11 @@ Tidak harus mirip Eloquent. Yang diutamakan adalah efisiensi:
 
 Frontend bisa ditulis dengan beberapa pilihan, dengan backend yang sama.
 
-| Mode | Cocok untuk | Prioritas |
-| --- | --- | --- |
-| Template server (`.exo.php`, mirip Blade) | Aplikasi CRUD biasa | v1 |
-| REST API + client TypeScript | Mobile atau frontend terpisah | v1 |
-| Adapter SPA mirip Inertia | React, Vue, Svelte | v2 |
+| Mode                                      | Cocok untuk                   | Prioritas |
+| ----------------------------------------- | ----------------------------- | --------- |
+| Template server (`.exo.php`, mirip Blade) | Aplikasi CRUD biasa           | v1        |
+| REST API + client TypeScript              | Mobile atau frontend terpisah | v1        |
+| Adapter SPA mirip Inertia                 | React, Vue, Svelte            | v2        |
 
 - Template: `@if`, `@foreach`, layout, component; `{{ }}` otomatis di-escape.
 - Kontrak adapter cukup satu: server mengirim nama halaman dan props dalam JSON. Setiap framework JS hanya perlu adapter kecil.
@@ -263,14 +263,14 @@ Tujuannya: satu API untuk banyak provider, tanpa mengunci aplikasi ke satu vendo
 
 ### Komponen
 
-| Komponen | Tugas |
-| --- | --- |
-| Provider driver | Dua format: Anthropic (Claude) dan OpenAI-compatible (GPT dan lainnya) |
-| Agent | Instruksi, model, dan daftar tool |
-| Tool | Fungsi PHP yang boleh dipanggil model |
-| Conversation store | Riwayat percakapan di database |
-| Structured output | Jawaban JSON yang divalidasi dengan schema |
-| Fake | Provider palsu untuk testing tanpa biaya |
+| Komponen           | Tugas                                                                  |
+| ------------------ | ---------------------------------------------------------------------- |
+| Provider driver    | Dua format: Anthropic (Claude) dan OpenAI-compatible (GPT dan lainnya) |
+| Agent              | Instruksi, model, dan daftar tool                                      |
+| Tool               | Fungsi PHP yang boleh dipanggil model                                  |
+| Conversation store | Riwayat percakapan di database                                         |
+| Structured output  | Jawaban JSON yang divalidasi dengan schema                             |
+| Fake               | Provider palsu untuk testing tanpa biaya                               |
 
 ### Contoh pemakaian
 
@@ -331,13 +331,13 @@ Selama belum diaktifkan, tidak ada server MCP atau akses AI bawaan Exora ke proy
 
 ### Fitur
 
-| Fitur | Fungsi |
-| --- | --- |
-| File konteks (`AGENTS.md`) | Melengkapi file bawaan dengan command dan konvensi Exora untuk asisten AI |
-| MCP server lokal | AI bisa membaca daftar route, skema database, config tanpa rahasia, dan log error |
-| Dokumentasi untuk AI | Panduan ringkas sesuai versi Exora yang terpasang, supaya AI tidak menebak API |
-| Generator dari prompt | `php exora vibe "buat CRUD produk"`, memakai `exora/ai` |
-| Checkpoint | Menyimpan titik balik sebelum AI mengubah file; `vibe:undo` untuk kembali |
+| Fitur                      | Fungsi                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| File konteks (`AGENTS.md`) | Melengkapi file bawaan dengan command dan konvensi Exora untuk asisten AI         |
+| MCP server lokal           | AI bisa membaca daftar route, skema database, config tanpa rahasia, dan log error |
+| Dokumentasi untuk AI       | Panduan ringkas sesuai versi Exora yang terpasang, supaya AI tidak menebak API    |
+| Generator dari prompt      | `php exora vibe "buat CRUD produk"`, memakai `exora/ai`                           |
+| Checkpoint                 | Menyimpan titik balik sebelum AI mengubah file; `vibe:undo` untuk kembali         |
 
 Dua cara pakai: lewat asisten coding yang sudah dipakai (Claude Code, Cursor, dan sejenisnya), atau lewat command `vibe` bawaan.
 
@@ -366,25 +366,25 @@ Dikerjakan setelah fase 4 pada roadmap. File konteks bisa dibuat lebih awal kare
 
 Target awal berikut masih perkiraan; ukur ulang setelah inti jadi, di mesin yang sama dengan OPcache aktif.
 
-| Ukuran | Target |
-| --- | --- |
-| Memori halaman “hello world” | Di bawah 2 MB |
-| Waktu boot framework | Di bawah 5 ms |
-| Dependensi runtime inti | Hanya paket interface PSR |
-| Proyek baru sampai halaman pertama | Di bawah 5 menit |
+| Ukuran                             | Target                    |
+| ---------------------------------- | ------------------------- |
+| Memori halaman “hello world”       | Di bawah 2 MB             |
+| Waktu boot framework               | Di bawah 5 ms             |
+| Dependensi runtime inti            | Hanya paket interface PSR |
+| Proyek baru sampai halaman pertama | Di bawah 5 menit          |
 
 ## 13. Roadmap
 
-| Fase | Isi | Selesai jika |
-| --- | --- | --- |
-| 0. Fondasi | Monorepo, CI, standar kode | Test kosong lulus di CI |
-| 1. Inti HTTP | Container, Config, Router, Middleware, Error | Bisa membuat API sederhana |
-| 2. Data | Query Builder, Migration, Model, CLI | CRUD lengkap berjalan |
-| 3. Web | View, Validation, Session, CSRF, Auth | Aplikasi login + CRUD jadi |
-| 4. AI SDK | Driver, streaming, tool, fake | Chat dengan tool berjalan dan bisa dites |
-| 5. Pendukung | Cache, Queue, Scheduler | Job gagal bisa diulang |
-| 6. Frontend | Client TS, adapter React/Vue/Svelte | Satu contoh per adapter |
-| 7. Rilis 1.0 | Dokumentasi, skeleton, benchmark | Dipakai di satu aplikasi nyata |
+| Fase         | Isi                                          | Selesai jika                             |
+| ------------ | -------------------------------------------- | ---------------------------------------- |
+| 0. Fondasi   | Monorepo, CI, standar kode                   | Test kosong lulus di CI                  |
+| 1. Inti HTTP | Container, Config, Router, Middleware, Error | Bisa membuat API sederhana               |
+| 2. Data      | Query Builder, Migration, Model, CLI         | CRUD lengkap berjalan                    |
+| 3. Web       | View, Validation, Session, CSRF, Auth        | Aplikasi login + CRUD jadi               |
+| 4. AI SDK    | Driver, streaming, tool, fake                | Chat dengan tool berjalan dan bisa dites |
+| 5. Pendukung | Cache, Queue, Scheduler                      | Job gagal bisa diulang                   |
+| 6. Frontend  | Client TS, adapter React/Vue/Svelte          | Satu contoh per adapter                  |
+| 7. Rilis 1.0 | Dokumentasi, skeleton, benchmark             | Dipakai di satu aplikasi nyata           |
 
 Jangan lanjut fase sebelum kriteria selesainya terpenuhi. Mulai pakai untuk aplikasi kecil sejak akhir fase 3.
 

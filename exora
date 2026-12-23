@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Framework-level console entry point (used from the Exora checkout):
+ *
+ *   php exora new my-app
+ *   php exora docs:check
+ */
+
+use Exora\Console\Application as ConsoleApplication;
+use Exora\Console\Commands\DocsCheckCommand;
+use Exora\Console\Commands\NewCommand;
+use Exora\Core\Application;
+
+require __DIR__ . '/vendor/autoload.php';
+
+$app = new Application(__DIR__);
+$app->bootstrap();
+
+$console = new ConsoleApplication('Exora', Application::VERSION);
+$console->add(new NewCommand());
+$console->add(new DocsCheckCommand());
+
+exit($console->run());

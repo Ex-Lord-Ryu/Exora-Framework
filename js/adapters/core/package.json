@@ -1,6 +1,6 @@
 {
     "name": "@exora/adapter-core",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "Exora SPA adapter core: a small store that receives server page payloads and drives any framework adapter.",
     "type": "module",
     "main": "./dist/index.js",
