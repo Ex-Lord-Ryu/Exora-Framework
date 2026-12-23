@@ -1,0 +1,77 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Exora\Console\Application as ConsoleApplication;
+use Exora\Console\Command;
+use Exora\Console\Commands\DbTableCommand;
+use Exora\Console\Commands\MakeAgentCommand;
+use Exora\Console\Commands\MakeMigrationCommand;
+use Exora\Console\Commands\MakeToolCommand;
+use Exora\Console\Commands\MigrateCommand;
+use Exora\Console\Commands\MigrateRollbackCommand;
+use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\RouteListCommand;
+use Exora\Console\Commands\ServeCommand;
+use Exora\Console\Input;
+use Exora\Console\Output;
+use Exora\Http\Router\Router;
+
+require __DIR__ . '/bootstrap/app.php';
+
+$router = new Router();
+app()->instance(Router::class, $router);
+
+final class ChatDemoCommand extends Command
+{
+    protected string $name = 'ai:demo';
+
+    protected string $description = 'Run the support agent once (fake provider by default)';
+
+    public function handle(Input $input, Output $output): int
+    {
+        $question = (string) $input->argument(0, 'Di mana pesanan saya nomor 1001?');
+
+        $provider = ai()->provider();
+
+        if (ai()->getDefaultProvider() === 'fake') {
+            $provider = (new \Exora\Ai\Provider\FakeProvider())
+                ->respondWithToolCalls([new \Exora\Ai\ToolCall('call_1', 'check_order_status', ['order_id' => 1001])])
+                ->respondWith('Pesanan 1001 Anda sedang dikirim dan diperkirakan tiba 25 Desember 2026.');
+        }
+
+        $agent = \App\Ai\Agents\SupportAgent::make()->provider($provider);
+        $result = $agent->run($question);
+
+        $output->writeln('User: ' . $question);
+
+        foreach ($result->toolCalls as $call) {
+            $output->writeln('Tool: ' . $call['name'] . '(' . json_encode($call['arguments']) . ') -> ' . json_encode($call['result']));
+        }
+
+        $output->writeln('Agent: ' . $result->text);
+        $output->writeln('Steps: ' . $result->steps . ', tokens: ' . $result->inputTokens() . ' in / ' . $result->outputTokens() . ' out');
+
+        return 0;
+    }
+}
+
+$console = new ConsoleApplication('Exora', \Exora\Core\Application::VERSION);
+
+foreach ([
+    new ServeCommand(),
+    new MakeAgentCommand(),
+    new MakeToolCommand(),
+    new MakeMigrationCommand(),
+    new MigrateCommand(),
+    new MigrateRollbackCommand(),
+    new MigrateStatusCommand(),
+    new DbTableCommand(),
+    new RouteListCommand(),
+    new ChatDemoCommand(),
+] as $command) {
+    $console->add($command);
+}
+
+exit($console->run());
