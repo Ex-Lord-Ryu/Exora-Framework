@@ -139,6 +139,28 @@ class Response implements ResponseInterface
     }
 
     /**
+     * A file the browser saves (or shows, with $inline) under this name.
+     */
+    public static function download(string $content, string $filename, string $type = 'application/octet-stream', bool $inline = false): self
+    {
+        // No path parts or control characters: the name goes into a header.
+        $name = (string) preg_replace('#[\x00-\x1F\x7F/\\\\"]+#', '_', $filename);
+        $ascii = (string) preg_replace('/[^A-Za-z0-9._ -]+/', '_', $name);
+
+        return new self($content, 200, [
+            'Content-Type' => $type,
+            'Content-Disposition' => sprintf(
+                "%s; filename=\"%s\"; filename*=UTF-8''%s",
+                $inline ? 'inline' : 'attachment',
+                $ascii,
+                rawurlencode($name),
+            ),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
      * Create a streaming response from a callable that receives an output stream
      * and writes chunks to it.
      *
