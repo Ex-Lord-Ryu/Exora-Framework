@@ -32,7 +32,23 @@ class AuthServiceProvider extends ServiceProvider
                 throw new \RuntimeException('Session is not available. Register SessionServiceProvider.');
             }
 
-            return new \Exora\Auth\SessionStoreAdapter($session);
+            $days = (int) $app->config('auth.remember_days', 30);
+
+            return new \Exora\Auth\SessionStoreAdapter($session, $days * 86400);
+        });
+
+        $this->app->singleton(RememberTokens::class, function (Application $app): RememberTokens {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            return new RememberTokens(
+                $manager->connection(),
+                (string) $app->config('auth.remember_table', 'remember_tokens'),
+                (int) $app->config('auth.remember_days', 30),
+            );
         });
 
         $this->app->singleton(AuthManager::class, function (Application $app): AuthManager {

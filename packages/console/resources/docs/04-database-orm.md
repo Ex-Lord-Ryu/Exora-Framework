@@ -2,7 +2,7 @@
 
 ## Konfigurasi
 
-`config/database.php` mendukung driver `sqlite` dan `mysql` (MariaDB kompatibel). Query memakai prepared statement; nama kolom dari input user wajib di-whitelist.
+`config/database.php` mendukung driver `sqlite`, `mysql` (MariaDB kompatibel), dan `pgsql` (PostgreSQL). Query memakai prepared statement; nama kolom dari input user wajib di-whitelist.
 
 ## Query Builder
 
@@ -61,3 +61,10 @@ class Product extends Model
 - Eager loading: `Product::query()->with('user')->get()`; nested `with('posts.user')`.
 - Relasi yang diakses pada koleksi dimuat sekaligus untuk seluruh koleksi (anti N+1). Strict mode: `Model::preventLazyLoading()` atau `database.strict_mode = true`.
 - `cursor()`, `chunk()`, `paginate()` mengembalikan `ModelCollection` / `Paginator`.
+
+## Perbedaan PostgreSQL
+
+- `where(..., 'like', ...)` tidak membedakan huruf besar dan kecil, sama seperti di SQLite dan MySQL.
+- `boolean()` disimpan sebagai `smallint` (0/1), `json()` sebagai `jsonb`.
+- Mengisi `id` secara manual tidak memajukan sequence; setelah seeder dengan id tetap, atur ulang dengan `setval`.
+- Membandingkan kolom angka dengan teks (`Model::find('abc')`) menimbulkan error, bukan hasil kosong. Batasi parameter route dengan `->where('id', '[0-9]+')`.

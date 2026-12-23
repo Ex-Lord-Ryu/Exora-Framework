@@ -15,7 +15,8 @@
         "ext-sodium": "*",
         "ext-json": "*",
         "ext-curl": "*",
-        "ext-fileinfo": "*"
+        "ext-fileinfo": "*",
+        "ext-openssl": "*"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
@@ -34,7 +35,9 @@
         "exora/ai": "self.version",
         "exora/cache": "self.version",
         "exora/queue": "self.version",
-        "exora/scheduler": "self.version"
+        "exora/scheduler": "self.version",
+        "exora/storage": "self.version",
+        "exora/mail": "self.version"
     },
     "autoload": {
         "psr-4": {
@@ -49,7 +52,9 @@
             "Exora\\Ai\\": "packages/ai/src/",
             "Exora\\Cache\\": "packages/cache/src/",
             "Exora\\Queue\\": "packages/queue/src/",
-            "Exora\\Scheduler\\": "packages/scheduler/src/"
+            "Exora\\Scheduler\\": "packages/scheduler/src/",
+            "Exora\\Storage\\": "packages/storage/src/",
+            "Exora\\Mail\\": "packages/mail/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
@@ -62,7 +67,9 @@
             "packages/ai/src/helpers.php",
             "packages/cache/src/helpers.php",
             "packages/queue/src/helpers.php",
-            "packages/scheduler/src/helpers.php"
+            "packages/scheduler/src/helpers.php",
+            "packages/storage/src/helpers.php",
+            "packages/mail/src/helpers.php"
         ]
     },
     "autoload-dev": {
@@ -78,7 +85,9 @@
             "Exora\\Tests\\Ai\\": "tests/ai/",
             "Exora\\Tests\\Cache\\": "tests/cache/",
             "Exora\\Tests\\Queue\\": "tests/queue/",
-            "Exora\\Tests\\Scheduler\\": "tests/scheduler/"
+            "Exora\\Tests\\Scheduler\\": "tests/scheduler/",
+            "Exora\\Tests\\Storage\\": "tests/storage/",
+            "Exora\\Tests\\Mail\\": "tests/mail/"
         }
     },
     "scripts": {

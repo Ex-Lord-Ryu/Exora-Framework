@@ -3,7 +3,7 @@
 ## PHPUnit
 
 - Unit test per paket; test HTTP seperti `$kernel->handle(Request::create('/', 'GET'))`.
-- Database test memakai SQLite in-memory.
+- Database test memakai SQLite in-memory. Test lintas database framework juga menjalankan MySQL dan PostgreSQL bila `EXORA_TEST_MYSQL` / `EXORA_TEST_PGSQL` berisi konfigurasi koneksi (JSON) ke database kosong yang boleh dihapus isinya.
 - Jalankan: `composer test`.
 
 ## Static analysis dan format

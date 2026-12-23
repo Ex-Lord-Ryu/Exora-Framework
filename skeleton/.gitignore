@@ -5,6 +5,8 @@
 /build/
 .env
 /storage/*.sqlite
+/storage/app/private/*
+/storage/app/public/*
 /storage/logs/*
 /storage/sessions/*
 /storage/views/*

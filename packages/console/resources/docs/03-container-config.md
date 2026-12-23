@@ -31,7 +31,13 @@ class AppServiceProvider extends ServiceProvider
 }
 ```
 
-Daftarkan di `bootstrap/app.php` lewat `$app->registerProviders([...])` lalu `$app->bootstrap()`.
+Daftarkan di `bootstrap/app.php` bersama provider bawaan, lalu `$app->bootstrap()`:
+
+```php
+$app->registerProviders([...\Exora\Core\DefaultProviders::all(), AppServiceProvider::class]);
+```
+
+Command bawaan didaftarkan oleh `Exora\Console\Kernel` di file `exora`; command milik proyek diberikan lewat `console([new SyncCommand()])`.
 
 ## Config dan Env
 

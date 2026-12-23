@@ -1,0 +1,20 @@
+{
+    "name": "exora/mail",
+    "description": "Exora mail: log and SMTP drivers.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "ext-openssl": "*",
+        "exora/core": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Mail\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    },
+    "version": "1.0.1"
+}

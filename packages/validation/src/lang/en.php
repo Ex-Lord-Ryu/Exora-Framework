@@ -35,6 +35,7 @@ return [
     'not_in' => 'The selected :attribute is invalid.',
     'same' => 'The :attribute field must match :other.',
     'different' => 'The :attribute field and :other must be different.',
+    'current_password' => 'The password is incorrect.',
     'confirmed' => 'The :attribute field confirmation does not match.',
     'gt' => 'The :attribute field must be greater than :value.',
     'gte' => 'The :attribute field must be greater than or equal to :value.',

@@ -89,6 +89,11 @@ class Handler
 
             if ($session instanceof \Exora\Session\Session) {
                 $oldInput = $request instanceof \Exora\Http\Request ? $request->all() : [];
+                // Secrets must not be written to the session store.
+                $oldInput = array_diff_key($oldInput, array_flip([
+                    'password', 'password_confirmation', 'current_password',
+                    'new_password', 'new_password_confirmation', '_token', '_method',
+                ]));
                 $session->flashErrors($e->getErrors(), $oldInput);
                 $session->save();
 

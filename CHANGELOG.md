@@ -6,9 +6,30 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+### Ditambah
+
+- Penyimpanan file (`exora/storage`, helper `storage()`) dan email (`exora/mail`, driver `log` dan `smtp`, helper `mailer()`).
+- Dukungan PostgreSQL (`driver: pgsql`), diuji bersama SQLite dan MySQL.
+- Middleware `guest` (`RedirectIfAuthenticated`, tujuan dari `auth.home`).
+- `Route::get()` dan kawan-kawan (`Exora\Http\Route`); `$router->get()` tetap berlaku.
+- `DefaultProviders::all()` dan `Exora\Console\Kernel`, supaya provider dan command bawaan tidak perlu didaftar satu per satu di proyek.
+- `$errors` di semua view dan direktif `@error` / `@enderror`.
+- Rule `current_password`.
+- `retry_after` pada antrian database.
+- `ViewFactory::share()` dan `Session::queueCookie()`.
+
 ### Diubah
 
 - PHP minimal 8.3. PHP 8.2 tidak lagi didukung.
+- "Ingat saya" kini memakai cookie dan tabel `remember_tokens` (hanya hash yang disimpan). `SessionStoreAdapter::REMEMBER_KEY` dihapus.
+
+### Diperbaiki
+
+- Rule `exists` dan `unique` tidak lagi error di PostgreSQL untuk nilai yang tipenya tidak cocok.
+- Job dengan properti private atau protected bisa disimpan di PostgreSQL.
+- "Ingat saya" hilang begitu session berakhir.
+- Job tersangkut selamanya bila worker mati di tengah proses.
+- Password ikut tersimpan di session sebagai input lama setelah validasi gagal.
 
 ## [1.0.1] - 2026-12-23
 

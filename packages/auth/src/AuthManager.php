@@ -59,7 +59,12 @@ class AuthManager
                 throw new \RuntimeException('Session guard store is not available.');
             }
 
-            return new SessionGuard($provider, $store);
+            // Remember me needs the database; without one the guard is session-only.
+            $tokens = $this->app->has(RememberTokens::class) && $this->app->has(\Exora\Database\DatabaseManager::class)
+                ? $this->app->make(RememberTokens::class)
+                : null;
+
+            return new SessionGuard($provider, $store, $tokens instanceof RememberTokens ? $tokens : null);
         }
 
         throw new \InvalidArgumentException("Auth guard [{$name}] is not defined.");
