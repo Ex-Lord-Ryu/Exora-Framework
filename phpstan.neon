@@ -10,6 +10,9 @@ parameters:
         - packages/session/src
         - packages/auth/src
         - packages/ai/src
+        - packages/cache/src
+        - packages/queue/src
+        - packages/scheduler/src
         - tests
     tmpDir: build/phpstan
     treatPhpDocTypesAsCertain: false

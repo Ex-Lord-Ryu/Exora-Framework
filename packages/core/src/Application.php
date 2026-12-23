@@ -142,12 +142,19 @@ class Application extends Container
     /**
      * Register additional service providers at runtime.
      *
-     * @param class-string<ServiceProvider>|list<class-string<ServiceProvider>> $providers
+     * @param class-string<ServiceProvider>|list<class-string<ServiceProvider>> ...$providers
      */
-    public function registerProviders(string|array $providers): void
+    public function registerProviders(string|array ...$providers): void
     {
-        $providers = is_array($providers) ? $providers : [$providers];
-        $this->providerRepository->register($providers);
+        $flattened = [];
+
+        foreach ($providers as $provider) {
+            foreach (is_array($provider) ? $provider : [$provider] as $item) {
+                $flattened[] = $item;
+            }
+        }
+
+        $this->providerRepository->register($flattened);
     }
 
     /**

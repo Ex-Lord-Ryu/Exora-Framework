@@ -30,7 +30,10 @@
         "exora/validation": "self.version",
         "exora/session": "self.version",
         "exora/auth": "self.version",
-        "exora/ai": "self.version"
+        "exora/ai": "self.version",
+        "exora/cache": "self.version",
+        "exora/queue": "self.version",
+        "exora/scheduler": "self.version"
     },
     "autoload": {
         "psr-4": {
@@ -42,7 +45,10 @@
             "Exora\\Validation\\": "packages/validation/src/",
             "Exora\\Session\\": "packages/session/src/",
             "Exora\\Auth\\": "packages/auth/src/",
-            "Exora\\Ai\\": "packages/ai/src/"
+            "Exora\\Ai\\": "packages/ai/src/",
+            "Exora\\Cache\\": "packages/cache/src/",
+            "Exora\\Queue\\": "packages/queue/src/",
+            "Exora\\Scheduler\\": "packages/scheduler/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
@@ -52,7 +58,10 @@
             "packages/validation/src/helpers.php",
             "packages/session/src/helpers.php",
             "packages/auth/src/helpers.php",
-            "packages/ai/src/helpers.php"
+            "packages/ai/src/helpers.php",
+            "packages/cache/src/helpers.php",
+            "packages/queue/src/helpers.php",
+            "packages/scheduler/src/helpers.php"
         ]
     },
     "autoload-dev": {
@@ -65,7 +74,10 @@
             "Exora\\Tests\\Validation\\": "tests/validation/",
             "Exora\\Tests\\Session\\": "tests/session/",
             "Exora\\Tests\\Auth\\": "tests/auth/",
-            "Exora\\Tests\\Ai\\": "tests/ai/"
+            "Exora\\Tests\\Ai\\": "tests/ai/",
+            "Exora\\Tests\\Cache\\": "tests/cache/",
+            "Exora\\Tests\\Queue\\": "tests/queue/",
+            "Exora\\Tests\\Scheduler\\": "tests/scheduler/"
         }
     },
     "scripts": {

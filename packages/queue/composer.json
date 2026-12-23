@@ -1,0 +1,20 @@
+{
+    "name": "exora/queue",
+    "description": "Exora queue: sync and database drivers with retries, backoff, timeout, and failed jobs.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "exora/database": "self.version",
+        "exora/console": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Queue\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

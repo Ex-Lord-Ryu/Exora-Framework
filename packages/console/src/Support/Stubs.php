@@ -165,6 +165,28 @@ class {{ class }} extends Tool
 }
 PHP,
 
+            'job' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Queue\Job;
+
+class {{ class }} extends Job
+{
+    public function __construct(public string $payload = '')
+    {
+    }
+
+    public function handle(): void
+    {
+        //
+    }
+}
+PHP,
+
             'seeder' => <<<'PHP'
 <?php
 

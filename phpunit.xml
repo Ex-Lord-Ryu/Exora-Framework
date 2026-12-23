@@ -34,6 +34,15 @@
         <testsuite name="Ai">
             <directory>tests/ai</directory>
         </testsuite>
+        <testsuite name="Cache">
+            <directory>tests/cache</directory>
+        </testsuite>
+        <testsuite name="Queue">
+            <directory>tests/queue</directory>
+        </testsuite>
+        <testsuite name="Scheduler">
+            <directory>tests/scheduler</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -46,6 +55,9 @@
             <directory>packages/session/src</directory>
             <directory>packages/auth/src</directory>
             <directory>packages/ai/src</directory>
+            <directory>packages/cache/src</directory>
+            <directory>packages/queue/src</directory>
+            <directory>packages/scheduler/src</directory>
         </include>
     </source>
 </phpunit>

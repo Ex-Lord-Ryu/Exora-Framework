@@ -1,0 +1,19 @@
+{
+    "name": "exora/scheduler",
+    "description": "Exora scheduler: fluent schedule definitions, due-task calculation, and schedule:run.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "exora/console": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Scheduler\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

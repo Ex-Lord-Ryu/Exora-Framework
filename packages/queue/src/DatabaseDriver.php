@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Queue;
+
+use Exora\Database\Connection;
+
+/**
+ * Database queue driver. Tables:
+ *   jobs (id integer pk, queue string indexed, payload text, attempts integer default 0,
+ *         max_tries integer, timeout integer, backoff integer, max_exceptions integer,
+ *         available_at integer, reserved_at integer nullable, created_at integer)
+ *   failed_jobs (id integer pk, queue string, payload text, exception text, failed_at integer)
+ */
+class DatabaseDriver implements QueueDriver
+{
+    protected JobSerializer $serializer;
+
+    public function __construct(
+        protected Connection $connection,
+        protected string $jobsTable = 'jobs',
+        protected string $failedTable = 'failed_jobs',
+        ?JobSerializer $serializer = null,
+    ) {
+        $this->serializer = $serializer ?? new JobSerializer();
+    }
+
+    public function push(Job $job, ?string $queue = null, int $delay = 0): void
+    {
+        $now = time();
+
+        $this->connection->table($this->jobsTable)->insert([
+            'queue' => $queue ?? $job->queue() ?? 'default',
+            'payload' => serialize($this->serializer->serialize($job)),
+            'attempts' => 0,
+            'max_tries' => $job->tries,
+            'timeout' => $job->timeout,
+            'backoff' => $job->backoff,
+            'max_exceptions' => $job->maxExceptions,
+            'available_at' => $now + max(0, $delay ?: $job->delay()),
+            'reserved_at' => null,
+            'created_at' => $now,
+        ]);
+    }
+
+    public function pop(?string $queue = null): ?JobRecord
+    {
+        $queue ??= 'default';
+        $now = time();
+
+        $this->connection->beginTransaction();
+
+        try {
+            $row = $this->connection->table($this->jobsTable)
+                ->where('queue', '=', $queue)
+                ->where('available_at', '<=', $now)
+                ->whereNull('reserved_at')
+                ->orderBy('id', 'asc')
+                ->first();
+
+            if ($row === null) {
+                $this->connection->commit();
+
+                return null;
+            }
+
+            $attempts = (int) $row['attempts'] + 1;
+
+            $updated = $this->connection->table($this->jobsTable)
+                ->where('id', '=', $row['id'])
+                ->whereNull('reserved_at')
+                ->update([
+                    'reserved_at' => $now,
+                    'attempts' => $attempts,
+                ]);
+
+            $this->connection->commit();
+
+            if ($updated === 0) {
+                return null;
+            }
+
+            $payload = @unserialize((string) $row['payload'], ['allowed_classes' => true]);
+
+            if (!is_array($payload)) {
+                $this->connection->table($this->jobsTable)->where('id', '=', $row['id'])->delete();
+
+                throw new QueueException("Queue payload for job [{$row['id']}] is corrupted.");
+            }
+
+            $job = $this->serializer->unserialize($payload);
+
+            return new JobRecord(
+                (int) $row['id'],
+                $job,
+                (string) $row['queue'],
+                $attempts,
+                (int) $row['max_tries'],
+                (int) $row['timeout'],
+                (int) $row['backoff'],
+                (int) $row['max_exceptions'],
+                (string) $row['payload'],
+            );
+        } catch (\Throwable $e) {
+            $this->connection->rollBack();
+
+            throw $e;
+        }
+    }
+
+    public function delete(JobRecord $record): void
+    {
+        $this->connection->table($this->jobsTable)->where('id', '=', $record->id)->delete();
+    }
+
+    public function release(JobRecord $record, int $delay = 0): void
+    {
+        $this->connection->table($this->jobsTable)
+            ->where('id', '=', $record->id)
+            ->update([
+                'reserved_at' => null,
+                'available_at' => time() + max(0, $delay),
+            ]);
+    }
+
+    public function fail(JobRecord $record, \Throwable $exception): void
+    {
+        $this->connection->table($this->failedTable)->insert([
+            'queue' => $record->queue,
+            'payload' => $record->payload ?? serialize($this->serializer->serialize($record->job)),
+            'exception' => $exception::class . ': ' . $exception->getMessage() . "\n" . $exception->getTraceAsString(),
+            'failed_at' => time(),
+        ]);
+
+        $this->delete($record);
+    }
+
+    public function size(?string $queue = null): int
+    {
+        $query = $this->connection->table($this->jobsTable);
+
+        if ($queue !== null) {
+            $query->where('queue', '=', $queue);
+        }
+
+        return $query->count();
+    }
+
+    public function failedJobs(): array
+    {
+        $rows = $this->connection->table($this->failedTable)->orderBy('id', 'desc')->get();
+        $records = [];
+
+        foreach ($rows as $row) {
+            $job = null;
+
+            try {
+                $payload = @unserialize((string) $row['payload'], ['allowed_classes' => true]);
+
+                if (is_array($payload)) {
+                    $job = $this->serializer->unserialize($payload);
+                }
+            } catch (\Throwable) {
+                // Keep the failed row even if the payload is unreadable.
+            }
+
+            $records[] = new JobRecord(
+                (int) $row['id'],
+                $job ?? new class () extends Job {
+                    public function handle(): void
+                    {
+                    }
+                },
+                (string) $row['queue'],
+                0,
+                0,
+                0,
+                0,
+                0,
+                (string) $row['payload'],
+            );
+        }
+
+        return $records;
+    }
+
+    public function forgetFailed(int $id): bool
+    {
+        return $this->connection->table($this->failedTable)->where('id', '=', $id)->delete() > 0;
+    }
+
+    public function clearFailed(): int
+    {
+        return $this->connection->table($this->failedTable)->delete();
+    }
+}
