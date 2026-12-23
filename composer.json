@@ -19,7 +19,8 @@
         "ext-openssl": "*"
     },
     "suggest": {
-        "dompdf/dompdf": "Required for PDF export (^3.1)"
+        "dompdf/dompdf": "Required for PDF export (^3.1)",
+        "ext-zip": "Required for XLSX export"
     },
     "require-dev": {
         "dompdf/dompdf": "^3.1",
@@ -59,7 +60,8 @@
             "Exora\\Scheduler\\": "packages/scheduler/src/",
             "Exora\\Storage\\": "packages/storage/src/",
             "Exora\\Mail\\": "packages/mail/src/",
-            "Exora\\Pdf\\": "packages/pdf/src/"
+            "Exora\\Pdf\\": "packages/pdf/src/",
+            "Exora\\Excel\\": "packages/excel/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
@@ -93,7 +95,8 @@
             "Exora\\Tests\\Scheduler\\": "tests/scheduler/",
             "Exora\\Tests\\Storage\\": "tests/storage/",
             "Exora\\Tests\\Mail\\": "tests/mail/",
-            "Exora\\Tests\\Pdf\\": "tests/pdf/"
+            "Exora\\Tests\\Pdf\\": "tests/pdf/",
+            "Exora\\Tests\\Excel\\": "tests/excel/"
         }
     },
     "scripts": {

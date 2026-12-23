@@ -16,6 +16,7 @@ parameters:
         - packages/storage/src
         - packages/mail/src
         - packages/pdf/src
+        - packages/excel/src
         - tests
     tmpDir: build/phpstan
     treatPhpDocTypesAsCertain: false

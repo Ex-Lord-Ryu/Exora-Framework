@@ -52,6 +52,9 @@
         <testsuite name="pdf">
             <directory>tests/pdf</directory>
         </testsuite>
+        <testsuite name="excel">
+            <directory>tests/excel</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -70,6 +73,7 @@
             <directory>packages/storage/src</directory>
             <directory>packages/mail/src</directory>
             <directory>packages/pdf/src</directory>
+            <directory>packages/excel/src</directory>
         </include>
     </source>
 </phpunit>

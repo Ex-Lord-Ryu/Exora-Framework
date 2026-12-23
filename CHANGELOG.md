@@ -10,6 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 - Export PDF: `Exora\Pdf\Pdf` (pasang `dompdf/dompdf` sendiri) dan
   `Response::download()`.
+- Export XLSX dan CSV: `Exora\Excel\Excel`, tanpa pustaka tambahan.
 - Input bernama `*password*` tidak lagi disimpan ke session setelah validasi
   gagal (sebelumnya hanya beberapa nama tertentu).
 - `PasswordResetTokens` (hashed, single use, expiring) and
