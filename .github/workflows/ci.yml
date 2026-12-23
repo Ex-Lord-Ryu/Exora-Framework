@@ -15,6 +15,28 @@ jobs:
       matrix:
         php: ['8.3', '8.4']
 
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: exora
+          MYSQL_DATABASE: exora_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pexora" --health-interval=10s --health-timeout=5s --health-retries=10
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: exora
+          POSTGRES_DB: exora_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd=pg_isready --health-interval=10s --health-timeout=5s --health-retries=10
+
+    env:
+      EXORA_TEST_MYSQL: '{"host":"127.0.0.1","port":3306,"database":"exora_test","username":"root","password":"exora"}'
+      EXORA_TEST_PGSQL: '{"host":"127.0.0.1","port":5432,"database":"exora_test","username":"postgres","password":"exora"}'
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,6 +46,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql
           tools: composer:v2
 
       - name: Install dependencies

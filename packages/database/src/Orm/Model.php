@@ -696,7 +696,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
         $keyName = $this->getKeyName();
 
         if ($this->getIncrementing() && !array_key_exists($keyName, $attributes)) {
-            $id = $this->newQuery()->insertGetId($attributes);
+            $id = $this->newQuery()->insertGetId($attributes, $keyName);
             $this->attributes[$keyName] = $id;
         } else {
             $this->newQuery()->insert($attributes);

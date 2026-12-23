@@ -672,7 +672,21 @@ class Validator
             $query->where($idColumn, '!=', $ignoreId);
         }
 
-        return $query->count() === 0;
+        return $this->countMatches($query) === 0;
+    }
+
+    protected function countMatches(\Exora\Database\Query\Builder $query): int
+    {
+        try {
+            return $query->count();
+        } catch (\PDOException $e) {
+            // 22P02 invalid text representation, 22003 number out of range.
+            if (in_array((string) $e->getCode(), ['22P02', '22003'], true)) {
+                return 0;
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -689,7 +703,7 @@ class Validator
         $table = $parameters[0] ?? '';
         $column = $parameters[1] ?? 'id';
 
-        return $connection->table($table)->where($column, '=', $value)->count() > 0;
+        return $this->countMatches($connection->table($table)->where($column, '=', $value)) > 0;
     }
 
     protected function distinct(string $field, mixed $value): bool

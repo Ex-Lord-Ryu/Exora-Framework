@@ -8,6 +8,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- Dukungan PostgreSQL (`driver: pgsql`), diuji bersama SQLite dan MySQL.
 - Middleware `guest` (`RedirectIfAuthenticated`, tujuan dari `auth.home`).
 - `Route::get()` dan kawan-kawan (`Exora\Http\Route`); `$router->get()` tetap berlaku.
 - `DefaultProviders::all()` dan `Exora\Console\Kernel`, supaya provider dan command bawaan tidak perlu didaftar satu per satu di proyek.
@@ -23,6 +24,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Diperbaiki
 
+- Rule `exists` dan `unique` tidak lagi error di PostgreSQL untuk nilai yang tipenya tidak cocok.
+- Job dengan properti private atau protected bisa disimpan di PostgreSQL.
 - "Ingat saya" hilang begitu session berakhir.
 - Job tersangkut selamanya bila worker mati di tengah proses.
 - Password ikut tersimpan di session sebagai input lama setelah validasi gagal.

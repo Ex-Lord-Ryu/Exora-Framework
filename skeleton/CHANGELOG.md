@@ -9,6 +9,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Koneksi `pgsql` di `config/database.php`.
 - Alias middleware `guest` dan `retry_after` di `config/queue.php`.
 
 ### Diubah

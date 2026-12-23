@@ -27,13 +27,27 @@ class DatabaseDriver implements QueueDriver
         $this->serializer = $serializer ?? new JobSerializer();
     }
 
+    /**
+     * serialize() marks private and protected properties with NUL bytes, which
+     * PostgreSQL text columns reject.
+     */
+    protected function encode(string $payload): string
+    {
+        return str_contains($payload, "\0") ? 'base64:' . base64_encode($payload) : $payload;
+    }
+
+    protected function decode(string $payload): string
+    {
+        return str_starts_with($payload, 'base64:') ? (string) base64_decode(substr($payload, 7), true) : $payload;
+    }
+
     public function push(Job $job, ?string $queue = null, int $delay = 0): void
     {
         $now = time();
 
         $this->connection->table($this->jobsTable)->insert([
             'queue' => $queue ?? $job->queue() ?? 'default',
-            'payload' => serialize($this->serializer->serialize($job)),
+            'payload' => $this->encode(serialize($this->serializer->serialize($job))),
             'attempts' => 0,
             'max_tries' => $job->tries,
             'timeout' => $job->timeout,
@@ -89,7 +103,7 @@ class DatabaseDriver implements QueueDriver
                 return null;
             }
 
-            $payload = @unserialize((string) $row['payload'], ['allowed_classes' => true]);
+            $payload = @unserialize($this->decode((string) $row['payload']), ['allowed_classes' => true]);
 
             if (!is_array($payload)) {
                 $this->connection->table($this->jobsTable)->where('id', '=', $row['id'])->delete();
@@ -136,8 +150,8 @@ class DatabaseDriver implements QueueDriver
     {
         $this->connection->table($this->failedTable)->insert([
             'queue' => $record->queue,
-            'payload' => $record->payload ?? serialize($this->serializer->serialize($record->job)),
-            'exception' => $exception::class . ': ' . $exception->getMessage() . "\n" . $exception->getTraceAsString(),
+            'payload' => $record->payload ?? $this->encode(serialize($this->serializer->serialize($record->job))),
+            'exception' => str_replace("\0", '\0', $exception::class . ': ' . $exception->getMessage() . "\n" . $exception->getTraceAsString()),
             'failed_at' => time(),
         ]);
 
@@ -164,7 +178,7 @@ class DatabaseDriver implements QueueDriver
             $job = null;
 
             try {
-                $payload = @unserialize((string) $row['payload'], ['allowed_classes' => true]);
+                $payload = @unserialize($this->decode((string) $row['payload']), ['allowed_classes' => true]);
 
                 if (is_array($payload)) {
                     $job = $this->serializer->unserialize($payload);
