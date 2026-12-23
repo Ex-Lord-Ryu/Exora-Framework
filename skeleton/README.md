@@ -45,11 +45,17 @@ Atur lewat file `.env`. Jangan commit file ini.
 | `APP_KEY` | Kunci enkripsi, dibuat oleh `key:generate` |
 | `APP_LOCALE` | Bahasa pesan validasi: `id` atau `en` |
 | `DB_CONNECTION` | `sqlite` (bawaan) atau `mysql` |
+| `SESSION_LIFETIME` | Umur sesi tanpa aktivitas, dalam menit |
 | `SESSION_SECURE` | Kosong berarti otomatis: cookie `Secure` saat HTTPS atau produksi |
+| `CACHE_DRIVER` | `file` atau `array` |
+| `QUEUE_CONNECTION` | `database` atau `sync` |
+| `LOG_CHANNEL`, `LOG_LEVEL` | Tujuan log (`file`, `stderr`, `null`) dan level minimum |
 | `AI_PROVIDER` | `anthropic`, `openai`, atau `fake` |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | API key provider yang dipakai |
+| `ANTHROPIC_MODEL`, `OPENAI_MODEL` | Model; kosong berarti bawaan |
+| `OPENAI_BASE_URL` | Endpoint untuk layanan yang kompatibel dengan OpenAI |
 
-Untuk MySQL, tambahkan `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`.
+Untuk MySQL, lihat [panduan database](docs/02-database/skema-awal.md).
 
 ## Struktur folder
 

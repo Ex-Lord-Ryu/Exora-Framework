@@ -8,6 +8,6 @@ return [
     'path' => '/',
     'same_site' => 'Lax',
     'secure' => env('SESSION_SECURE') /* null = automatic */,
-    'lifetime' => 120,
+    'lifetime' => (int) (env('SESSION_LIFETIME') ?: 120),
     'files' => __DIR__ . '/../storage/sessions',
 ];

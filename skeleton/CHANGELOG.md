@@ -5,7 +5,21 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
-## [0.2.0] - 2026-12-23
+## [1.0.2] - 2026-12-23
+
+### Ditambah
+
+- `.env.example` memuat pengaturan database, sesi, cache, antrian, log, dan AI.
+- `config/logging.php` (`LOG_CHANNEL`, `LOG_LEVEL`).
+- Variabel `DB_CHARSET`, `DB_SOCKET`, `SESSION_LIFETIME`, `ANTHROPIC_MODEL`, dan `OPENAI_MODEL`. `AI_MODEL` tetap dipakai sebagai cadangan.
+- Panduan pindah dari SQLite ke MySQL.
+
+### Diperbaiki
+
+- `DB_DATABASE` yang kosong kembali ke path SQLite bawaan.
+- Dokumentasi database tidak lagi menyebut tabel antrian dibuat otomatis.
+
+## [1.0.1] - 2026-12-23
 
 ### Diubah
 
@@ -18,7 +32,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 - Folder `storage/` tersedia sejak proyek dibuat.
 - Tabel antrian dibuat lewat migration.
 
-## [0.1.0] - 2026-12-23
+## [1.0.0] - 2026-12-23
 
 ### Ditambah
 

@@ -1,6 +1,38 @@
 # Database
 
-Default proyek memakai SQLite (`storage/database.sqlite`). Untuk MySQL, ubah `DB_CONNECTION=mysql` dan isi `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` di `.env`.
+Default proyek memakai SQLite (`storage/database.sqlite`), tanpa pengaturan apa pun.
+
+## Pindah ke MySQL atau MariaDB
+
+1. Pastikan server database jalan dan ekstensi PHP `pdo_mysql` aktif.
+2. Buat database kosong:
+
+   ```sql
+   CREATE DATABASE exora CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+3. Di `.env`, ganti `DB_CONNECTION` lalu buka komentar baris di bawahnya:
+
+   ```
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=exora
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. Buat tabelnya:
+
+   ```
+   php exora migrate
+   ```
+
+Data di SQLite tidak ikut pindah; `migrate` hanya membuat tabel.
+
+`DB_CHARSET` bawaannya `utf8mb4`. Isi `DB_SOCKET` hanya jika server diakses lewat unix socket (Linux atau macOS).
+
+Jika konfigurasi pernah di-cache dengan `php exora config:cache`, hapus `bootstrap/cache/config.php` setelah mengubah `.env`.
 
 ## Perintah
 
@@ -11,4 +43,4 @@ php exora migrate:rollback
 php exora make:migration create_products_table --create=products
 ```
 
-Tabel `jobs` dan `failed_jobs` dibuat otomatis oleh `QueueServiceProvider` saat driver queue database dipakai.
+Tabel `jobs` dan `failed_jobs` untuk antrian dibuat oleh migration `create_jobs_table` yang sudah tersedia.
