@@ -49,6 +49,7 @@ check 200 GET /login
 check 200 GET /register
 check 200 GET /forgot-password
 check 302 GET /dashboard
+check 302 GET /profile
 check 200 GET /api/health
 check 200 POST /api/e2e
 echo "New project works."

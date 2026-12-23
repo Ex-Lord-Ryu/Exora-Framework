@@ -1,11 +1,11 @@
 {{--
     Satu kolom formulir: label, input, dan pesan error.
-    Wajib: $name, $label. Opsional: $type, $value, $hint, $autocomplete, $required.
+    Wajib: $name, $label. Opsional: $type, $value, $hint, $autocomplete, $required, $accept.
 --}}
 @php
     $fieldType = $type ?? 'text';
-    // Password tidak pernah diisi ulang.
-    $fieldValue = $fieldType === 'password' ? '' : old($name, $value ?? '');
+    // Password dan file tidak pernah diisi ulang.
+    $fieldValue = in_array($fieldType, ['password', 'file'], true) ? '' : old($name, $value ?? '');
     $describedBy = trim((empty($hint) ? '' : $name . '-hint ') . ($errors->has($name) ? $name . '-error' : ''));
 @endphp
 <div class="field @if($errors->has($name)) field--invalid @endif">
@@ -14,6 +14,7 @@
         <input id="{{ $name }}" name="{{ $name }}" type="{{ $fieldType }}" value="{{ $fieldValue }}"
             @if(!empty($autocomplete)) autocomplete="{{ $autocomplete }}" @endif
             @if($required ?? true) required @endif
+            @if(!empty($accept)) accept="{{ $accept }}" @endif
             @if($errors->has($name)) aria-invalid="true" @endif
             @if($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
         @if($fieldType === 'password')

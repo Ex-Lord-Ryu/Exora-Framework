@@ -7,6 +7,7 @@
         @include('components.nav-link', ['href' => '/about', 'label' => __('Tentang')])
         @if($signedIn)
             @include('components.nav-link', ['href' => '/dashboard', 'label' => __('Dasbor')])
+            @include('components.nav-link', ['href' => '/profile', 'label' => __('Profil')])
             <form method="post" action="/logout">
                 {!! csrf_field() !!}
                 <button type="submit" class="button button--secondary button--small">{{ __('Keluar') }}</button>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 // Halaman akun. Dimuat dari routes/web.php, jadi memakai session dan CSRF.
 
+use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -25,5 +27,12 @@ Route::post('/reset-password', [PasswordResetController::class, 'update']);
 
 Route::group(['middleware' => ['auth']], function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::post('/profile', [ProfileController::class, 'update']);
+    Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
+    Route::get('/account/security', [SecurityController::class, 'show'])->name('security');
+    Route::post('/account/password', [SecurityController::class, 'password']);
+    Route::post('/account/logout-others', [SecurityController::class, 'logoutOthers']);
+    Route::post('/account/delete', [SecurityController::class, 'destroy']);
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });

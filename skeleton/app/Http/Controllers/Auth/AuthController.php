@@ -57,10 +57,10 @@ abstract class AuthController
     /**
      * Tolak bila sudah lebih dari $max percobaan dalam $seconds detik.
      */
-    protected function throttle(string $key, int $max, int $seconds): void
+    protected function throttle(string $key, int $max, int $seconds, string $field = 'email'): void
     {
         if ($this->limiter->hit($key, $seconds) > $max) {
-            $this->fail('email', __('Terlalu banyak percobaan. Coba lagi dalam :seconds detik.', [
+            $this->fail($field, __('Terlalu banyak percobaan. Coba lagi dalam :seconds detik.', [
                 'seconds' => $this->limiter->availableIn($key),
             ]));
         }

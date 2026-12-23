@@ -9,6 +9,9 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Dasbor, profil (nama, email, foto), ganti password, keluarkan perangkat
+  lain, dan hapus akun. Batas foto 2 MB; pastikan `upload_max_filesize` di
+  `php.ini` minimal sebesar itu.
 - Halaman akun: daftar, masuk ("ingat saya"), lupa dan atur ulang password,
   serta dasbor. Jalankan `php exora migrate`, dan isi `APP_URL` dan `MAIL_*`
   di `.env` agar email reset terkirim.

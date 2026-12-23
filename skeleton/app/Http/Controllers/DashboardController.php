@@ -11,6 +11,13 @@ class DashboardController
 {
     public function index(Request $request): View
     {
-        return view('dashboard', ['user' => $request->getAttribute('user')]);
+        $user = $request->getAttribute('user');
+        $joined = strtotime((string) $user->created_at);
+
+        return view('dashboard', [
+            'user' => $user,
+            'hasPhoto' => (string) $user->avatar !== '',
+            'joined' => $joined === false ? '-' : date('d/m/Y', $joined),
+        ]);
     }
 }
