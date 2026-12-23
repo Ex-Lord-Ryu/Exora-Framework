@@ -377,6 +377,7 @@ class Validator
             'same' => $value === Arr::get($this->data, $parameters[0] ?? ''),
             'different' => $value !== Arr::get($this->data, $parameters[0] ?? ''),
             'confirmed' => $value === Arr::get($this->data, $field . '_confirmation'),
+            'current_password' => $this->currentPassword($value, $parameters[0] ?? null),
             'gt' => $this->compare($value, $parameters[0] ?? '0', $field, '>'),
             'gte' => $this->compare($value, $parameters[0] ?? '0', $field, '>='),
             'lt' => $this->compare($value, $parameters[0] ?? '0', $field, '<'),
@@ -729,6 +730,23 @@ class Validator
         }
 
         return true;
+    }
+
+    /**
+     * The signed-in user's password. Fails for guests.
+     */
+    protected function currentPassword(mixed $value, ?string $guard): bool
+    {
+        $app = \Exora\Core\Application::getInstance();
+
+        if ($app === null || !class_exists(\Exora\Auth\AuthManager::class) || !$app->has(\Exora\Auth\AuthManager::class)) {
+            throw new \RuntimeException('The [current_password] rule needs AuthServiceProvider.');
+        }
+
+        $manager = $app->make(\Exora\Auth\AuthManager::class);
+        $user = $manager instanceof \Exora\Auth\AuthManager ? $manager->guard($guard)->user() : null;
+
+        return $user !== null && is_string($value) && \Exora\Auth\Hash::check($value, $user->getAuthPassword());
     }
 
     protected function isImage(mixed $value): bool

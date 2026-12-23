@@ -78,6 +78,13 @@ class QueueManager
         $startedAt = microtime(true);
         $exception = null;
 
+        // Only reachable when earlier attempts never reported back (dead worker).
+        if ($record->attempts > max(1, $record->maxTries)) {
+            $this->giveUp($record, new QueueException('Job [' . $job::class . '] was abandoned too many times.'));
+
+            return;
+        }
+
         try {
             $job->handle();
 
@@ -103,6 +110,11 @@ class QueueManager
             return;
         }
 
+        $this->giveUp($record, $e);
+    }
+
+    protected function giveUp(JobRecord $record, \Throwable $e): void
+    {
         $this->driver->fail($record, $e);
 
         try {
@@ -173,6 +185,7 @@ class QueueManager
                 (string) ($connection['table'] ?? 'jobs'),
                 (string) ($connection['failed_table'] ?? 'failed_jobs'),
                 $this->serializer,
+                (int) ($connection['retry_after'] ?? 90),
             );
         }
 

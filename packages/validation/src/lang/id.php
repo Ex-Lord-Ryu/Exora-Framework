@@ -35,6 +35,7 @@ return [
     'not_in' => 'Pilihan :attribute tidak valid.',
     'same' => 'Kolom :attribute harus sama dengan :other.',
     'different' => 'Kolom :attribute dan :other harus berbeda.',
+    'current_password' => 'Password salah.',
     'confirmed' => 'Konfirmasi kolom :attribute tidak cocok.',
     'gt' => 'Kolom :attribute harus lebih besar dari :value.',
     'gte' => 'Kolom :attribute harus lebih besar atau sama dengan :value.',

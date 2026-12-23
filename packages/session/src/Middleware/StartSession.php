@@ -46,6 +46,12 @@ class StartSession
 
         $session->save();
 
-        return $response->withAddedHeader('Set-Cookie', $session->cookieHeader());
+        $response = $response->withAddedHeader('Set-Cookie', $session->cookieHeader());
+
+        foreach ($session->queuedCookieHeaders() as $cookie) {
+            $response = $response->withAddedHeader('Set-Cookie', $cookie);
+        }
+
+        return $response;
     }
 }

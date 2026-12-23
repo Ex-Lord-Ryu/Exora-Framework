@@ -18,6 +18,7 @@ use Throwable;
  *  - Layouts: @extends, @section/@endsection/@show, @yield, @parent
  *  - Partials & components: @include, @component/@endcomponent (with $slot)
  *  - Stacks: @push/@endpush, @stack
+ *  - Validation: @error('field') ... @enderror, with $errors in every view
  *  - Raw PHP: @php ... @endphp, @json($x), @verbatim ... @endverbatim
  *  - Comments: {{-- ... --}}
  */
@@ -190,7 +191,7 @@ class Compiler
         'if', 'elseif', 'else', 'endif', 'unless', 'endunless', 'isset', 'endisset', 'empty', 'endempty',
         'foreach', 'endforeach', 'forelse', 'endforelse', 'for', 'endfor', 'while', 'endwhile', 'break', 'continue',
         'extends', 'section', 'show', 'endsection', 'stop', 'yield', 'parent', 'include', 'includeIf',
-        'component', 'endcomponent', 'push', 'endpush', 'stack', 'json', 'php', 'method',
+        'component', 'endcomponent', 'push', 'endpush', 'stack', 'json', 'php', 'method', 'error', 'enderror',
     ];
 
     protected function isDirective(string $name): bool
@@ -290,6 +291,12 @@ class Compiler
                 return '<?php $__ctx->stopPush(); ?>';
             case 'stack':
                 return "<?php echo \$__ctx->yieldPushContent({$expr}); ?>";
+
+                // Validation errors: $message is available inside the block.
+            case 'error':
+                return "<?php if (\$errors->has({$expr})): \$__message = \$message ?? null; \$message = \$errors->first({$expr}); ?>";
+            case 'enderror':
+                return '<?php $message = $__message; endif; ?>';
 
                 // Misc
             case 'json':

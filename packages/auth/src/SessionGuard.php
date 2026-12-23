@@ -20,6 +20,7 @@ class SessionGuard
     public function __construct(
         protected UserProvider $provider,
         protected SessionGuardStore $session,
+        protected ?RememberTokens $tokens = null,
     ) {
     }
 
@@ -49,10 +50,45 @@ class SessionGuard
         }
 
         $id = $this->session->get(self::SESSION_KEY);
-        $this->user = $id !== null ? $this->provider->retrieveById($id) : null;
+        $this->user = $id !== null ? $this->provider->retrieveById($id) : $this->recall();
         $this->userResolved = true;
 
         return $this->user;
+    }
+
+    /**
+     * Log in again from the "remember me" cookie once the session is gone.
+     */
+    protected function recall(): ?Authenticatable
+    {
+        $token = $this->tokens !== null ? $this->session->getRememberedId() : null;
+
+        if (!is_string($token)) {
+            return null;
+        }
+
+        $user = $this->tokens?->user($token, $this->provider);
+
+        if ($user === null) {
+            $this->session->forgetRemember();
+
+            return null;
+        }
+
+        $this->session->regenerate();
+        $this->session->put(self::SESSION_KEY, $user->getAuthIdentifier());
+
+        return $user;
+    }
+
+    protected function revokeRememberToken(): void
+    {
+        $token = $this->session->getRememberedId();
+
+        if (is_string($token)) {
+            $this->tokens?->forget($token);
+            $this->session->forgetRemember();
+        }
     }
 
     /**
@@ -72,11 +108,13 @@ class SessionGuard
             return false;
         }
 
-        $this->login($user, $remember);
-
+        // Rehash first: a remember token is tied to the stored hash.
         if (isset($credentials['password']) && is_string($credentials['password'])) {
             $this->provider->rehashPasswordIfRequired($user, $credentials['password']);
+            $user = $this->provider->retrieveById($user->getAuthIdentifier()) ?? $user;
         }
+
+        $this->login($user, $remember);
 
         return true;
     }
@@ -92,8 +130,11 @@ class SessionGuard
 
         $this->session->put(self::SESSION_KEY, $user->getAuthIdentifier());
 
-        if ($remember) {
-            $this->session->rememberUser($user->getAuthIdentifier());
+        // A cookie left by whoever used this browser before must not outlive this login.
+        $this->revokeRememberToken();
+
+        if ($remember && $this->tokens !== null) {
+            $this->session->rememberUser($this->tokens->issue($user));
         }
     }
 
@@ -113,7 +154,7 @@ class SessionGuard
     public function logout(): void
     {
         $this->session->forget(self::SESSION_KEY);
-        $this->session->forgetRemember();
+        $this->revokeRememberToken();
 
         $this->user = null;
         $this->userResolved = true;

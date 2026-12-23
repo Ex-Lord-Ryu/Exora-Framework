@@ -6,9 +6,24 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+### Ditambah
+
+- Middleware `guest` (`RedirectIfAuthenticated`, tujuan dari `auth.home`).
+- `$errors` di semua view dan direktif `@error` / `@enderror`.
+- Rule `current_password`.
+- `retry_after` pada antrian database.
+- `ViewFactory::share()` dan `Session::queueCookie()`.
+
 ### Diubah
 
 - PHP minimal 8.3. PHP 8.2 tidak lagi didukung.
+- "Ingat saya" kini memakai cookie dan tabel `remember_tokens` (hanya hash yang disimpan). `SessionStoreAdapter::REMEMBER_KEY` dihapus.
+
+### Diperbaiki
+
+- "Ingat saya" hilang begitu session berakhir.
+- Job tersangkut selamanya bila worker mati di tengah proses.
+- Password ikut tersimpan di session sebagai input lama setelah validasi gagal.
 
 ## [1.0.1] - 2026-12-23
 

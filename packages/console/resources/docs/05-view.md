@@ -42,6 +42,19 @@ Template berada di `resources/views/*.exo.php` (atau `.php`). Dirender lewat `vi
 - `@component("card")...@endcomponent` menyediakan `$slot` (sudah berupa HTML aman).
 - `@method("PUT")` mencetak `<input type="hidden" name="_method" value="PUT">`.
 
+## Error validasi
+
+Setiap view punya `$errors` (error dari request sebelumnya; kosong bila tidak ada). Di dalam `@error` tersedia `$message`:
+
+```blade
+<input type="email" name="email" value="{{ old('email') }}">
+@error('email')
+    <p role="alert">{{ $message }}</p>
+@enderror
+```
+
+Nilai password tidak ikut disimpan untuk `old()`.
+
 ## Helper
 
 - `e($value)` — escape HTML (`Htmlable` / `html()` tidak di-escape ulang).

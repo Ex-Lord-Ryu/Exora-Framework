@@ -10,10 +10,12 @@ use Exora\Http\Router\Router;
 
 $router->get('/', fn (): array => ['message' => 'Exora Web Example', 'login' => '/login']);
 
-$router->get('/login', [AuthController::class, 'showLogin'])->name('login');
-$router->post('/login', [AuthController::class, 'login']);
-$router->get('/register', [AuthController::class, 'showRegister'])->name('register');
-$router->post('/register', [AuthController::class, 'register']);
+$router->group(['middleware' => ['guest']], function () use ($router): void {
+    $router->get('/login', [AuthController::class, 'showLogin'])->name('login');
+    $router->post('/login', [AuthController::class, 'login']);
+    $router->get('/register', [AuthController::class, 'showRegister'])->name('register');
+    $router->post('/register', [AuthController::class, 'register']);
+});
 $router->post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 $router->group(['middleware' => ['auth']], function () use ($router): void {

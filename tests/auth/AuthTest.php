@@ -165,7 +165,8 @@ class AuthTest extends TestCase
         $guard = new SessionGuard($this->provider, $store);
         $guard->attempt(['email' => 'alice@test.test', 'password' => 'secret123'], remember: true);
 
-        $this->assertSame(1, $store->getRememberedId());
+        // Without a token repository nothing is remembered; RememberMeTest covers the rest.
+        $this->assertNull($store->getRememberedId());
 
         $next = new SessionGuard($this->provider, $store);
         $this->assertTrue($next->check());

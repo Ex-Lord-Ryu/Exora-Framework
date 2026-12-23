@@ -32,9 +32,25 @@ $guard->logout();
 auth('token')->user();           // Bearer token (kolom api_token, di-hash sha256)
 ```
 
-- Middleware route: `auth` (session), `auth:token` (token).
+- Middleware route: `auth` (session), `auth:token` (token), `guest` (hanya untuk yang belum login; yang sudah login dialihkan ke `auth.home`, default `/`).
 - `Hash::make()` memakai Argon2id bila tersedia; `Hash::check()` verifikasi.
 - `DatabaseUserProvider` menyediakan `create()`, `createToken()`, `retrieveById()`, `retrieveByToken()`.
+
+### Ingat saya
+
+`attempt($credentials, remember: true)` menaruh cookie `exora_remember` (HttpOnly) selama `auth.remember_days` hari (default 30), sehingga pengguna tetap masuk setelah session berakhir. Database hanya menyimpan hash token. Logout menghapus token perangkat itu, dan ganti password mematikan semuanya. Butuh tabel:
+
+```php
+Schema::create('remember_tokens', function (Blueprint $table): void {
+    $table->id();
+    $table->integer('user_id')->index();
+    $table->string('token_hash')->unique();
+    $table->string('password_hash');
+    $table->integer('expires_at');
+});
+```
+
+Daftarkan alias untuk proyek lama di `public/index.php`: `'guest' => \Exora\Auth\Middleware\RedirectIfAuthenticated::class`.
 
 ## Gate dan Policy
 

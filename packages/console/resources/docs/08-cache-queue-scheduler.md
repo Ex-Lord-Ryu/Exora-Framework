@@ -35,6 +35,7 @@ dispatch(new SendWelcomeEmailJob('a@test.test'));
 - Tabel dibuat oleh migration `create_jobs_table` dari skeleton; jalankan `php exora migrate`.
 - Worker: `php exora queue:work [--queue=default] [--once] [--max-jobs=N]`.
 - Job gagal di-retry dengan backoff sampai `$tries`, lalu pindah ke `failed_jobs`.
+- Job yang ditinggalkan worker mati diambil lagi setelah `retry_after` detik (`config/queue.php`, default 90). Nilainya harus lebih lama dari job terlama, kalau tidak job bisa jalan dua kali.
 - `php exora queue:failed`, `php exora queue:retry <id|all>`, `php exora queue:flush`.
 
 ## Scheduler

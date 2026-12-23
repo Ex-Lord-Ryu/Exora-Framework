@@ -22,6 +22,7 @@ class DatabaseDriver implements QueueDriver
         protected string $jobsTable = 'jobs',
         protected string $failedTable = 'failed_jobs',
         ?JobSerializer $serializer = null,
+        protected int $retryAfter = 90,
     ) {
         $this->serializer = $serializer ?? new JobSerializer();
     }
@@ -52,6 +53,13 @@ class DatabaseDriver implements QueueDriver
         $this->connection->beginTransaction();
 
         try {
+            // A worker that died leaves its job reserved; hand it out again.
+            // retry_after must be longer than the slowest job.
+            $this->connection->table($this->jobsTable)
+                ->where('queue', '=', $queue)
+                ->where('reserved_at', '<=', $now - $this->retryAfter)
+                ->update(['reserved_at' => null]);
+
             $row = $this->connection->table($this->jobsTable)
                 ->where('queue', '=', $queue)
                 ->where('available_at', '<=', $now)

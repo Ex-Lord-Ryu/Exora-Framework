@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Exora\Auth\Middleware\Authenticate;
+use Exora\Auth\Middleware\RedirectIfAuthenticated;
 use Exora\Http\HttpKernel;
 use Exora\Http\Request;
 use Exora\Http\Router\Router;
@@ -29,6 +30,7 @@ $kernel->middlewareGroup('web', [
 
 $kernel->aliasMiddleware([
     'auth' => Authenticate::class,
+    'guest' => RedirectIfAuthenticated::class,
 ]);
 
 $request = Request::capture();

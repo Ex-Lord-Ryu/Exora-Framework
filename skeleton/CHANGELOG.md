@@ -7,6 +7,10 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+### Ditambah
+
+- Alias middleware `guest` dan `retry_after` di `config/queue.php`.
+
 ### Diubah
 
 - PHP minimal 8.3. PHP 8.2 tidak lagi didukung.

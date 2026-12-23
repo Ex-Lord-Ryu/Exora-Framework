@@ -11,9 +11,9 @@ use Exora\Session\Session;
  */
 class SessionStoreAdapter implements SessionGuardStore
 {
-    public const REMEMBER_KEY = '_auth_remember';
+    public const REMEMBER_COOKIE = 'exora_remember';
 
-    public function __construct(protected Session $session)
+    public function __construct(protected Session $session, protected int $rememberSeconds = 2592000)
     {
     }
 
@@ -44,16 +44,16 @@ class SessionStoreAdapter implements SessionGuardStore
 
     public function rememberUser(mixed $id): void
     {
-        $this->session->put(self::REMEMBER_KEY, $id);
+        $this->session->queueCookie(self::REMEMBER_COOKIE, (string) $id, $this->rememberSeconds);
     }
 
     public function forgetRemember(): void
     {
-        $this->session->forget(self::REMEMBER_KEY);
+        $this->session->queueCookie(self::REMEMBER_COOKIE, '', 0);
     }
 
     public function getRememberedId(): mixed
     {
-        return $this->session->get(self::REMEMBER_KEY);
+        return $this->session->cookie(self::REMEMBER_COOKIE);
     }
 }
