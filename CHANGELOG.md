@@ -8,6 +8,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- `PasswordResetTokens` (hashed, single use, expiring) and
+  `DatabaseUserProvider::updatePassword()`. Changing a password now ends the
+  account's other sessions.
 - Helper `__()` untuk terjemahan dan halaman error sendiri lewat `resources/views/errors/{status}`.
 - Penyimpanan file (`exora/storage`, helper `storage()`) dan email (`exora/mail`, driver `log` dan `smtp`, helper `mailer()`).
 - Dukungan PostgreSQL (`driver: pgsql`), diuji bersama SQLite dan MySQL.

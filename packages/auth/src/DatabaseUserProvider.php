@@ -82,6 +82,17 @@ class DatabaseUserProvider implements UserProvider
             ->update(['password' => Hash::make($password)]);
     }
 
+    /**
+     * Store a new password. Log the user in again afterwards to keep the current
+     * session; all others end.
+     */
+    public function updatePassword(Authenticatable $user, #[\SensitiveParameter] string $password): void
+    {
+        $this->connection->table($this->table)
+            ->where('id', '=', $user->getAuthIdentifier())
+            ->update(['password' => Hash::make($password), 'updated_at' => date('Y-m-d H:i:s')]);
+    }
+
     public function retrieveByToken(string $token): ?Authenticatable
     {
         $hash = hash('sha256', $token);

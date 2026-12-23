@@ -9,6 +9,9 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Halaman akun: daftar, masuk ("ingat saya"), lupa dan atur ulang password,
+  serta dasbor. Jalankan `php exora migrate`, dan isi `APP_URL` dan `MAIL_*`
+  di `.env` agar email reset terkirim.
 - Tampilan dasar hitam-putih: `public/css/app.css`, mode terang/gelap, layout, komponen formulir, halaman error 403, 404, 419, 429, dan 500, serta `lang/en.php`.
 - `config/filesystems.php`, `config/mail.php`, dan folder `storage/app`.
 - Koneksi `pgsql` di `config/database.php`.

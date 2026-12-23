@@ -51,6 +51,20 @@ class AuthServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(PasswordResetTokens::class, function (Application $app): PasswordResetTokens {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            return new PasswordResetTokens(
+                $manager->connection(),
+                (string) $app->config('auth.reset_table', 'password_reset_tokens'),
+                (int) $app->config('auth.reset_minutes', 60),
+            );
+        });
+
         $this->app->singleton(AuthManager::class, function (Application $app): AuthManager {
             return new AuthManager($app);
         });
