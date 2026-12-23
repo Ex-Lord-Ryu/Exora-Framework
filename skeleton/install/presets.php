@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+// Dipakai "php exora install" untuk jenis proyek selain "auth".
+// Folder install/ dihapus setelah jenis proyek dipilih.
+
+$accounts = [
+    'app/Http/Controllers/Auth',
+    'app/Http/Controllers/Account',
+    'app/Http/Controllers/DashboardController.php',
+    'resources/views/auth',
+    'resources/views/account',
+    'resources/views/dashboard.exo.php',
+    'resources/views/layouts/auth.exo.php',
+    'resources/views/layouts/panel.exo.php',
+    'routes/auth.php',
+    'database/migrations/2026_12_23_000001_create_users_table.php',
+    'database/migrations/2026_12_23_000002_create_remember_tokens_table.php',
+    'database/migrations/2026_12_23_000003_create_password_reset_tokens_table.php',
+    'database/seeders/DatabaseSeeder.php',
+];
+
+return [
+    'web' => [
+        'replace' => [
+            'routes/web.php' => 'install/web/routes.php',
+            'resources/views/layouts/app.exo.php' => 'install/web/app.exo.php',
+        ],
+        'delete' => $accounts,
+    ],
+    'api' => [
+        'replace' => ['routes/web.php' => 'install/api/routes.php'],
+        'delete' => [
+            ...$accounts,
+            'app/Http/Controllers/HomeController.php',
+            'resources/views/home.exo.php',
+            'resources/views/about.exo.php',
+            'resources/views/layouts',
+            'resources/views/components',
+            'resources/views/errors',
+            'public/css',
+            'public/js',
+            'lang',
+        ],
+    ],
+];

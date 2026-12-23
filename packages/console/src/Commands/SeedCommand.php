@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Console\Commands;
+
+use Exora\Console\Input;
+use Exora\Console\Output;
+use Exora\Core\Support\Locale;
+use Exora\Database\Seeder;
+
+class SeedCommand extends DatabaseCommand
+{
+    protected string $name = 'db:seed';
+
+    protected string $description = 'Run database/seeders/DatabaseSeeder.php';
+
+    public function handle(Input $input, Output $output): int
+    {
+        $class = 'Database\\Seeders\\DatabaseSeeder';
+
+        if (!class_exists($class)) {
+            $output->error(Locale::choose(
+                'database/seeders/DatabaseSeeder.php tidak ada.',
+                'database/seeders/DatabaseSeeder.php does not exist.',
+            ));
+
+            return 1;
+        }
+
+        $seeder = new $class();
+
+        if (!$seeder instanceof Seeder) {
+            $output->error("[{$class}] must extend " . Seeder::class . '.');
+
+            return 1;
+        }
+
+        $seeder->run();
+
+        return 0;
+    }
+}

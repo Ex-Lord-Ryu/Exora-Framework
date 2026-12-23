@@ -19,6 +19,7 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [File dan Email](13-storage-mail.md) — disk lokal, driver `log` dan `smtp`
 - [Export PDF](14-pdf.md) — dari view, dengan `dompdf/dompdf`
 - [Excel dan CSV](15-excel.md) — export, baca, dan impor tanpa pustaka tambahan
+- [Instalasi dan pemeriksaan](16-install.md) — `install`, `doctor`, `storage:link`, `db:seed`
 
 ## Prinsip
 

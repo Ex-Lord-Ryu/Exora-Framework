@@ -64,6 +64,17 @@ jobs:
       - name: Create a new project and call it
         run: bash scripts/e2e-new-project.sh
 
+      - name: Install each kind of project and each database
+        run: |
+          mysql -h 127.0.0.1 -uroot -pexora -e 'create database exora_e2e'
+          PGPASSWORD=exora psql -h 127.0.0.1 -U postgres -c 'create database exora_e2e'
+          PRESET=web bash scripts/e2e-new-project.sh
+          PRESET=api bash scripts/e2e-new-project.sh
+          DB=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=exora_e2e DB_USERNAME=root DB_PASSWORD=exora \
+            bash scripts/e2e-new-project.sh
+          DB=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=exora_e2e DB_USERNAME=postgres DB_PASSWORD=exora \
+            bash scripts/e2e-new-project.sh
+
   js:
     name: JS / TypeScript
     runs-on: ubuntu-latest

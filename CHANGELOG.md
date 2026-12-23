@@ -8,6 +8,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- `php exora install`, `doctor`, `storage:link`, dan `db:seed`. Pesan error
+  database kini disertai saran perbaikan.
 - Export PDF: `Exora\Pdf\Pdf` (pasang `dompdf/dompdf` sendiri) dan
   `Response::download()`.
 - Export, baca, dan impor XLSX serta CSV: `Exora\Excel\Excel`, tanpa pustaka
