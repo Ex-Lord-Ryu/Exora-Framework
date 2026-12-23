@@ -1,0 +1,496 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Tests\Auth;
+
+use Exora\Auth\Middleware\Authenticate;
+use Exora\Auth\Middleware\RedirectIfAuthenticated;
+use Exora\Core\Application;
+use Exora\Core\DefaultProviders;
+use Exora\Core\Env\Dotenv;
+use Exora\Database\DatabaseManager;
+use Exora\Database\Migrations\Migrator;
+use Exora\Http\HttpKernel;
+use Exora\Http\Message\UploadedFile;
+use Exora\Http\Request;
+use Exora\Http\Router\Router;
+use Exora\Session\Middleware\StartSession;
+use Exora\Session\Middleware\VerifyCsrfToken;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * The account pages shipped with the skeleton, on a copy of it. Every request
+ * boots a new application, as under PHP-FPM.
+ */
+class SkeletonAuthTest extends TestCase
+{
+    private static ?\Closure $autoloader = null;
+
+    private string $base;
+
+    /** @var array<string, string> the browser's cookie jar */
+    private array $cookies = [];
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$autoloader = static function (string $class): void {
+            if (str_starts_with($class, 'App\\')) {
+                $file = dirname(__DIR__, 2) . '/skeleton/app/' . str_replace('\\', '/', substr($class, 4)) . '.php';
+
+                if (is_file($file)) {
+                    require $file;
+                }
+            }
+        };
+        spl_autoload_register(self::$autoloader);
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$autoloader !== null) {
+            spl_autoload_unregister(self::$autoloader);
+        }
+    }
+
+    protected function setUp(): void
+    {
+        $skeleton = dirname(__DIR__, 2) . '/skeleton';
+        $this->base = sys_get_temp_dir() . '/exora-accounts-' . uniqid();
+
+        foreach (['config', 'resources', 'routes', 'database', 'lang'] as $directory) {
+            $this->copy($skeleton . '/' . $directory, $this->base . '/' . $directory);
+        }
+
+        mkdir($this->base . '/storage', 0775, true);
+        file_put_contents($this->base . '/.env', "APP_ENV=testing\nAPP_NAME=Toko\nAPP_LOCALE=id\nAPP_URL=https://toko.test\nMAIL_DRIVER=log\n" . $this->databaseEnv());
+        Dotenv::clear();
+        $db = $this->boot()->make(DatabaseManager::class);
+        $this->assertInstanceOf(DatabaseManager::class, $db);
+        touch($this->base . '/storage/database.sqlite');
+        $this->dropTables();
+        (new Migrator($db->connection(), $this->base . '/database/migrations'))->run();
+    }
+
+    /**
+     * The .env lines that choose the database; MySQL and PostgreSQL override this.
+     */
+    protected function databaseEnv(): string
+    {
+        return "DB_CONNECTION=sqlite\n";
+    }
+
+    /**
+     * A server database outlives the test, unlike the SQLite file.
+     */
+    private function dropTables(): void
+    {
+        foreach (['users', 'remember_tokens', 'password_reset_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+            $this->connection()->statement('drop table if exists ' . $table);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_file($this->base . '/.env')) {
+            $this->dropTables();
+        }
+
+        Application::setInstance(null);
+        \Exora\Database\Schema::setManager(null);
+        \Exora\Database\DB::setManager(null);
+        \Exora\Database\Orm\Model::setConnectionResolver(null);
+        Dotenv::clear();
+        gc_collect_cycles();
+        $this->delete($this->base);
+    }
+
+    public function test_guests_are_sent_to_login_and_every_form_renders(): void
+    {
+        $response = $this->send('GET', '/dashboard');
+        $this->assertRedirect('/login', $response);
+
+        foreach (['/login' => 'Masuk', '/register' => 'Buat akun', '/forgot-password' => 'Lupa password', '/reset-password/abc?email=a@b.test' => 'Password baru'] as $uri => $text) {
+            $response = $this->send('GET', $uri);
+            $this->assertSame(200, $response->getStatusCode(), $uri);
+            $this->assertStringContainsString($text, (string) $response->getBody(), $uri);
+            $this->assertStringContainsString('name="_token"', (string) $response->getBody(), $uri);
+        }
+    }
+
+    public function test_register_logs_in_and_logout_ends_it(): void
+    {
+        $this->assertRedirect('/dashboard', $this->register());
+        $this->assertStringContainsString('Budi', (string) $this->send('GET', '/dashboard')->getBody());
+        $this->assertRedirect('/dashboard', $this->send('GET', '/login'));
+
+        $row = $this->connection()->table('users')->first();
+        $this->assertSame('budi@toko.test', $row['email'] ?? null);
+        $this->assertNotSame('rahasia123', $row['password'] ?? null);
+
+        $this->assertRedirect('/', $this->post('/logout'));
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+    }
+
+    public function test_register_refuses_bad_input_and_keeps_no_password(): void
+    {
+        $this->register();
+        $this->post('/logout');
+
+        $this->send('GET', '/register');
+        $response = $this->post('/register', ['name' => 'Lain', 'email' => 'BUDI@toko.test', 'password' => 'pendek', 'password_confirmation' => 'beda'], '/register');
+        $this->assertRedirect('/register', $response);
+        $html = (string) $this->send('GET', '/register')->getBody();
+        $this->assertStringContainsString('email sudah digunakan', $html);
+        $this->assertStringContainsString('value="Lain"', $html);
+        $this->assertStringNotContainsString('pendek', $html);
+        $this->assertSame(1, $this->connection()->table('users')->count());
+    }
+
+    public function test_login_checks_the_password_and_is_rate_limited(): void
+    {
+        $this->register();
+        $this->post('/logout');
+
+        $this->send('GET', '/login');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'salah-sekali'], '/login');
+        }
+
+        $this->assertStringContainsString('Email atau password salah', (string) $this->send('GET', '/login')->getBody());
+
+        // The sixth try is refused even with the right password.
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123'], '/login');
+        $this->assertStringContainsString('Terlalu banyak percobaan', (string) $this->send('GET', '/login')->getBody());
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+    }
+
+    public function test_remember_me_and_posts_without_a_csrf_token(): void
+    {
+        $this->register();
+        $this->post('/logout');
+        $this->send('GET', '/login');
+
+        $this->assertSame(419, $this->send('POST', '/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123'])->getStatusCode());
+
+        $this->assertRedirect('/dashboard', $this->post('/login', ['email' => ' Budi@Toko.test ', 'password' => 'rahasia123', 'remember' => '1']));
+        $this->assertArrayHasKey('exora_remember', $this->cookies);
+
+        unset($this->cookies['exora_session']);
+        $this->assertSame(200, $this->send('GET', '/dashboard')->getStatusCode());
+    }
+
+    public function test_password_reset_uses_a_single_use_link_and_ends_other_sessions(): void
+    {
+        $this->register();
+        $other = $this->cookies;
+        $this->cookies = [];
+
+        $this->send('GET', '/forgot-password');
+        $this->assertRedirect('/forgot-password', $this->post('/forgot-password', ['email' => 'budi@toko.test'], '/forgot-password'));
+        $known = (string) $this->send('GET', '/forgot-password')->getBody();
+        $this->assertStringContainsString('Jika email itu terdaftar', $known);
+
+        // An unknown address gets the same answer and no mail.
+        $this->post('/forgot-password', ['email' => 'siapa@toko.test'], '/forgot-password');
+        $this->assertStringContainsString('Jika email itu terdaftar', (string) $this->send('GET', '/forgot-password')->getBody());
+        $this->assertSame(1, $this->connection()->table('password_reset_tokens')->count());
+
+        $log = (string) file_get_contents((glob($this->base . '/storage/logs/*.log') ?: [''])[0]);
+        $this->assertStringNotContainsString('siapa@toko.test', $log);
+        $this->assertSame(1, preg_match('#https://toko\.test/reset-password/([a-f0-9]{64})\?email=budi%40toko\.test#', $log, $match));
+        $token = $match[1] ?? '';
+        $this->assertNotSame($token, $this->connection()->table('password_reset_tokens')->first()['token_hash'] ?? null);
+
+        $input = ['token' => $token, 'email' => 'budi@toko.test', 'password' => 'baru-sekali-9', 'password_confirmation' => 'baru-sekali-9'];
+        $this->send('GET', '/reset-password/' . $token . '?email=budi@toko.test');
+        $this->assertRedirect('/login', $this->post('/reset-password', $input));
+
+        // Used once: the same link no longer works.
+        $this->post('/reset-password', ['password' => 'lagi-lagi-10', 'password_confirmation' => 'lagi-lagi-10'] + $input, '/login');
+        $this->assertStringContainsString('tidak berlaku', (string) $this->send('GET', '/login')->getBody());
+
+        $this->assertRedirect('/dashboard', $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'baru-sekali-9']));
+
+        $this->cookies = $other;
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+    }
+
+    public function test_an_expired_reset_link_is_refused(): void
+    {
+        $this->register();
+        $this->post('/logout');
+        $this->send('GET', '/forgot-password');
+        $this->post('/forgot-password', ['email' => 'budi@toko.test']);
+        $log = (string) file_get_contents((glob($this->base . '/storage/logs/*.log') ?: [''])[0]);
+        preg_match('#reset-password/([a-f0-9]{64})#', $log, $match);
+        $this->connection()->table('password_reset_tokens')->update(['expires_at' => time() - 1]);
+
+        $this->post('/reset-password', ['token' => $match[1] ?? '', 'email' => 'budi@toko.test', 'password' => 'baru-sekali-9', 'password_confirmation' => 'baru-sekali-9'], '/login');
+        $this->assertStringContainsString('tidak berlaku', (string) $this->send('GET', '/login')->getBody());
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'baru-sekali-9']);
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+    }
+
+    public function test_the_dashboard_has_its_own_menu(): void
+    {
+        $this->register();
+        $dashboard = (string) $this->send('GET', '/dashboard')->getBody();
+        $this->assertStringContainsString('href="/account/security"', $dashboard);
+        $this->assertStringNotContainsString('href="/about"', $dashboard);
+
+        $home = (string) $this->send('GET', '/')->getBody();
+        $this->assertStringContainsString('Buka dasbor', $home);
+        $this->assertStringNotContainsString('href="/profile"', $home);
+    }
+
+    public function test_account_pages_need_a_login(): void
+    {
+        foreach (['/profile', '/profile/photo', '/account/security'] as $uri) {
+            $this->assertRedirect('/login', $this->send('GET', $uri));
+        }
+    }
+
+    public function test_profile_changes_need_the_password_only_for_the_email(): void
+    {
+        $this->register();
+        $this->send('GET', '/profile');
+
+        $this->assertRedirect('/profile', $this->post('/profile', ['name' => 'Budi Baru', 'email' => 'budi@toko.test'], '/profile'));
+        $this->assertStringContainsString('Profil disimpan', (string) $this->send('GET', '/profile')->getBody());
+
+        $this->post('/profile', ['name' => 'Budi Baru', 'email' => 'lain@toko.test', 'profile_password' => 'salah-sekali'], '/profile');
+        $html = (string) $this->send('GET', '/profile')->getBody();
+        $this->assertStringContainsString('Password salah', $html);
+        $this->assertStringNotContainsString('salah-sekali', $html);
+        $this->assertStringNotContainsString('salah-sekali', $this->sessionFiles());
+        $this->assertSame('budi@toko.test', $this->userRow()['email'] ?? null);
+
+        $this->post('/profile', ['name' => 'Budi Baru', 'email' => 'lain@toko.test', 'profile_password' => 'rahasia123'], '/profile');
+        $this->assertSame(['lain@toko.test', 'Budi Baru'], [$this->userRow()['email'] ?? null, $this->userRow()['name'] ?? null]);
+    }
+
+    public function test_the_photo_is_checked_stored_privately_and_replaced(): void
+    {
+        $this->register();
+        $this->send('GET', '/profile');
+        $form = ['name' => 'Budi', 'email' => 'budi@toko.test'];
+        $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+        // Text with an image name, and an image that is too large.
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', 'bukan gambar')]);
+        $this->assertStringContainsString('JPG, PNG, atau WebP', (string) $this->send('GET', '/profile')->getBody());
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', $png . str_repeat('0', 2 * 1024 * 1024))]);
+        $this->assertStringContainsString('paling besar 2 MB', (string) $this->send('GET', '/profile')->getBody());
+        $this->assertNull($this->userRow()['avatar'] ?? null);
+
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('../../nakal.png', $png)]);
+        $first = (string) ($this->userRow()['avatar'] ?? '');
+        $this->assertMatchesRegularExpression('#^avatars/[a-f0-9]{40}\.png$#', $first);
+        $this->assertFileExists($this->base . '/storage/app/private/' . $first);
+
+        $photo = $this->send('GET', '/profile/photo');
+        $this->assertSame('image/png', $photo->getHeaderLine('Content-Type'));
+        $this->assertSame($png, (string) $photo->getBody());
+
+        $this->send('GET', '/profile');
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('baru.png', $png)]);
+        $this->assertFileDoesNotExist($this->base . '/storage/app/private/' . $first);
+    }
+
+    public function test_changing_the_password_ends_other_sessions_but_not_this_one(): void
+    {
+        $this->register();
+        $other = $this->cookies;
+        $this->cookies = [];
+        $this->send('GET', '/login');
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123', 'remember' => '1']);
+        $this->send('GET', '/account/security');
+
+        $new = ['password' => 'baru-sekali-9', 'password_confirmation' => 'baru-sekali-9'];
+        $this->post('/account/password', ['current_password' => 'salah-sekali'] + $new, '/account/security');
+        $this->assertStringContainsString('Password salah', (string) $this->send('GET', '/account/security')->getBody());
+
+        $this->assertRedirect('/account/security', $this->post('/account/password', ['current_password' => 'rahasia123'] + $new));
+        unset($this->cookies['exora_session']);
+        $this->assertSame(200, $this->send('GET', '/dashboard')->getStatusCode(), 'this browser stays remembered');
+
+        $this->cookies = $other;
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+    }
+
+    public function test_logging_out_other_devices_keeps_the_password(): void
+    {
+        $this->register();
+        $other = $this->cookies;
+        $this->cookies = [];
+        $this->send('GET', '/login');
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']);
+        $this->send('GET', '/account/security');
+
+        $this->assertRedirect('/account/security', $this->post('/account/logout-others', ['logout_password' => 'rahasia123']));
+        $this->assertSame(200, $this->send('GET', '/dashboard')->getStatusCode());
+        $here = $this->cookies;
+
+        $this->cookies = $other;
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+        $this->send('GET', '/login');
+        $this->assertRedirect('/dashboard', $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']));
+        $this->assertNotSame($here, $this->cookies);
+    }
+
+    public function test_deleting_the_account_needs_the_password_and_is_rate_limited(): void
+    {
+        $this->register();
+        $this->send('GET', '/account/security');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/account/delete', ['delete_password' => 'salah-sekali'], '/account/security');
+        }
+
+        $this->post('/account/delete', ['delete_password' => 'rahasia123'], '/account/security');
+        $this->assertStringContainsString('Terlalu banyak percobaan', (string) $this->send('GET', '/account/security')->getBody());
+        $this->assertSame(1, $this->connection()->table('users')->count());
+
+        $this->delete($this->base . '/storage/rate-limits');
+        $this->assertRedirect('/login', $this->post('/account/delete', ['delete_password' => 'rahasia123']));
+        $this->assertStringContainsString('sudah dihapus', (string) $this->send('GET', '/login')->getBody());
+        $this->assertSame(0, $this->connection()->table('users')->count());
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function userRow(): array
+    {
+        return $this->connection()->table('users')->first() ?? [];
+    }
+
+    private function sessionFiles(): string
+    {
+        $contents = '';
+
+        foreach (glob($this->base . '/storage/sessions/*') ?: [] as $file) {
+            $contents .= (string) file_get_contents($file);
+        }
+
+        return $contents;
+    }
+
+    private function upload(string $name, string $contents): UploadedFile
+    {
+        $path = $this->base . '/storage/upload-' . uniqid();
+        file_put_contents($path, $contents);
+
+        return new UploadedFile($path, $name, 'image/png', strlen($contents), UPLOAD_ERR_OK);
+    }
+
+    private function register(): ResponseInterface
+    {
+        $this->send('GET', '/register');
+
+        return $this->post('/register', ['name' => 'Budi', 'email' => 'budi@toko.test', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123']);
+    }
+
+    /**
+     * A form post with the CSRF token of the last page seen.
+     *
+     * @param array<string, string> $data
+     * @param array<string, UploadedFile> $files
+     */
+    private function post(string $uri, array $data = [], string $referer = '/', array $files = []): ResponseInterface
+    {
+        return $this->send('POST', $uri, $data + ['_token' => $this->token], $referer, $files);
+    }
+
+    private string $token = '';
+
+    /**
+     * @param array<string, string> $data
+     * @param array<string, UploadedFile> $files
+     */
+    private function send(string $method, string $uri, array $data = [], string $referer = '/', array $files = []): ResponseInterface
+    {
+        $app = $this->boot();
+        $router = new Router();
+        $app->instance(Router::class, $router);
+        $base = $this->base;
+        $router->group(['middleware' => ['web']], function () use ($router, $base): void {
+            require $base . '/routes/web.php';
+        });
+        $kernel = new HttpKernel($app, $router);
+        $kernel->middlewareGroup('web', [StartSession::class, VerifyCsrfToken::class]);
+        $kernel->aliasMiddleware(['auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class]);
+
+        $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer]));
+
+        foreach ($response->getHeader('Set-Cookie') as $header) {
+            [$pair] = explode(';', $header);
+            [$name, $value] = explode('=', $pair, 2);
+
+            if ($value === '') {
+                unset($this->cookies[$name]);
+            } else {
+                $this->cookies[$name] = $value;
+            }
+        }
+
+        if (preg_match('/name="_token" value="([^"]+)"/', (string) $response->getBody(), $match) === 1) {
+            $this->token = $match[1];
+        }
+
+        return $response;
+    }
+
+    private function boot(): Application
+    {
+        $app = new Application($this->base);
+        $app->registerProviders(DefaultProviders::all());
+        $app->bootstrap();
+
+        return $app;
+    }
+
+    private function connection(): \Exora\Database\Connection
+    {
+        $db = $this->boot()->make(DatabaseManager::class);
+        $this->assertInstanceOf(DatabaseManager::class, $db);
+
+        return $db->connection();
+    }
+
+    private function assertRedirect(string $location, ResponseInterface $response): void
+    {
+        $this->assertSame(302, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertSame($location, $response->getHeaderLine('Location'));
+    }
+
+    private function copy(string $from, string $to): void
+    {
+        mkdir($to, 0775, true);
+
+        foreach (scandir($from) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+
+            is_dir("$from/$item") ? $this->copy("$from/$item", "$to/$item") : copy("$from/$item", "$to/$item");
+        }
+    }
+
+    private function delete(string $path): void
+    {
+        foreach (scandir($path) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+
+            is_dir("$path/$item") ? $this->delete("$path/$item") : unlink("$path/$item");
+        }
+
+        rmdir($path);
+    }
+}

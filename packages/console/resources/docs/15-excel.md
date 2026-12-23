@@ -1,0 +1,83 @@
+# Excel dan CSV
+
+Bawaan Exora, tanpa pustaka tambahan. XLSX butuh ekstensi PHP `zip` (dan
+`xmlreader` untuk membaca); CSV tidak.
+
+## Export
+
+Di `routes/auth.php`, di dalam grup `auth`:
+
+```php
+use Exora\Database\DB;
+use Exora\Excel\Excel;
+
+Route::get('/reports/users.xlsx', fn () => Excel::download(
+    'pengguna.xlsx',
+    DB::table('users')->select('name', 'email', 'created_at')->orderBy('name')->get(),
+    ['Nama', 'Email', 'Terdaftar'],
+));
+```
+
+Sebutkan kolomnya dengan `select()`: tanpa itu hash password ikut terekspor.
+Siapa pun yang sudah masuk bisa membuka route ini; batasi dengan Gate bila perlu.
+
+Ganti nama file menjadi `.csv` untuk CSV. `Excel::save($path, $rows, $headings)`
+menulis ke file, misalnya dari job antrean.
+
+## Membaca
+
+```php
+use Exora\Excel\Excel;
+
+foreach (Excel::read($path) as $baris => $data) {
+    // $data['nama'], $data['email']
+}
+```
+
+Baris pertama menjadi nama kolom: `Nama Lengkap` menjadi `nama_lengkap`. Untuk
+file tanpa judul, `Excel::read($path, headings: false)`. `$path` boleh diganti
+file upload dari `$request->file('berkas')`.
+
+## Impor
+
+```php
+$result = Excel::import(
+    $request->file('berkas'),
+    [
+        'nama' => 'required|string|max:100',
+        'email' => 'required|email|unique:customers,email',
+    ],
+    fn (array $row) => DB::table('customers')->insert([
+        'name' => $row['nama'],
+        'email' => $row['email'],
+    ]),
+);
+
+if (!$result->successful()) {
+    // $result->errors: [nomor baris => [pesan, ...]]
+}
+```
+
+Semua atau tidak sama sekali: bila satu baris saja salah, perubahan database
+dibatalkan. Hanya kolom yang ada di aturan yang diteruskan. Bawaannya paling
+banyak 10.000 baris (`maxRows:`).
+
+File yang rusak, terlalu besar, atau bukan spreadsheet melempar
+`Exora\Excel\ExcelException`. Tangkap dan tampilkan pesan Anda sendiri.
+
+Batasi siapa yang boleh mengimpor. Jangan mengimpor ke tabel `users` atau kolom
+hak akses dari file yang diunggah sembarang orang.
+
+## Yang perlu diketahui
+
+- Teks selalu ditulis sebagai teks, sehingga isian pengguna seperti `=1+1` tidak
+  dijalankan sebagai rumus. Di CSV nilai seperti itu diberi awalan `'`.
+- Angka (`int`, `float`) menjadi angka. Kirim nomor telepon atau kode sebagai
+  string supaya nol di depan tidak hilang.
+- Tanggal ditulis sebagai teks `2026-12-23 08:00:00`.
+- Export: satu sheet, tanpa rumus atau format lain selain judul kolom tebal.
+- Membaca: hanya sheet pertama. Rumus dibaca sebagai hasil terakhirnya, dan
+  tanggal menjadi teks `2026-12-23`.
+- Format lama `.xls` dan `.ods` tidak didukung.
+- Nomor telepon yang diketik sebagai angka di Excel sudah kehilangan nol depan
+  sebelum sampai ke aplikasi; format kolomnya sebagai teks.

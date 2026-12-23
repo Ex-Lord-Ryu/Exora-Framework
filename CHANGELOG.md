@@ -8,6 +8,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- Export PDF: `Exora\Pdf\Pdf` (pasang `dompdf/dompdf` sendiri) dan
+  `Response::download()`.
+- Export, baca, dan impor XLSX serta CSV: `Exora\Excel\Excel`, tanpa pustaka
+  tambahan. Impor memvalidasi setiap baris; bila ada yang salah, tidak ada
+  yang disimpan.
+- Input bernama `*password*` tidak lagi disimpan ke session setelah validasi
+  gagal (sebelumnya hanya beberapa nama tertentu).
+- `PasswordResetTokens` (hashed, single use, expiring) and
+  `DatabaseUserProvider::updatePassword()`. Changing a password now ends the
+  account's other sessions.
+- Helper `__()` untuk terjemahan dan halaman error sendiri lewat `resources/views/errors/{status}`.
 - Penyimpanan file (`exora/storage`, helper `storage()`) dan email (`exora/mail`, driver `log` dan `smtp`, helper `mailer()`).
 - Dukungan PostgreSQL (`driver: pgsql`), diuji bersama SQLite dan MySQL.
 - Middleware `guest` (`RedirectIfAuthenticated`, tujuan dari `auth.home`).

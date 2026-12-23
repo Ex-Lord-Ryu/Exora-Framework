@@ -17,6 +17,8 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [Console](11-console.md) — daftar perintah `php exora`
 - [Testing dan Kualitas](12-testing.md) — PHPUnit, PHPStan, benchmark
 - [File dan Email](13-storage-mail.md) — disk lokal, driver `log` dan `smtp`
+- [Export PDF](14-pdf.md) — dari view, dengan `dompdf/dompdf`
+- [Excel dan CSV](15-excel.md) — export, baca, dan impor tanpa pustaka tambahan
 
 ## Prinsip
 
