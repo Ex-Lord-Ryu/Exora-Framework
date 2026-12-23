@@ -177,8 +177,9 @@ main { flex: 1; }
 }
 
 /* ---------- Halaman akun ---------- */
-.auth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: calc(100vh - 4.25rem); }
-.auth__panel { display: flex; flex-direction: column; justify-content: flex-end; padding: 3.5rem; }
+.auth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100vh; min-height: 100dvh; }
+.auth__panel { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 2rem 3.5rem 3.5rem; }
+.auth__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .auth__panel h1 { font-size: clamp(2rem, 1rem + 2.6vw, 3.2rem); }
 .auth__panel p { max-width: 24rem; margin: 0; }
 .auth__main { display: flex; align-items: center; padding: 3rem 1.25rem; }
@@ -191,7 +192,7 @@ main { flex: 1; }
 
 @media (max-width: 820px) {
     .auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-    .auth__panel { padding: 2rem 1.25rem; }
+    .auth__panel { padding: 1rem 1.25rem 2rem; }
     .auth__main { align-items: flex-start; padding-block: 2rem; }
 }
 
