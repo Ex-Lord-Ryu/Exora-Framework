@@ -4,8 +4,8 @@ Aplikasi web yang dibuat dengan [Exora Framework](https://github.com/Ex-Lord-Ryu
 
 ## Kebutuhan
 
-- PHP 8.2 atau lebih baru.
-- Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
+- PHP 8.3 atau lebih baru.
+- Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql` / `pdo_pgsql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
 - Composer 2.
 
 ## Membuat proyek
@@ -44,7 +44,7 @@ Atur lewat file `.env`. Jangan commit file ini.
 | `APP_DEBUG` | Tampilkan detail error. Wajib `false` di server |
 | `APP_KEY` | Kunci enkripsi, dibuat oleh `key:generate` |
 | `APP_LOCALE` | Bahasa pesan validasi: `id` atau `en` |
-| `DB_CONNECTION` | `sqlite` (bawaan) atau `mysql` |
+| `DB_CONNECTION` | `sqlite` (bawaan), `mysql`, atau `pgsql` |
 | `SESSION_LIFETIME` | Umur sesi tanpa aktivitas, dalam menit |
 | `SESSION_SECURE` | Kosong berarti otomatis: cookie `Secure` saat HTTPS atau produksi |
 | `CACHE_DRIVER` | `file` atau `array` |
@@ -55,7 +55,7 @@ Atur lewat file `.env`. Jangan commit file ini.
 | `ANTHROPIC_MODEL`, `OPENAI_MODEL` | Model; kosong berarti bawaan |
 | `OPENAI_BASE_URL` | Endpoint untuk layanan yang kompatibel dengan OpenAI |
 
-Untuk MySQL, lihat [panduan database](docs/02-database/skema-awal.md).
+Untuk MySQL atau PostgreSQL, lihat [panduan database](docs/02-database/skema-awal.md).
 
 ## Struktur folder
 

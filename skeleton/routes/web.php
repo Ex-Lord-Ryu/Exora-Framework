@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\HomeController;
-use Exora\Http\Router\Router;
+use Exora\Http\Route;
 
-/** @var Router $router */
-
-$router->get('/', [HomeController::class, 'index'])->name('home');
-$router->get('/about', [HomeController::class, 'about'])->name('about');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/about', [HomeController::class, 'about'])->name('about');

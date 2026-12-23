@@ -20,6 +20,9 @@ interface SessionGuardStore
 
     public function invalidate(): void;
 
+    /**
+     * @param mixed $id the remember token to keep on the client
+     */
     public function rememberUser(mixed $id): void;
 
     public function forgetRemember(): void;

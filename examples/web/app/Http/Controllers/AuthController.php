@@ -37,7 +37,7 @@ class AuthController
 
         $guard = $auth->guard('session');
 
-        if (!$guard->attempt(['email' => $data['email'], 'password' => $data['password']])) {
+        if (!$guard->attempt(['email' => $data['email'], 'password' => $data['password']], (bool) $request->input('remember'))) {
             throw new ValidationException('Email atau password salah.', [
                 'email' => ['Email atau password salah.'],
             ]);

@@ -15,7 +15,7 @@ $data = $request->validate([
 
 ## Rule bawaan
 
-`required`, `required_if`, `required_unless`, `required_with`, `required_without`, `filled`, `present`, `nullable`, `sometimes`, `string`, `numeric`, `integer`, `boolean`, `array`, `email`, `url`, `ip`, `json`, `date`, `date_format`, `regex`, `alpha`, `alpha_num`, `alpha_dash`, `digits`, `digits_between`, `min`, `max`, `between`, `size`, `in`, `not_in`, `same`, `different`, `confirmed`, `gt`, `gte`, `lt`, `lte`, `unique:table,column,ignoreId,idColumn`, `exists:table,column`, `distinct`, `file`, `image`, `mimes:jpg,png`, `uploaded`, `accepted`.
+`required`, `required_if`, `required_unless`, `required_with`, `required_without`, `filled`, `present`, `nullable`, `sometimes`, `string`, `numeric`, `integer`, `boolean`, `array`, `email`, `url`, `ip`, `json`, `date`, `date_format`, `regex`, `alpha`, `alpha_num`, `alpha_dash`, `digits`, `digits_between`, `min`, `max`, `between`, `size`, `in`, `not_in`, `same`, `different`, `confirmed`, `current_password` (password pengguna yang sedang login, opsional `current_password:session`), `gt`, `gte`, `lt`, `lte`, `unique:table,column,ignoreId,idColumn`, `exists:table,column`, `distinct`, `file`, `image`, `mimes:jpg,png`, `uploaded`, `accepted`.
 
 `image` dan `mimes` memeriksa ekstensi dan isi file. `image` menerima jpg, png, gif, webp, bmp (bukan svg). `mimes` hanya mengenali: jpg, jpeg, png, gif, webp, bmp, svg, pdf, txt, csv, json, xml, zip, doc, docx, xls, xlsx, ppt, pptx, mp3, mp4.
 

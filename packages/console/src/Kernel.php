@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Console;
+
+use Exora\Console\Commands\ConfigCacheCommand;
+use Exora\Console\Commands\DbTableCommand;
+use Exora\Console\Commands\DocsCheckCommand;
+use Exora\Console\Commands\KeyGenerateCommand;
+use Exora\Console\Commands\MakeAgentCommand;
+use Exora\Console\Commands\MakeControllerCommand;
+use Exora\Console\Commands\MakeJobCommand;
+use Exora\Console\Commands\MakeMiddlewareCommand;
+use Exora\Console\Commands\MakeMigrationCommand;
+use Exora\Console\Commands\MakeModelCommand;
+use Exora\Console\Commands\MakeSeederCommand;
+use Exora\Console\Commands\MakeToolCommand;
+use Exora\Console\Commands\MigrateCommand;
+use Exora\Console\Commands\MigrateRollbackCommand;
+use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\RouteListCommand;
+use Exora\Console\Commands\ServeCommand;
+use Exora\Console\Commands\ViewClearCommand;
+use Exora\Core\Application as Container;
+use Exora\Http\Router\Router;
+use Exora\Queue\Commands\QueueFailedCommand;
+use Exora\Queue\Commands\QueueFlushCommand;
+use Exora\Queue\Commands\QueueRetryCommand;
+use Exora\Queue\Commands\QueueWorkCommand;
+use Exora\Scheduler\Commands\ScheduleListCommand;
+use Exora\Scheduler\Commands\ScheduleRunCommand;
+
+/**
+ * Builds the "php exora" console for a project: the framework's commands, plus
+ * the project's routes so commands such as route:list can see them.
+ */
+class Kernel
+{
+    public function __construct(protected Container $app)
+    {
+    }
+
+    /**
+     * @param list<Command> $commands the project's own commands
+     */
+    public function console(array $commands = []): Application
+    {
+        $this->app->bootstrap();
+        $this->loadRoutes();
+
+        $console = new Application('Exora', Container::VERSION);
+
+        foreach ([...$this->commands(), ...$commands] as $command) {
+            $console->add($command);
+        }
+
+        return $console;
+    }
+
+    /**
+     * @return list<Command>
+     */
+    protected function commands(): array
+    {
+        return [
+            new ServeCommand(),
+            new MakeModelCommand(),
+            new MakeControllerCommand(),
+            new MakeMiddlewareCommand(),
+            new MakeMigrationCommand(),
+            new MakeSeederCommand(),
+            new MakeJobCommand(),
+            new MakeAgentCommand(),
+            new MakeToolCommand(),
+            new MigrateCommand(),
+            new MigrateRollbackCommand(),
+            new MigrateStatusCommand(),
+            new DbTableCommand(),
+            new RouteListCommand(),
+            new ConfigCacheCommand(),
+            new ViewClearCommand(),
+            new KeyGenerateCommand(),
+            new DocsCheckCommand(),
+            new QueueWorkCommand(),
+            new QueueFailedCommand(),
+            new QueueRetryCommand(),
+            new QueueFlushCommand(),
+            new ScheduleRunCommand(),
+            new ScheduleListCommand(),
+        ];
+    }
+
+    protected function loadRoutes(): void
+    {
+        $router = new Router();
+        $this->app->instance(Router::class, $router);
+
+        $web = $this->app->basePath('routes' . DIRECTORY_SEPARATOR . 'web.php');
+        $api = $this->app->basePath('routes' . DIRECTORY_SEPARATOR . 'api.php');
+
+        // Same grouping as public/index.php, so route:list shows the real middleware.
+        if (is_file($web)) {
+            $router->group(['middleware' => ['web']], function () use ($router, $web): void {
+                require $web;
+            });
+        }
+
+        if (is_file($api)) {
+            require $api;
+        }
+    }
+}

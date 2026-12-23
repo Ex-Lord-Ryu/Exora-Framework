@@ -46,7 +46,11 @@ class Connection
     {
         $driver = strtolower((string) ($this->config['driver'] ?? 'sqlite'));
 
-        return $driver === 'mariadb' ? 'mysql' : $driver;
+        return match ($driver) {
+            'mariadb' => 'mysql',
+            'postgres', 'postgresql' => 'pgsql',
+            default => $driver,
+        };
     }
 
     public function getConfig(string $key, mixed $default = null): mixed
@@ -116,6 +120,20 @@ class Connection
             }
 
             return 'mysql:' . implode(';', $parts);
+        }
+
+        if ($driver === 'pgsql') {
+            $parts = [
+                'host=' . ($this->config['host'] ?? '127.0.0.1'),
+                'port=' . ($this->config['port'] ?? 5432),
+                'dbname=' . ($this->config['database'] ?? ''),
+            ];
+
+            if (!empty($this->config['sslmode'])) {
+                $parts[] = 'sslmode=' . $this->config['sslmode'];
+            }
+
+            return 'pgsql:' . implode(';', $parts);
         }
 
         throw new DatabaseException("Unsupported database driver [{$driver}].");
@@ -193,9 +211,19 @@ class Connection
 
     /**
      * @param array<int, mixed> $bindings
+     * @param string|null $sequence the generated key column (PostgreSQL only; default "id")
      */
     public function insertGetId(string $sql, array $bindings = [], ?string $sequence = null): int
     {
+        // PostgreSQL's lastInsertId() fails for tables without a sequence, so
+        // ask the insert itself for the new row.
+        if ($this->getDriverName() === 'pgsql') {
+            $row = $this->run($sql . ' returning *', $bindings)->fetch(PDO::FETCH_ASSOC);
+            $id = is_array($row) ? ($row[$sequence ?? 'id'] ?? 0) : 0;
+
+            return is_numeric($id) ? (int) $id : 0;
+        }
+
         $this->run($sql, $bindings);
 
         $id = $this->pdo()->lastInsertId($sequence);
@@ -217,6 +245,7 @@ class Connection
     {
         return match ($this->getDriverName()) {
             'mysql' => new Query\MySqlGrammar(),
+            'pgsql' => new Query\PostgresGrammar(),
             default => new Query\SqliteGrammar(),
         };
     }
@@ -225,6 +254,7 @@ class Connection
     {
         return match ($this->getDriverName()) {
             'mysql' => new Schema\Grammars\MySqlGrammar(),
+            'pgsql' => new Schema\Grammars\PostgresGrammar(),
             default => new Schema\Grammars\SqliteGrammar(),
         };
     }

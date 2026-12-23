@@ -3,4 +3,9 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/bootstrap/app.php';
+use Exora\Console\Kernel;
+
+$app = require __DIR__ . '/bootstrap/app.php';
+
+// Pass your own commands to console([...]) to add them.
+exit((new Kernel($app))->console()->run());

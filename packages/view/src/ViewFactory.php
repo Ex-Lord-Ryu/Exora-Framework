@@ -20,6 +20,25 @@ class ViewFactory
         $this->compiler = $compiler ?? new Compiler();
     }
 
+    /** @var array<string, mixed> */
+    protected array $shared = [];
+
+    /**
+     * Make a variable available to every view. A closure is evaluated at render time.
+     */
+    public function share(string $key, mixed $value): void
+    {
+        $this->shared[$key] = $value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function shared(): array
+    {
+        return array_map(static fn (mixed $value): mixed => $value instanceof \Closure ? $value() : $value, $this->shared);
+    }
+
     public function compiler(): Compiler
     {
         return $this->compiler;

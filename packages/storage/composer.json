@@ -1,0 +1,21 @@
+{
+    "name": "exora/storage",
+    "description": "Exora storage: local disks for private and public files.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "ext-fileinfo": "*",
+        "exora/core": "self.version",
+        "psr/http-message": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Storage\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    },
+    "version": "1.0.1"
+}

@@ -34,6 +34,21 @@ Data di SQLite tidak ikut pindah; `migrate` hanya membuat tabel.
 
 Jika konfigurasi pernah di-cache dengan `php exora config:cache`, hapus `bootstrap/cache/config.php` setelah mengubah `.env`.
 
+## Pindah ke PostgreSQL
+
+Aktifkan ekstensi `pdo_pgsql`, buat database (`CREATE DATABASE exora;`), isi `.env`, lalu `php exora migrate`:
+
+```
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=exora
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
+
+`DB_SSLMODE=require` untuk server yang mewajibkan SSL.
+
 ## Perintah
 
 ```

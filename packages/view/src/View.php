@@ -90,13 +90,14 @@ class View implements ArrayAccess, Countable, IteratorAggregate, JsonSerializabl
         $__env = $this->factory;
         $__ctx = $this->context;
         $__view = $this;
+        $__data = array_merge($this->factory->shared(), $this->data);
 
         $level = ob_get_level();
         ob_start();
 
         try {
-            (static function (string $__compiledPath) use ($__env, $__ctx, $__view): void {
-                extract($__view->getData(), EXTR_SKIP);
+            (static function (string $__compiledPath) use ($__env, $__ctx, $__view, $__data): void {
+                extract($__data, EXTR_SKIP);
                 require $__compiledPath;
             })($compiled);
         } catch (\Throwable $e) {

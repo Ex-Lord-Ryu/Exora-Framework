@@ -16,6 +16,7 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [Frontend](10-frontend.md) — client TypeScript dan adapter SPA
 - [Console](11-console.md) — daftar perintah `php exora`
 - [Testing dan Kualitas](12-testing.md) — PHPUnit, PHPStan, benchmark
+- [File dan Email](13-storage-mail.md) — disk lokal, driver `log` dan `smtp`
 
 ## Prinsip
 

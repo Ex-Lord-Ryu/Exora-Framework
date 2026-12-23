@@ -28,6 +28,12 @@ class Session
     protected bool $secureRequest = false;
 
     /** @var array<string, mixed> */
+    protected array $requestCookies = [];
+
+    /** @var array<string, array{value: string, maxAge: int}> */
+    protected array $queuedCookies = [];
+
+    /** @var array<string, mixed> */
     protected array $data = [];
 
     /** @var array<string, mixed> */
@@ -53,6 +59,8 @@ class Session
 
         $cookieName = $this->config->cookie;
         $cookies = $request->getCookieParams();
+        $this->requestCookies = $cookies;
+        $this->queuedCookies = [];
         $id = $cookies[$cookieName] ?? null;
 
         if (is_string($id) && preg_match('/^[A-Za-z0-9]{40,64}$/', $id) === 1) {
@@ -386,12 +394,48 @@ class Session
      */
     public function cookieHeader(): string
     {
-        $expires = time() + $this->config->lifetime * 60;
+        return $this->buildCookie($this->config->cookie, $this->getId(), $this->config->lifetime * 60);
+    }
 
+    /**
+     * A cookie the client sent, or the value queued for it during this request.
+     */
+    public function cookie(string $name): ?string
+    {
+        $value = $this->queuedCookies[$name]['value'] ?? $this->requestCookies[$name] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * Send a cookie with the response, with the same protections as the session
+     * cookie. A max age of 0 removes it.
+     */
+    public function queueCookie(string $name, string $value, int $maxAge): void
+    {
+        $this->queuedCookies[$name] = ['value' => $value, 'maxAge' => $maxAge];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function queuedCookieHeaders(): array
+    {
+        $headers = [];
+
+        foreach ($this->queuedCookies as $name => $cookie) {
+            $headers[] = $this->buildCookie($name, $cookie['value'], $cookie['maxAge']);
+        }
+
+        return $headers;
+    }
+
+    protected function buildCookie(string $name, string $value, int $maxAge): string
+    {
         $parts = [
-            $this->config->cookie . '=' . $this->getId(),
-            'Expires=' . gmdate('D, d M Y H:i:s', $expires) . ' GMT',
-            'Max-Age=' . ($this->config->lifetime * 60),
+            $name . '=' . $value,
+            'Expires=' . gmdate('D, d M Y H:i:s', time() + $maxAge) . ' GMT',
+            'Max-Age=' . $maxAge,
             'Path=' . $this->config->path,
             'HttpOnly',
             'SameSite=' . $this->config->sameSite,

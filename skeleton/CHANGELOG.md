@@ -5,6 +5,20 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [Unreleased]
+
+### Ditambah
+
+- `config/filesystems.php`, `config/mail.php`, dan folder `storage/app`.
+- Koneksi `pgsql` di `config/database.php`.
+- Alias middleware `guest` dan `retry_after` di `config/queue.php`.
+
+### Diubah
+
+- `bootstrap/app.php` dan `exora` jadi ringkas: provider dan command bawaan didaftarkan framework.
+- Route memakai `Route::get()`.
+- PHP minimal 8.3. PHP 8.2 tidak lagi didukung.
+
 ## [1.0.2] - 2026-12-23
 
 ### Ditambah

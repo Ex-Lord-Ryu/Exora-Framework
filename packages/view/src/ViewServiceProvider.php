@@ -6,6 +6,8 @@ namespace Exora\View;
 
 use Exora\Core\Application;
 use Exora\Core\ServiceProvider;
+use Exora\Session\Session;
+use Exora\Validation\MessageBag;
 
 class ViewServiceProvider extends ServiceProvider
 {
@@ -15,9 +17,24 @@ class ViewServiceProvider extends ServiceProvider
             $views = (string) $app->config('view.path', $app->basePath('resources' . DIRECTORY_SEPARATOR . 'views'));
             $cache = (string) $app->config('view.compiled', $app->basePath('storage' . DIRECTORY_SEPARATOR . 'framework' . DIRECTORY_SEPARATOR . 'views'));
 
-            return new ViewFactory($views, $cache);
+            $factory = new ViewFactory($views, $cache);
+            $factory->share('errors', static fn (): MessageBag => new MessageBag(self::flashedErrors($app)));
+
+            return $factory;
         });
 
         $this->app->alias(ViewFactory::class, 'view');
+    }
+
+    /**
+     * Validation errors from the previous request. Never starts a session.
+     *
+     * @return array<string, list<string>>
+     */
+    protected static function flashedErrors(Application $app): array
+    {
+        $session = $app->has(Session::class) ? $app->make(Session::class) : null;
+
+        return $session instanceof Session && $session->isStarted() ? $session->getErrors() : [];
     }
 }
