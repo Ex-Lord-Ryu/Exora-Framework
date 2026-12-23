@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Jobs\SendWelcomeEmailJob;
+use Exora\Cache\CacheManager;
+use Exora\Console\Application as ConsoleApplication;
+use Exora\Console\Command;
+use Exora\Console\Commands\DbTableCommand;
+use Exora\Console\Commands\MakeJobCommand;
+use Exora\Console\Commands\MigrateCommand;
+use Exora\Console\Commands\MigrateRollbackCommand;
+use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\RouteListCommand;
+use Exora\Console\Input;
+use Exora\Console\Output;
+use Exora\Http\Router\Router;
+use Exora\Queue\Commands\QueueFailedCommand;
+use Exora\Queue\Commands\QueueFlushCommand;
+use Exora\Queue\Commands\QueueRetryCommand;
+use Exora\Queue\Commands\QueueWorkCommand;
+use Exora\Queue\QueueManager;
+use Exora\Scheduler\Commands\ScheduleListCommand;
+use Exora\Scheduler\Commands\ScheduleRunCommand;
+
+require __DIR__ . '/bootstrap/app.php';
+
+$router = new Router();
+app()->instance(Router::class, $router);
+
+final class DispatchDemoCommand extends Command
+{
+    protected string $name = 'dispatch:demo';
+
+    protected string $description = 'Push a welcome email job to the queue';
+
+    public function handle(Input $input, Output $output): int
+    {
+        $manager = app(QueueManager::class);
+
+        if (!$manager instanceof QueueManager) {
+            $output->error('Queue is not available.');
+
+            return 1;
+        }
+
+        $manager->dispatch(new SendWelcomeEmailJob((string) $input->argument(0, 'user@example.test')));
+        $output->success('Job pushed. Queue size: ' . $manager->size('default'));
+
+        return 0;
+    }
+}
+
+final class CacheDemoCommand extends Command
+{
+    protected string $name = 'cache:demo';
+
+    protected string $description = 'Demonstrate cache remember and increment';
+
+    public function handle(Input $input, Output $output): int
+    {
+        $cache = app(CacheManager::class);
+
+        if (!$cache instanceof CacheManager) {
+            $output->error('Cache is not available.');
+
+            return 1;
+        }
+
+        $value = $cache->remember('demo_value', 60, function (): string {
+            return 'computed-at-' . date('H:i:s');
+        });
+
+        $output->writeln('remember(demo_value): ' . (string) $value);
+        $output->writeln('increment(counter): ' . $cache->increment('counter'));
+        $output->writeln('welcome_emails_sent: ' . (string) $cache->get('welcome_emails_sent', 0));
+
+        return 0;
+    }
+}
+
+$console = new ConsoleApplication('Exora', \Exora\Core\Application::VERSION);
+
+foreach ([
+    new MakeJobCommand(),
+    new MigrateCommand(),
+    new MigrateRollbackCommand(),
+    new MigrateStatusCommand(),
+    new DbTableCommand(),
+    new RouteListCommand(),
+    new QueueWorkCommand(),
+    new QueueFailedCommand(),
+    new QueueRetryCommand(),
+    new QueueFlushCommand(),
+    new ScheduleRunCommand(),
+    new ScheduleListCommand(),
+    new DispatchDemoCommand(),
+    new CacheDemoCommand(),
+] as $command) {
+    $console->add($command);
+}
+
+exit($console->run());
