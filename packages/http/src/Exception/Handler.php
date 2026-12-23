@@ -163,6 +163,13 @@ class Handler
      */
     protected function renderHtml(Throwable $e, int $status, array $headers): ResponseInterface
     {
+        // While debugging, server errors keep the built-in page with the trace.
+        $page = $this->debug && $status >= 500 ? null : $this->errorView($status);
+
+        if ($page !== null) {
+            return Response::make($page, $status, $headers);
+        }
+
         $title = $status . ' ' . HttpException::reasonPhrase($status);
         $message = $this->publicMessage($e, $status);
 
@@ -182,6 +189,33 @@ class Handler
         $html .= '</body></html>';
 
         return Response::make($html, $status, $headers);
+    }
+
+    /**
+     * The application's own page for a status: resources/views/errors/{status}.
+     * Null when there is none, or when it fails to render.
+     */
+    protected function errorView(int $status): ?string
+    {
+        $app = Application::getInstance();
+
+        if ($app === null || !class_exists(\Exora\View\ViewFactory::class) || !$app->has(\Exora\View\ViewFactory::class)) {
+            return null;
+        }
+
+        try {
+            $views = $app->make(\Exora\View\ViewFactory::class);
+
+            if (!$views instanceof \Exora\View\ViewFactory || !$views->exists('errors.' . $status)) {
+                return null;
+            }
+
+            return $views->make('errors.' . $status, ['status' => $status])->render();
+        } catch (Throwable $failure) {
+            $this->report($failure);
+
+            return null;
+        }
     }
 
     protected function publicMessage(Throwable $e, int $status): string

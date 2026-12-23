@@ -1,8 +1,8 @@
-@extends("layouts.app")
+@extends('layouts.app')
 
-@section("title", "About")
+@section('title', __('Tentang'))
 
-@section("content")
-    <h1>Tentang</h1>
-    <p>Dokumentasi proyek ada di <code>docs/README.md</code>.</p>
+@section('content')
+    <h1>{{ __('Tentang') }}</h1>
+    <p>{{ __('Dokumentasi proyek ada di docs/README.md.') }}</p>
 @endsection

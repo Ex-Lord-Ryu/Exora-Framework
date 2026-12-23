@@ -9,6 +9,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Tampilan dasar: `public/css/app.css`, mode terang/gelap, layout, komponen formulir, halaman error 403, 404, 419, 429, dan 500, serta `lang/en.php`.
 - `config/filesystems.php`, `config/mail.php`, dan folder `storage/app`.
 - Koneksi `pgsql` di `config/database.php`.
 - Alias middleware `guest` dan `retry_after` di `config/queue.php`.

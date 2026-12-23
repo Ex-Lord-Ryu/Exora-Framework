@@ -1,9 +1,15 @@
-@extends("layouts.app")
+@extends('layouts.app')
 
-@section("title", "Home")
+@section('title', config('app.name', 'Exora'))
 
-@section("content")
-    <h1>Selamat datang di {{ $name }}</h1>
-    <p>Exora versi {{ $version }} berjalan.</p>
-    <p>Coba <code>GET /api/health</code> atau perintah <code>php exora list</code>.</p>
+@section('content')
+    <h1>{{ __('Selamat datang di :name', ['name' => $name]) }}</h1>
+    <p>{{ __('Aplikasi Anda sudah berjalan di Exora :version.', ['version' => $version]) }}</p>
+
+    <h2>{{ __('Langkah berikutnya') }}</h2>
+    <ol class="steps">
+        <li>{{ __('Buat tabel database.') }}<pre><code>php exora migrate</code></pre></li>
+        <li>{{ __('Ubah halaman ini di resources/views/home.exo.php.') }}</li>
+        <li>{{ __('Lihat semua route.') }}<pre><code>php exora route:list</code></pre></li>
+    </ol>
 @endsection

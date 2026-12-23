@@ -127,3 +127,37 @@ if (!function_exists('logger')) {
         return new Psr\Log\NullLogger();
     }
 }
+
+if (!function_exists('__')) {
+    /**
+     * Translate a line using lang/{app.locale}.php. A line without a
+     * translation is returned as written, so the default language needs no file.
+     *
+     * @param array<string, string|int> $replace values for ":name" placeholders
+     */
+    function __(string $key, array $replace = []): string
+    {
+        static $files = [];
+
+        $app = \Exora\Core\Application::getInstance();
+        $line = $key;
+
+        if ($app !== null) {
+            $locale = (string) $app->config('app.locale', '');
+
+            if (preg_match('/^[A-Za-z_-]+$/', $locale) === 1) {
+                $path = $app->basePath('lang' . DIRECTORY_SEPARATOR . $locale . '.php');
+                $files[$path] ??= is_file($path) ? (array) require $path : [];
+                $line = (string) ($files[$path][$key] ?? $key);
+            }
+        }
+
+        $pairs = [];
+
+        foreach ($replace as $name => $value) {
+            $pairs[':' . $name] = (string) $value;
+        }
+
+        return strtr($line, $pairs);
+    }
+}

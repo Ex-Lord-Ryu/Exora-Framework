@@ -55,6 +55,14 @@ Setiap view punya `$errors` (error dari request sebelumnya; kosong bila tidak ad
 
 Nilai password tidak ikut disimpan untuk `old()`.
 
+## Terjemahan
+
+`__('Simpan perubahan')` mencari baris itu di `lang/{APP_LOCALE}.php` (array `'teks asli' => 'terjemahan'`). Kalau tidak ada, teks aslinya yang dipakai, jadi bahasa utama tidak perlu file. Placeholder: `__('Halo :name', ['name' => $user->name])`.
+
+## Halaman error
+
+Buat `resources/views/errors/{status}.exo.php` (mis. `404`) untuk mengganti halaman error bawaan; variabel `$status` tersedia. Saat `APP_DEBUG=true`, error 500 tetap menampilkan jejak errornya.
+
 ## Helper
 
 - `e($value)` — escape HTML (`Htmlable` / `html()` tidak di-escape ulang).
