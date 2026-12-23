@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Exora\Excel;
 
 use DateTimeInterface;
+use Exora\Database\DB;
 use Exora\Http\Response;
+use Psr\Http\Message\UploadedFileInterface;
 use ZipArchive;
 
 /**
- * Export rows to an XLSX (needs ext-zip) or CSV file. Export only: reading
- * spreadsheets is not supported.
+ * Write, read, and import XLSX (needs ext-zip and ext-xmlreader) and CSV files.
  *
  * Text is always written as text, so a value such as "=1+1" typed by a user is
  * never run as a formula by the spreadsheet program.
@@ -59,6 +60,151 @@ class Excel
         } finally {
             @unlink($temporary);
         }
+    }
+
+    /**
+     * The rows of an XLSX file's first sheet, or of a CSV file, keyed by row
+     * number. With $headings, the first row names the columns: "Nama Lengkap"
+     * becomes the key "nama_lengkap". Empty rows are skipped.
+     *
+     * @return \Generator<int, array<array-key, string|int|float|bool|null>>
+     * @throws ExcelException
+     */
+    public static function read(string|UploadedFileInterface $file, bool $headings = true, int $maxRows = 100000): \Generator
+    {
+        $temporary = null;
+
+        if ($file instanceof UploadedFileInterface) {
+            if ($file->getError() !== UPLOAD_ERR_OK) {
+                throw new ExcelException('The upload failed.');
+            }
+
+            $temporary = self::temporaryFile();
+            file_put_contents($temporary, (string) $file->getStream());
+        }
+
+        try {
+            $keys = null;
+            $count = 0;
+
+            foreach (Reader::rows($temporary ?? (string) $file) as $number => $cells) {
+                if (array_filter($cells, static fn (mixed $cell): bool => $cell !== null) === []) {
+                    continue;
+                }
+
+                if ($headings && $keys === null) {
+                    $keys = self::keys($cells);
+                    continue;
+                }
+
+                if (++$count > $maxRows) {
+                    throw new ExcelException("The file has more than {$maxRows} rows.");
+                }
+
+                if ($keys === null) {
+                    yield $number => $cells;
+                    continue;
+                }
+
+                $row = [];
+
+                foreach ($keys as $index => $key) {
+                    $row[$key] = $cells[$index] ?? null;
+                }
+
+                yield $number => $row;
+            }
+        } finally {
+            if ($temporary !== null) {
+                @unlink($temporary);
+            }
+        }
+    }
+
+    /**
+     * Read a file with headings, validate every row, and save it. All or
+     * nothing: when any row fails, the database changes are rolled back and the
+     * result lists the errors. $save receives the validated columns only.
+     *
+     * @param array<string, string|list<string>> $rules keyed by column
+     * @param callable(array<string, mixed>): mixed $save
+     * @param array<string, string> $attributes column names used in messages
+     * @throws ExcelException
+     */
+    public static function import(
+        string|UploadedFileInterface $file,
+        array $rules,
+        callable $save,
+        array $attributes = [],
+        int $maxRows = 10000,
+    ): ImportResult {
+        $errors = [];
+        $saved = 0;
+        $rollback = new \RuntimeException('Import rolled back.');
+
+        $run = static function () use ($file, $rules, $save, $attributes, $maxRows, $rollback, &$errors, &$saved): void {
+            foreach (self::read($file, true, $maxRows) as $number => $row) {
+                $validator = validator($row, $rules, [], $attributes);
+
+                if ($validator->fails()) {
+                    $errors[$number] = array_merge(...array_values($validator->errors()->toArray()));
+
+                    // Enough to show; no need to check the rest.
+                    if (count($errors) >= 100) {
+                        break;
+                    }
+                } elseif ($errors === []) {
+                    // Saved as we go, so "unique" also sees duplicates within the file.
+                    $save($validator->validated());
+                    $saved++;
+                }
+            }
+
+            if ($errors !== []) {
+                throw $rollback;
+            }
+        };
+
+        try {
+            if (class_exists(DB::class) && DB::getManager() !== null) {
+                DB::transaction(static fn () => $run());
+            } else {
+                $run();
+            }
+        } catch (\RuntimeException $e) {
+            if ($e !== $rollback) {
+                throw $e;
+            }
+
+            return new ImportResult(0, $errors);
+        }
+
+        return new ImportResult($saved);
+    }
+
+    /**
+     * @param array<array-key, mixed> $cells
+     * @return array<int, string> column number => key
+     */
+    private static function keys(array $cells): array
+    {
+        $keys = [];
+
+        foreach (array_values($cells) as $index => $cell) {
+            $key = (string) preg_replace('/\s+/u', '_', mb_strtolower(trim((string) $cell), 'UTF-8'));
+
+            if ($key === '') {
+                continue;
+            }
+
+            if (in_array($key, $keys, true)) {
+                throw new ExcelException("Two columns are named [{$key}].");
+            }
+
+            $keys[$index] = $key;
+        }
+
+        return $keys;
     }
 
     private static function isCsv(string $name): bool

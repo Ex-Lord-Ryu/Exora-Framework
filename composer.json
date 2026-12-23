@@ -20,7 +20,8 @@
     },
     "suggest": {
         "dompdf/dompdf": "Required for PDF export (^3.1)",
-        "ext-zip": "Required for XLSX export"
+        "ext-zip": "Required for XLSX export and import",
+        "ext-xmlreader": "Required for XLSX import"
     },
     "require-dev": {
         "dompdf/dompdf": "^3.1",
