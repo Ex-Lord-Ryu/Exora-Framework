@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Support\ActivityLog;
 use Exora\Auth\AuthManager;
 use Exora\Auth\PasswordResetTokens;
 use Exora\Auth\RateLimiter;
@@ -75,6 +76,7 @@ class PasswordResetController extends AuthController
         }
 
         $this->users()->updatePassword($user, (string) $data['password']);
+        ActivityLog::record($user->getAuthIdentifier(), 'password_reset', $request);
         session()->flash('status', __('Password sudah diganti. Silakan masuk.'));
 
         return Response::redirect('/login');

@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use Exora\Database\DB;
+use Exora\Http\Request;
+
+/**
+ * Riwayat kejadian penting pada akun, ditampilkan di dasbor pemiliknya.
+ */
+class ActivityLog
+{
+    /** Jumlah catatan yang disimpan per akun. */
+    private const KEEP = 50;
+
+    public static function record(int|string $userId, string $action, Request $request): void
+    {
+        DB::table('activities')->insert([
+            'user_id' => $userId,
+            'action' => $action,
+            'device' => self::device($request->userAgent()),
+            'ip' => $request->ip(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $oldest = DB::table('activities')->where('user_id', '=', $userId)->orderBy('id', 'desc')->offset(self::KEEP)->limit(1)->first();
+
+        if ($oldest !== null) {
+            DB::table('activities')->where('user_id', '=', $userId)->where('id', '<=', $oldest['id'])->delete();
+        }
+    }
+
+    /**
+     * @return list<list<string>> kejadian, perangkat, waktu
+     */
+    public static function latest(int|string $userId, int $limit = 5): array
+    {
+        $rows = [];
+
+        foreach (DB::table('activities')->where('user_id', '=', $userId)->orderBy('id', 'desc')->limit($limit)->get() as $row) {
+            $time = strtotime((string) $row['created_at']);
+            $rows[] = [
+                self::label((string) $row['action']),
+                trim($row['device'] . ' (' . $row['ip'] . ')'),
+                $time === false ? '' : date('d/m/Y H:i', $time),
+            ];
+        }
+
+        return $rows;
+    }
+
+    public static function forget(int|string $userId): void
+    {
+        DB::table('activities')->where('user_id', '=', $userId)->delete();
+    }
+
+    private static function label(string $action): string
+    {
+        return match ($action) {
+            'registered' => __('Akun dibuat'),
+            'login' => __('Masuk'),
+            'profile' => __('Profil diubah'),
+            'email' => __('Email diganti'),
+            'password' => __('Password diganti'),
+            'password_reset' => __('Password diatur ulang'),
+            'logout_others' => __('Perangkat lain dikeluarkan'),
+            default => $action,
+        };
+    }
+
+    /**
+     * Ringkasan seperti "Chrome, Windows"; bukan seluruh user agent.
+     */
+    private static function device(string $agent): string
+    {
+        $first = static function (array $names) use ($agent): ?string {
+            foreach ($names as $part => $name) {
+                if (str_contains($agent, $part)) {
+                    return $name;
+                }
+            }
+
+            return null;
+        };
+
+        $browser = $first(['Edg' => 'Edge', 'OPR' => 'Opera', 'Firefox' => 'Firefox', 'Chrome' => 'Chrome', 'Safari' => 'Safari']);
+        $system = $first(['Android' => 'Android', 'iPhone' => 'iPhone', 'iPad' => 'iPad', 'Windows' => 'Windows', 'Mac OS' => 'macOS', 'Linux' => 'Linux']);
+
+        return implode(', ', array_filter([$browser, $system])) ?: '-';
+    }
+}

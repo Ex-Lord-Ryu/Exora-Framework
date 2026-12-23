@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Create a project from nothing with this checkout, then call "/" and a POST API.
+# Create a project from nothing with this checkout, install it, and use it.
+#
+#   PRESET=auth|web|api  DB=sqlite|mysql|pgsql  bash scripts/e2e-new-project.sh
+#
+# Without them, "php exora install" runs as after "composer create-project".
+# For mysql and pgsql set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, and
+# DB_PASSWORD; the database must be empty.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 app="$work/app"
 port="${PORT:-8765}"
+preset="${PRESET:-auth}"
 server=""
 
 cleanup() {
@@ -21,9 +28,15 @@ trap cleanup EXIT
 php "$root/exora" new "$app" --dev
 cd "$app"
 composer install --no-interaction --no-progress --prefer-dist
-php exora migrate
+
+if [ -z "${PRESET:-}${DB:-}" ]; then
+    composer run-script post-create-project-cmd --no-interaction
+else
+    php exora install "--preset=$preset" "--db=${DB:-sqlite}" --no-interaction
+fi
+
+php exora doctor
 php exora route:list
-test -f public/css/app.css
 
 printf "\n\$router->post('/api/e2e', fn (): array => ['ok' => true]);\n" >> routes/api.php
 
@@ -31,9 +44,11 @@ php -S "127.0.0.1:$port" -t public >"$work/server.log" 2>&1 &
 server=$!
 sleep 2
 
+# check <status> <method> <path> [curl options]
 check() {
     local expected="$1" method="$2" path="$3" status
-    status="$(curl -s -o "$work/body" -w '%{http_code}' -X "$method" "http://127.0.0.1:$port$path")"
+    shift 3
+    status="$(curl -s -o "$work/body" -w '%{http_code}' -b "$work/cookies" -c "$work/cookies" -X "$method" "$@" "http://127.0.0.1:$port$path")"
     echo "$method $path -> $status"
     if [ "$status" != "$expected" ]; then
         cat "$work/body" "$work/server.log" storage/logs/* 2>/dev/null || true
@@ -42,14 +57,27 @@ check() {
 }
 
 check 200 GET /
-check 200 GET /about
-check 200 GET /css/app.css
-check 404 GET /tidak-ada
-check 200 GET /login
-check 200 GET /register
-check 200 GET /forgot-password
-check 302 GET /dashboard
-check 302 GET /profile
 check 200 GET /api/health
 check 200 POST /api/e2e
-echo "New project works."
+check 404 GET /tidak-ada
+
+if [ "$preset" != "api" ]; then
+    check 200 GET /about
+    check 200 GET /css/app.css
+fi
+
+if [ "$preset" = "auth" ]; then
+    check 302 GET /dashboard
+    check 200 GET /forgot-password
+    check 200 GET /register
+    token="$(sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' "$work/body" | head -n 1)"
+    check 302 POST /register --data-urlencode "_token=$token" --data-urlencode "name=Uji" \
+        --data-urlencode "email=uji-$RANDOM@example.com" --data-urlencode "password=rahasia123" \
+        --data-urlencode "password_confirmation=rahasia123"
+    check 200 GET /dashboard
+    check 200 GET /profile
+else
+    check 404 GET /login
+fi
+
+echo "New project works ($preset, ${DB:-sqlite})."
