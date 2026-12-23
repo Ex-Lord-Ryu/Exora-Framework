@@ -4,7 +4,7 @@ Aplikasi web yang dibuat dengan [Exora Framework](https://github.com/Ex-Lord-Ryu
 
 ## Kebutuhan
 
-- PHP 8.2 atau lebih baru.
+- PHP 8.3 atau lebih baru.
 - Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
 - Composer 2.
 

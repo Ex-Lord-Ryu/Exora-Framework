@@ -13,7 +13,7 @@
 
 ## CI
 
-GitHub Actions menjalankan test, PHPStan, dan cs:check untuk PHP 8.2–8.4, plus typecheck, test, dan build untuk paket JavaScript.
+GitHub Actions menjalankan test, PHPStan, dan cs:check untuk PHP 8.3–8.4, plus typecheck, test, dan build untuk paket JavaScript.
 
 ## Benchmark
 

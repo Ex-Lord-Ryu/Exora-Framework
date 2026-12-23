@@ -2,7 +2,7 @@
 
 Framework PHP yang ringan dan modular, dengan rasa API seperti Laravel dan siap untuk aplikasi berbasis AI.
 
-Versi 1.0.1 · PHP 8.2+ · Lisensi [MIT](LICENSE)
+Versi 1.0.1 · PHP 8.3+ · Lisensi [MIT](LICENSE)
 
 ## Daftar isi
 
@@ -26,7 +26,7 @@ Versi 1.0.1 · PHP 8.2+ · Lisensi [MIT](LICENSE)
 
 ## Kebutuhan
 
-- PHP 8.2 atau lebih baru.
+- PHP 8.3 atau lebih baru.
 - Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
 - Composer 2.
 - Node.js 20+, hanya untuk paket JavaScript.

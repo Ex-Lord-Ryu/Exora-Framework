@@ -4,6 +4,12 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [Unreleased]
+
+### Diubah
+
+- PHP minimal 8.3. PHP 8.2 tidak lagi didukung.
+
 ## [1.0.1] - 2026-12-23
 
 ### Ditambah
