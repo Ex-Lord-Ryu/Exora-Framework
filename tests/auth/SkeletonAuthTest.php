@@ -64,16 +64,39 @@ class SkeletonAuthTest extends TestCase
         }
 
         mkdir($this->base . '/storage', 0775, true);
-        file_put_contents($this->base . '/.env', "APP_ENV=testing\nAPP_NAME=Toko\nAPP_LOCALE=id\nAPP_URL=https://toko.test\nDB_CONNECTION=sqlite\nMAIL_DRIVER=log\n");
+        file_put_contents($this->base . '/.env', "APP_ENV=testing\nAPP_NAME=Toko\nAPP_LOCALE=id\nAPP_URL=https://toko.test\nMAIL_DRIVER=log\n" . $this->databaseEnv());
         Dotenv::clear();
         $db = $this->boot()->make(DatabaseManager::class);
         $this->assertInstanceOf(DatabaseManager::class, $db);
         touch($this->base . '/storage/database.sqlite');
+        $this->dropTables();
         (new Migrator($db->connection(), $this->base . '/database/migrations'))->run();
+    }
+
+    /**
+     * The .env lines that choose the database; MySQL and PostgreSQL override this.
+     */
+    protected function databaseEnv(): string
+    {
+        return "DB_CONNECTION=sqlite\n";
+    }
+
+    /**
+     * A server database outlives the test, unlike the SQLite file.
+     */
+    private function dropTables(): void
+    {
+        foreach (['users', 'remember_tokens', 'password_reset_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+            $this->connection()->statement('drop table if exists ' . $table);
+        }
     }
 
     protected function tearDown(): void
     {
+        if (is_file($this->base . '/.env')) {
+            $this->dropTables();
+        }
+
         Application::setInstance(null);
         \Exora\Database\Schema::setManager(null);
         \Exora\Database\DB::setManager(null);
