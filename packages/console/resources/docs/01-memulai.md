@@ -2,7 +2,7 @@
 
 ## Kebutuhan
 
-- PHP 8.2+ dengan ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`
+- PHP 8.3+ dengan ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`
 - Composer 2
 - Node.js 20+ (hanya untuk frontend JavaScript)
 
