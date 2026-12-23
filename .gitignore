@@ -1,10 +1,10 @@
-.gitignore
+/.gitignore
 /vendor/
 /node_modules/
 /.phpunit.cache/
 /.phpunit.result.cache
 /build/
-.php-cs-fixer.cache
+/.php-cs-fixer.cache
 .env
 .env.*
 !.env.example
