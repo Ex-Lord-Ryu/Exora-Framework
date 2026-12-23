@@ -31,6 +31,9 @@
         <testsuite name="Auth">
             <directory>tests/auth</directory>
         </testsuite>
+        <testsuite name="Ai">
+            <directory>tests/ai</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -42,6 +45,7 @@
             <directory>packages/validation/src</directory>
             <directory>packages/session/src</directory>
             <directory>packages/auth/src</directory>
+            <directory>packages/ai/src</directory>
         </include>
     </source>
 </phpunit>

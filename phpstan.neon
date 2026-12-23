@@ -9,6 +9,7 @@ parameters:
         - packages/validation/src
         - packages/session/src
         - packages/auth/src
+        - packages/ai/src
         - tests
     tmpDir: build/phpstan
     treatPhpDocTypesAsCertain: false

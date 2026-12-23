@@ -13,7 +13,8 @@
         "psr/log": "^3.0",
         "ext-pdo": "*",
         "ext-sodium": "*",
-        "ext-json": "*"
+        "ext-json": "*",
+        "ext-curl": "*"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
@@ -28,7 +29,8 @@
         "exora/view": "self.version",
         "exora/validation": "self.version",
         "exora/session": "self.version",
-        "exora/auth": "self.version"
+        "exora/auth": "self.version",
+        "exora/ai": "self.version"
     },
     "autoload": {
         "psr-4": {
@@ -39,7 +41,8 @@
             "Exora\\View\\": "packages/view/src/",
             "Exora\\Validation\\": "packages/validation/src/",
             "Exora\\Session\\": "packages/session/src/",
-            "Exora\\Auth\\": "packages/auth/src/"
+            "Exora\\Auth\\": "packages/auth/src/",
+            "Exora\\Ai\\": "packages/ai/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
@@ -48,7 +51,8 @@
             "packages/view/src/helpers.php",
             "packages/validation/src/helpers.php",
             "packages/session/src/helpers.php",
-            "packages/auth/src/helpers.php"
+            "packages/auth/src/helpers.php",
+            "packages/ai/src/helpers.php"
         ]
     },
     "autoload-dev": {
@@ -60,7 +64,8 @@
             "Exora\\Tests\\View\\": "tests/view/",
             "Exora\\Tests\\Validation\\": "tests/validation/",
             "Exora\\Tests\\Session\\": "tests/session/",
-            "Exora\\Tests\\Auth\\": "tests/auth/"
+            "Exora\\Tests\\Auth\\": "tests/auth/",
+            "Exora\\Tests\\Ai\\": "tests/ai/"
         }
     },
     "scripts": {

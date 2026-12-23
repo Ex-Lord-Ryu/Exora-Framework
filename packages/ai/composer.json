@@ -1,0 +1,21 @@
+{
+    "name": "exora/ai",
+    "description": "Exora AI SDK: unified provider API (Anthropic and OpenAI-compatible), agents, tools, streaming, structured output, and conversation storage.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "exora/core": "self.version",
+        "exora/http": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Ai\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

@@ -12,6 +12,7 @@ $finder = PhpCsFixer\Finder::create()
         __DIR__ . '/packages/validation/src',
         __DIR__ . '/packages/session/src',
         __DIR__ . '/packages/auth/src',
+        __DIR__ . '/packages/ai/src',
         __DIR__ . '/tests',
         __DIR__ . '/examples',
     ])

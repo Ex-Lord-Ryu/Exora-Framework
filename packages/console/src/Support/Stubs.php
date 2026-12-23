@@ -102,6 +102,69 @@ class {{ class }}
 }
 PHP,
 
+            'agent' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Ai\Agent;
+
+class {{ class }} extends Agent
+{
+    public function instructions(): string
+    {
+        return 'Bantu pengguna dengan singkat dan jelas.';
+    }
+
+    /**
+     * @return list<\Exora\Ai\Tool\Tool>
+     */
+    public function tools(): array
+    {
+        return [];
+    }
+}
+PHP,
+
+            'tool' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Ai\Tool\Tool;
+
+class {{ class }} extends Tool
+{
+    public function name(): string
+    {
+        return '{{ tool }}';
+    }
+
+    public function description(): string
+    {
+        return 'Describe what this tool does.';
+    }
+
+    public function parameters(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [],
+            'required' => [],
+        ];
+    }
+
+    public function handle(array $arguments): mixed
+    {
+        return ['ok' => true];
+    }
+}
+PHP,
+
             'seeder' => <<<'PHP'
 <?php
 

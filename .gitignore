@@ -8,6 +8,7 @@
 !.env.example
 !examples/crud/.env
 !examples/web/.env
+!examples/ai-chat/.env
 /coverage/
 /examples/crud/storage/*.sqlite
 /examples/crud/storage/logs/
@@ -16,3 +17,5 @@
 /examples/web/storage/sessions/
 /examples/web/storage/views/
 /examples/web/storage/logs/
+/examples/ai-chat/storage/*.sqlite
+/examples/ai-chat/storage/logs/

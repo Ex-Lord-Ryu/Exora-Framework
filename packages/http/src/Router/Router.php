@@ -323,12 +323,13 @@ class Router
             $method = $action[1] ?? '__invoke';
 
             if (is_string($controller)) {
-                $controller = $this->resolveController($controller);
-            }
-
-            if (!is_callable([$controller, $method])) {
-                throw new \Exora\Http\Router\RouterException(
-                    'Route action [' . (is_object($controller) ? $controller::class : (string) $controller) . '@' . $method . '] is not callable.',
+                // Leave resolution to the action dispatcher (container DI) when one is set.
+                if ($this->actionDispatcher === null) {
+                    $controller = $this->resolveController($controller);
+                }
+            } elseif (!is_callable([$controller, $method])) {
+                throw new RouterException(
+                    'Route action [' . $controller::class . '@' . $method . '] is not callable.',
                 );
             }
 
@@ -370,6 +371,16 @@ class Router
     {
         if (!class_exists($controller)) {
             throw new RouterException("Controller [{$controller}] does not exist.");
+        }
+
+        $app = \Exora\Core\Application::getInstance();
+
+        if ($app !== null) {
+            $instance = $app->make($controller);
+
+            if (is_object($instance)) {
+                return $instance;
+            }
         }
 
         return new $controller();
