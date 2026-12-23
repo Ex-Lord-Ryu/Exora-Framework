@@ -38,6 +38,9 @@ jobs:
       - name: Code style
         run: composer cs:check
 
+      - name: Create a new project and call it
+        run: bash scripts/e2e-new-project.sh
+
   js:
     name: JS / TypeScript
     runs-on: ubuntu-latest

@@ -7,7 +7,7 @@ return [
     'cookie' => 'exora_session',
     'path' => '/',
     'same_site' => 'Lax',
-    'secure' => env('SESSION_SECURE', false),
+    'secure' => env('SESSION_SECURE') /* null = automatic */,
     'lifetime' => 120,
     'files' => __DIR__ . '/../storage/sessions',
 ];

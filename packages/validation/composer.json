@@ -2,9 +2,10 @@
     "name": "exora/validation",
     "description": "Exora validation: rule strings, custom rules, and localized messages.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
+        "ext-fileinfo": "*",
         "exora/core": "self.version",
         "exora/http": "self.version",
         "exora/database": "self.version"
@@ -17,5 +18,5 @@
             "src/helpers.php"
         ]
     },
-    "version": "1.0.0"
+    "version": "1.0.1"
 }

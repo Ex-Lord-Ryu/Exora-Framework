@@ -9,7 +9,10 @@ namespace Exora\Session;
  */
 class FileSessionStore implements SessionStore
 {
-    public function __construct(protected string $path)
+    /**
+     * @param int $lifetime minutes a session stays valid without activity
+     */
+    public function __construct(protected string $path, protected int $lifetime = 120)
     {
     }
 
@@ -21,6 +24,15 @@ class FileSessionStore implements SessionStore
             return [];
         }
 
+        clearstatcache(true, $file);
+        $mtime = @filemtime($file);
+
+        if ($mtime === false || $mtime < time() - $this->lifetime * 60) {
+            @unlink($file);
+
+            return [];
+        }
+
         $content = @file_get_contents($file);
 
         if ($content === false || $content === '') {
@@ -29,7 +41,14 @@ class FileSessionStore implements SessionStore
 
         $data = json_decode($content, true);
 
-        return is_array($data) ? $data : [];
+        if (!is_array($data)) {
+            return [];
+        }
+
+        // Sliding expiry: activity keeps the session alive.
+        @touch($file);
+
+        return $data;
     }
 
     public function write(string $id, array $data, int $lifetime): void

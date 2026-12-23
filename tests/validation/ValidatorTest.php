@@ -263,13 +263,20 @@ class ValidatorTest extends TestCase
 
     public function test_file_rules_with_uploaded_file(): void
     {
-        $file = new UploadedFile('/tmp/x', 'photo.png', 'image/png', 100, UPLOAD_ERR_OK);
+        $path = (string) tempnam(sys_get_temp_dir(), 'exora');
+        file_put_contents($path, (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+        $file = new UploadedFile($path, 'photo.png', 'image/png', 100, UPLOAD_ERR_OK);
         $v = $this->make(['avatar' => $file], ['avatar' => 'file|image|mimes:png,jpg|uploaded']);
 
         $this->assertTrue($v->passes());
 
         $bad = $this->make(['doc' => new UploadedFile('/tmp/x', 'script.exe', 'application/octet-stream', 100, UPLOAD_ERR_OK)], ['doc' => 'mimes:pdf,txt']);
         $this->assertTrue($bad->fails());
+        unlink($path);
+
+        // A file that cannot be read fails validation instead of crashing.
+        $gone = $this->make(['avatar' => $file], ['avatar' => 'image']);
+        $this->assertTrue($gone->fails());
     }
 
     public function test_message_bag_helpers(): void

@@ -2,21 +2,20 @@
 
 ## Kebutuhan
 
-- PHP 8.2+ dengan ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`
+- PHP 8.2+ dengan ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`
 - Composer 2
 - Node.js 20+ (hanya untuk frontend JavaScript)
 
 ## Membuat proyek baru
 
 ```
-php exora new my-app
+composer create-project exora/app my-app
 cd my-app
-composer install
 php exora migrate
 php exora serve
 ```
 
-`php exora new` menyalin `skeleton/`, membuat `.env` dengan `APP_KEY` acak, dan menambahkan repository Composer path ke folder `packages/` framework.
+`php exora new my-app` melakukan hal yang sama. Dari checkout framework, `new` menyalin `skeleton/` dan membuat `.env` dengan `APP_KEY` acak; tambahkan `--dev` agar proyek memakai checkout tersebut, lalu jalankan `composer install`.
 
 ## Struktur proyek
 

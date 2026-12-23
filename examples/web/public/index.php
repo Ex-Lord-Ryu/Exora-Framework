@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Exora\Auth\Middleware\Authenticate;
 use Exora\Auth\Middleware\Authorize;
-use Exora\Http\Exception\Handler;
 use Exora\Http\HttpKernel;
 use Exora\Http\Request;
 use Exora\Http\Router\Router;
@@ -18,7 +17,7 @@ $app->instance(Router::class, $router);
 
 require __DIR__ . '/../routes/web.php';
 
-$kernel = new HttpKernel($app, $router, new Handler(debug: $app->isDebug()));
+$kernel = new HttpKernel($app, $router);
 
 // Global middleware: session + CSRF for web routes.
 $kernel->pushMiddleware(StartSession::class);

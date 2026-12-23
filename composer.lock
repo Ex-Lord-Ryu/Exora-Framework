@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "066bd8a00de4209930a4cc563c5a7b5a",
+    "content-hash": "25feb15410307cf5ee674d1dd6b05872",
     "packages": [
         {
             "name": "psr/container",
@@ -4681,8 +4681,9 @@
         "ext-pdo": "*",
         "ext-sodium": "*",
         "ext-json": "*",
-        "ext-curl": "*"
+        "ext-curl": "*",
+        "ext-fileinfo": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

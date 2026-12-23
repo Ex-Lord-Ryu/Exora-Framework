@@ -300,7 +300,14 @@ abstract class Agent
             return ['content' => $validationError, 'error' => $validationError];
         }
 
-        if ($tool->requiresConfirmation() && $this->confirmToolCallback !== null) {
+        if ($tool->requiresConfirmation()) {
+            if ($this->confirmToolCallback === null) {
+                $error = "Tool [{$call->name}] needs user confirmation, and none is configured.";
+                $executed[] = ['name' => $call->name, 'arguments' => $call->arguments, 'result' => null, 'error' => $error];
+
+                return ['content' => $error, 'error' => $error];
+            }
+
             $approved = ($this->confirmToolCallback)($tool, $call->arguments);
 
             if ($approved !== true) {
@@ -318,11 +325,28 @@ abstract class Agent
 
             return ['content' => $content, 'error' => null];
         } catch (\Throwable $e) {
-            $error = $e->getMessage();
+            // Exception details stay on the server; the model only learns that it failed.
+            $this->logToolFailure($call->name, $e);
+            $error = "Tool [{$call->name}] failed.";
             $executed[] = ['name' => $call->name, 'arguments' => $call->arguments, 'result' => null, 'error' => $error];
 
             return ['content' => $error, 'error' => $error];
         }
+    }
+
+    protected function logToolFailure(string $tool, \Throwable $e): void
+    {
+        $message = "Tool [{$tool}] failed: " . $e->getMessage();
+        $app = \Exora\Core\Application::getInstance();
+        $manager = $app !== null && $app->has('log') ? $app->make('log') : null;
+
+        if ($manager instanceof \Exora\Core\Log\LogManager) {
+            $manager->channel()->error($message, ['exception' => $e]);
+
+            return;
+        }
+
+        error_log($message);
     }
 
     protected function resolveProvider(): AiProvider

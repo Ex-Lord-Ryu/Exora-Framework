@@ -14,7 +14,13 @@ class SessionServiceProvider extends ServiceProvider
         $this->app->singleton(SessionConfig::class, function (Application $app): SessionConfig {
             $config = $app->config('session', []);
 
-            return SessionConfig::fromArray(is_array($config) ? $config : []);
+            $session = SessionConfig::fromArray(is_array($config) ? $config : []);
+
+            if ($session->secure === null && $app->isProduction()) {
+                $session->secure = true;
+            }
+
+            return $session;
         });
 
         $this->app->singleton(SessionStore::class, function (Application $app): SessionStore {
@@ -30,7 +36,7 @@ class SessionServiceProvider extends ServiceProvider
 
             $path = $config->files !== '' ? $config->files : $app->basePath('storage' . DIRECTORY_SEPARATOR . 'framework' . DIRECTORY_SEPARATOR . 'sessions');
 
-            return new FileSessionStore($path);
+            return new FileSessionStore($path, $config->lifetime);
         });
 
         $this->app->singleton(Session::class, function (Application $app): Session {

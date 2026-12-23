@@ -57,6 +57,11 @@ class Handler
             $headers = $e->getHeaders();
         }
 
+        if ($e instanceof \Exora\Session\TokenMismatchException) {
+            $status = 419;
+            $e = new HttpException(419, $e->getMessage(), $e);
+        }
+
         if ($status >= 500) {
             $this->report($e);
         }
@@ -92,11 +97,6 @@ class Handler
 
                 return Response::redirect($target, 302, ['Set-Cookie' => $session->cookieHeader()]);
             }
-        }
-
-        if ($e instanceof \Exora\Session\TokenMismatchException) {
-            $status = 419;
-            $headers = [];
         }
 
         // Unauthenticated web requests are redirected to the login page.
@@ -194,6 +194,12 @@ class Handler
 
     protected function expectsJson(ServerRequestInterface $request): bool
     {
+        $path = $request->getUri()->getPath();
+
+        if ($path === '/api' || str_starts_with($path, '/api/')) {
+            return true;
+        }
+
         $accept = strtolower($request->getHeaderLine('Accept'));
 
         if (str_contains($accept, 'application/json') || str_contains($accept, '+json')) {

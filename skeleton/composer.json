@@ -2,21 +2,10 @@
     "name": "exora/app",
     "description": "Exora application",
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
-        "exora/ai": "^1.0",
-        "exora/auth": "^1.0",
-        "exora/cache": "^1.0",
-        "exora/console": "^1.0",
-        "exora/core": "^1.0",
-        "exora/database": "^1.0",
-        "exora/http": "^1.0",
-        "exora/queue": "^1.0",
-        "exora/scheduler": "^1.0",
-        "exora/session": "^1.0",
-        "exora/validation": "^1.0",
-        "exora/view": "^1.0"
+        "exora/exora": "^1.0.1"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.4"
@@ -33,6 +22,12 @@
         }
     },
     "scripts": {
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php exora key:generate"
+        ],
         "test": "phpunit"
     },
     "config": {

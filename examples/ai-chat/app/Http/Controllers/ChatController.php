@@ -6,17 +6,21 @@ namespace App\Http\Controllers;
 
 use App\Ai\Agents\SupportAgent;
 use Exora\Ai\AiManager;
-use Exora\Ai\Conversation\ConversationStore;
+use Exora\Ai\Conversation\Conversation;
+use Exora\Ai\Conversation\DatabaseConversationStore;
 use Exora\Ai\Provider\FakeProvider;
 use Exora\Ai\ToolCall;
+use Exora\Http\Exception\NotFoundHttpException;
 use Exora\Http\Request;
 use Exora\Http\Response;
+use Exora\Session\Session;
 
 class ChatController
 {
     public function __construct(
         protected AiManager $ai,
-        protected ConversationStore $store,
+        protected DatabaseConversationStore $store,
+        protected Session $session,
     ) {
     }
 
@@ -30,10 +34,10 @@ class ChatController
             'conversation_id' => 'nullable|string|max:64',
         ]);
 
-        $conversationId = (string) ($data['conversation_id'] ?? 'conv-' . bin2hex(random_bytes(8)));
+        $conversationId = $this->resolveConversation($data['conversation_id'] ?? null);
         $agent = SupportAgent::make()->provider($this->provider());
 
-        $conversation = new \Exora\Ai\Conversation\Conversation($this->store, $conversationId, $agent);
+        $conversation = new Conversation($this->store, $conversationId, $agent);
         $result = $conversation->send((string) $data['message']);
 
         return [
@@ -54,7 +58,8 @@ class ChatController
      */
     public function history(string $id): array
     {
-        $conversation = new \Exora\Ai\Conversation\Conversation($this->store, $id);
+        $this->authorizeConversation($id);
+        $conversation = new Conversation($this->store, $id);
 
         return [
             'conversation_id' => $id,
@@ -68,10 +73,10 @@ class ChatController
     public function stream(Request $request): Response
     {
         $message = (string) $request->input('message', '');
-        $conversationId = (string) $request->input('conversation_id', 'stream-' . bin2hex(random_bytes(8)));
+        $conversationId = $this->resolveConversation($request->input('conversation_id'));
         $agent = SupportAgent::make()->provider($this->provider());
 
-        $conversation = new \Exora\Ai\Conversation\Conversation($this->store, $conversationId, $agent);
+        $conversation = new Conversation($this->store, $conversationId, $agent);
 
         $chunks = (function () use ($conversation, $message): \Generator {
             // Tools make true token-streaming non-trivial; for this example we
@@ -84,6 +89,49 @@ class ChatController
         })();
 
         return Response::eventStream($chunks);
+    }
+
+    /**
+     * Start a new conversation owned by this visitor, or continue one they own.
+     * The server chooses new ids; a client cannot claim one.
+     */
+    protected function resolveConversation(mixed $id): string
+    {
+        if (is_string($id) && $id !== '') {
+            $this->authorizeConversation($id);
+
+            return $id;
+        }
+
+        $id = 'conv-' . bin2hex(random_bytes(16));
+        $this->store->create($id, ['owner' => $this->owner()]);
+
+        return $id;
+    }
+
+    /**
+     * Knowing an id is not permission. Answer 404 so ids cannot be probed.
+     * With user accounts, store and compare the user id instead.
+     */
+    protected function authorizeConversation(string $id): void
+    {
+        $owner = $this->store->metadata($id)['owner'] ?? null;
+
+        if (!is_string($owner) || !hash_equals($owner, $this->owner())) {
+            throw new NotFoundHttpException('Conversation not found.');
+        }
+    }
+
+    protected function owner(): string
+    {
+        $owner = $this->session->get('chat_owner');
+
+        if (!is_string($owner)) {
+            $owner = bin2hex(random_bytes(16));
+            $this->session->put('chat_owner', $owner);
+        }
+
+        return $owner;
     }
 
     protected function provider(): \Exora\Ai\Contracts\AiProvider
