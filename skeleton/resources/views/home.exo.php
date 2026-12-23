@@ -3,13 +3,37 @@
 @section('title', config('app.name', 'Exora'))
 
 @section('content')
-    <h1>{{ __('Selamat datang di :name', ['name' => $name]) }}</h1>
-    <p>{{ __('Aplikasi Anda sudah berjalan di Exora :version.', ['version' => $version]) }}</p>
+    <section class="hero grid-bg">
+        <div class="container">
+            <div>
+                <h1>{{ __('Aplikasi Anda sudah jalan.') }}</h1>
+                <p class="hero__lead">{{ __('Database, email, dan penyimpanan file sudah tersambung. Tinggal tulis fitur Anda.') }}</p>
+                <div class="actions">
+                    <a class="button" href="/about">{{ __('Mulai dari sini') }}</a>
+                    <a class="button button--secondary" href="/api/health">{{ __('Cek API') }}</a>
+                </div>
+            </div>
+            <div class="terminal invert">
+                <div class="terminal__bar">{{ __('Terminal') }}</div>
+                <pre><span><i>$</i> php exora migrate</span><span><i>Migrated: create_jobs_table</i></span><span><i>$</i> php exora serve</span><span><i>Server: http://127.0.0.1:8000</i></span></pre>
+            </div>
+        </div>
+    </section>
 
-    <h2>{{ __('Langkah berikutnya') }}</h2>
-    <ol class="steps">
-        <li>{{ __('Buat tabel database.') }}<pre><code>php exora migrate</code></pre></li>
-        <li>{{ __('Ubah halaman ini di resources/views/home.exo.php.') }}</li>
-        <li>{{ __('Lihat semua route.') }}<pre><code>php exora route:list</code></pre></li>
-    </ol>
+    <div class="container">
+        <div class="features">
+            <div>
+                <h3>{{ __('Tiga database') }}</h3>
+                <p>{{ __('SQLite, MySQL, atau PostgreSQL.') }}</p>
+            </div>
+            <div>
+                <h3>{{ __('Email dan file') }}</h3>
+                <p>{{ __('Kirim lewat SMTP, simpan di luar folder public.') }}</p>
+            </div>
+            <div>
+                <h3>{{ __('Terang dan gelap') }}</h3>
+                <p>{{ __('Ikut pengaturan perangkat, bisa diganti kapan saja.') }}</p>
+            </div>
+        </div>
+    </div>
 @endsection

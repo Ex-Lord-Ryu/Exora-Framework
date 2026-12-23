@@ -12,14 +12,14 @@
 
 <header class="site-header">
     <div class="container">
-        <a class="brand" href="/">{{ config('app.name', 'Exora') }}</a>
+        <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"></span>{{ config('app.name', 'Exora') }}</a>
         @yield('nav')
-        <button type="button" class="button button--secondary button--small" data-theme-toggle hidden
-            data-to-dark="{{ __('Tema gelap') }}" data-to-light="{{ __('Tema terang') }}">{{ __('Tema gelap') }}</button>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden
+            data-to-dark="{{ __('Tema gelap') }}" data-to-light="{{ __('Tema terang') }}"><span></span></button>
     </div>
 </header>
 
-<main id="konten" class="container">
+<main id="konten">
     @yield('content')
 </main>
 

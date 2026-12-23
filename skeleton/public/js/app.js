@@ -1,8 +1,8 @@
-// Tema terang/gelap. Dimuat di <head> supaya pilihan diterapkan sebelum halaman tampil.
+// Dimuat di <head> supaya tema tersimpan diterapkan sebelum halaman tampil.
 (function () {
     var root = document.documentElement;
 
-    function read() {
+    function saved() {
         try { return localStorage.getItem('theme'); } catch (e) { return null; }
     }
 
@@ -10,25 +10,65 @@
         return root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     }
 
-    var saved = read();
-    if (saved === 'dark' || saved === 'light') { root.dataset.theme = saved; }
+    var theme = saved();
+    if (theme === 'dark' || theme === 'light') { root.dataset.theme = theme; }
 
-    document.addEventListener('DOMContentLoaded', function () {
-        var button = document.querySelector('[data-theme-toggle]');
-        if (!button) { return; }
+    // Tema baru menyebar melingkar dari tombol, bila browser mendukung.
+    function spread(button, apply) {
+        if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            apply();
+            return;
+        }
 
-        // Tulisan tombol menyebut tema yang akan dipakai.
+        var box = button.getBoundingClientRect();
+        var x = box.left + box.width / 2;
+        var y = box.top + box.height / 2;
+        var radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+
+        document.startViewTransition(apply).ready.then(function () {
+            root.animate(
+                { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+                { duration: 550, easing: 'cubic-bezier(.3,.7,.2,1)', pseudoElement: '::view-transition-new(root)' }
+            );
+        });
+    }
+
+    function themeButton(button) {
+        // Label tombol menyebut tema yang akan dipakai.
         function label() {
-            button.textContent = current() === 'dark' ? button.dataset.toLight : button.dataset.toDark;
+            var text = current() === 'dark' ? button.dataset.toLight : button.dataset.toDark;
+            button.setAttribute('aria-label', text);
+            button.title = text;
         }
 
         label();
         button.hidden = false;
         button.addEventListener('click', function () {
             var next = current() === 'dark' ? 'light' : 'dark';
-            root.dataset.theme = next;
-            label();
+
+            spread(button, function () {
+                root.dataset.theme = next;
+                label();
+            });
+
             try { localStorage.setItem('theme', next); } catch (e) { /* mode privat */ }
         });
+    }
+
+    function revealButton(button) {
+        var input = document.getElementById(button.getAttribute('aria-controls'));
+        if (!input) { return; }
+
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            var hidden = input.type === 'password';
+            input.type = hidden ? 'text' : 'password';
+            button.textContent = hidden ? button.dataset.hide : button.dataset.show;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach(themeButton);
+        document.querySelectorAll('[data-reveal]').forEach(revealButton);
     });
 })();
