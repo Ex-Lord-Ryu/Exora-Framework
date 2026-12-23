@@ -13,6 +13,9 @@
 !examples/ai-chat/.env
 !examples/jobs/.env
 /coverage/
+/examples/*/storage/rate-limits/
+/examples/*/storage/sessions/
+/examples/ai-chat/storage/framework/
 /examples/crud/storage/*.sqlite
 /examples/crud/storage/logs/
 /examples/crud/bootstrap/cache/

@@ -25,6 +25,8 @@ class Session
 
     protected string $id = '';
 
+    protected bool $secureRequest = false;
+
     /** @var array<string, mixed> */
     protected array $data = [];
 
@@ -59,7 +61,15 @@ class Session
             $this->id = $this->generateId();
         }
 
+        $this->secureRequest = $request->getUri()->getScheme() === 'https'
+            || strtolower($request->getHeaderLine('X-Forwarded-Proto')) === 'https';
+
         $loaded = $this->store->read($this->id);
+
+        // Never adopt an id the server does not know (expired or forged).
+        if ($loaded === []) {
+            $this->id = $this->generateId();
+        }
 
         $this->data = $loaded;
         $this->started = true;
@@ -332,6 +342,14 @@ class Session
     }
 
     /**
+     * Remove expired sessions from the store.
+     */
+    public function collectGarbage(): void
+    {
+        $this->store->gc($this->config->lifetime * 60);
+    }
+
+    /**
      * Persist the session at the end of the request.
      */
     public function save(): void
@@ -379,7 +397,7 @@ class Session
             'SameSite=' . $this->config->sameSite,
         ];
 
-        if ($this->config->secure) {
+        if ($this->config->secure ?? $this->secureRequest) {
             $parts[] = 'Secure';
         }
 

@@ -25,6 +25,9 @@ class HttpKernel
     /** @var list<class-string|callable> */
     protected array $globalMiddleware = [];
 
+    /** @var array<string, list<class-string>> */
+    protected array $middlewareGroups = [];
+
     public function __construct(
         protected Application $app,
         protected Router $router,
@@ -92,6 +95,16 @@ class HttpKernel
     }
 
     /**
+     * Name a set of middleware so routes can use it, e.g. "web".
+     *
+     * @param list<class-string> $middleware
+     */
+    public function middlewareGroup(string $name, array $middleware): void
+    {
+        $this->middlewareGroups[$name] = $middleware;
+    }
+
+    /**
      * @param array<string, class-string> $aliases
      */
     public function aliasMiddleware(array $aliases): void
@@ -118,6 +131,11 @@ class HttpKernel
         $resolved = [];
 
         foreach ($middleware as $item) {
+            if (isset($this->middlewareGroups[$item])) {
+                array_push($resolved, ...$this->middlewareGroups[$item]);
+                continue;
+            }
+
             if (class_exists($item)) {
                 $resolved[] = $item;
                 continue;

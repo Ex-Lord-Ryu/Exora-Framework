@@ -2,7 +2,7 @@
     "name": "exora/core",
     "description": "Exora core: Container, Config, Env, Events, Support.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
         "psr/container": "^2.0",
@@ -17,5 +17,5 @@
             "src/Support/helpers.php"
         ]
     },
-    "version": "1.0.0"
+    "version": "1.0.1"
 }

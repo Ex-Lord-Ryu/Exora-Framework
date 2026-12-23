@@ -234,7 +234,7 @@ class SessionTest extends TestCase
         $middleware->handle(Request::create('/', 'POST'), fn (): Response => Response::make('post'));
     }
 
-    public function test_csrf_middleware_accepts_token_field_header_and_cookie(): void
+    public function test_csrf_middleware_accepts_token_field_and_header(): void
     {
         $app = $this->containerWithSession();
         $middleware = new VerifyCsrfToken($app);
@@ -259,12 +259,6 @@ class SessionTest extends TestCase
         $headerRequest = Request::create('/', 'DELETE', [], ['exora_session' => $id], [], ['HTTP_X_CSRF_TOKEN' => $token]);
         $response = $startSession->handle($headerRequest, fn (Request $req): \Psr\Http\Message\ResponseInterface => $middleware->handle($req, fn (): \Psr\Http\Message\ResponseInterface => Response::make('deleted')));
         $this->assertSame('deleted', (string) $response->getBody());
-
-        // Token in XSRF-TOKEN cookie.
-        $app->singleton(Session::class, fn (): Session => new Session($this->store, $this->config));
-        $cookieRequest = Request::create('/', 'PUT', [], ['exora_session' => $id, 'XSRF-TOKEN' => $token]);
-        $response = $startSession->handle($cookieRequest, fn (Request $req): \Psr\Http\Message\ResponseInterface => $middleware->handle($req, fn (): \Psr\Http\Message\ResponseInterface => Response::make('updated')));
-        $this->assertSame('updated', (string) $response->getBody());
     }
 
     public function test_csrf_middleware_except_paths(): void

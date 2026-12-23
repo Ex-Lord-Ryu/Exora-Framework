@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Exora\Ai\AiServiceProvider;
 use Exora\Core\Application;
 use Exora\Database\DatabaseServiceProvider;
+use Exora\Session\SessionServiceProvider;
 use Exora\Validation\ValidationServiceProvider;
 
 require __DIR__ . '/../../../vendor/autoload.php';
@@ -24,7 +25,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 $app = new Application(dirname(__DIR__));
-$app->registerProviders([DatabaseServiceProvider::class, ValidationServiceProvider::class, AiServiceProvider::class]);
+$app->registerProviders([DatabaseServiceProvider::class, SessionServiceProvider::class, ValidationServiceProvider::class, AiServiceProvider::class]);
 $app->bootstrap();
 
 return $app;

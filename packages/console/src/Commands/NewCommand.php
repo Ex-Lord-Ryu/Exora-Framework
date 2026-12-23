@@ -12,22 +12,26 @@ use Exora\Core\Crypto\Encrypter;
 use RuntimeException;
 
 /**
- * Create a new Exora application from the bundled skeleton.
+ * Create a new Exora application.
  *
- *   php exora new my-app
+ *   php exora new my-app         released skeleton
+ *   php exora new my-app --dev   wired to this framework checkout
+ *
+ * A checkout copies its own skeleton/. An installed package does not ship it
+ * (export-ignore), so it runs "composer create-project" instead.
  */
 class NewCommand extends Command
 {
     protected string $name = 'new';
 
-    protected string $description = 'Create a new Exora application from the skeleton';
+    protected string $description = 'Create a new Exora application (--dev: use this framework checkout)';
 
     public function handle(Input $input, Output $output): int
     {
         $name = $input->argument(0);
 
         if (!is_string($name) || trim($name) === '') {
-            $output->error('Usage: php exora new <directory>');
+            $output->error('Usage: php exora new <directory> [--dev]');
 
             return 1;
         }
@@ -37,12 +41,7 @@ class NewCommand extends Command
             : getcwd() . DIRECTORY_SEPARATOR . trim($name, '/\\');
 
         $skeleton = $this->skeletonPath();
-
-        if (!is_dir($skeleton)) {
-            $output->error("Skeleton directory not found: {$skeleton}");
-
-            return 1;
-        }
+        $dev = $input->hasOption('dev');
 
         if (is_dir($target) && count(scandir($target) ?: []) > 2) {
             $output->error("Target directory is not empty: {$target}");
@@ -50,10 +49,23 @@ class NewCommand extends Command
             return 1;
         }
 
+        if (!is_dir($skeleton)) {
+            if ($dev) {
+                $output->error('--dev needs a framework checkout with a skeleton/ directory.');
+
+                return 1;
+            }
+
+            return $this->createProject($target, $output);
+        }
+
         try {
             $this->copyDirectory($skeleton, $target);
             $this->writeEnv($target);
-            $this->writeComposerRepositories($target);
+
+            if ($dev) {
+                $this->writeComposerRepositories($target);
+            }
         } catch (\Throwable $e) {
             $output->error($e->getMessage());
 
@@ -70,6 +82,32 @@ class NewCommand extends Command
         $output->writeln('  php exora serve');
 
         return 0;
+    }
+
+    protected function createProject(string $target, Output $output): int
+    {
+        $code = $this->runComposer(['create-project', 'exora/app', $target]);
+
+        if ($code !== 0) {
+            $output->error('composer create-project failed. Check that Composer is installed and exora/app is reachable.');
+
+            return 1;
+        }
+
+        $output->success("Application created at {$target}");
+
+        return 0;
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    protected function runComposer(array $arguments): int
+    {
+        $code = 1;
+        passthru('composer ' . implode(' ', array_map('escapeshellarg', $arguments)), $code);
+
+        return $code;
     }
 
     protected function skeletonPath(): string
@@ -144,7 +182,7 @@ class NewCommand extends Command
 
     /**
      * Point the new project's Composer path repository at this framework
-     * checkout so it works before the packages are published.
+     * checkout, so it can be tried before (or without) publishing.
      */
     protected function writeComposerRepositories(string $target): void
     {
@@ -160,13 +198,11 @@ class NewCommand extends Command
             return;
         }
 
-        $packages = dirname(__DIR__, 4) . DIRECTORY_SEPARATOR . 'packages';
-        $relative = $this->relativePath($target, $packages);
-
+        $target = realpath($target) ?: $target;
         $data['repositories'] = [
             [
                 'type' => 'path',
-                'url' => $relative . '/*',
+                'url' => $this->relativePath($target, dirname(__DIR__, 4)),
                 'options' => ['symlink' => true],
             ],
         ];
@@ -182,6 +218,11 @@ class NewCommand extends Command
 
         while (isset($fromParts[$common], $toParts[$common]) && $fromParts[$common] === $toParts[$common]) {
             $common++;
+        }
+
+        // Nothing shared (another Windows drive): only an absolute path works.
+        if ($common === 0) {
+            return str_replace('\\', '/', $to);
         }
 
         $up = array_fill(0, count($fromParts) - $common, '..');

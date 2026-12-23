@@ -17,8 +17,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * CSRF protection for web routes. Safe methods (GET, HEAD, OPTIONS) are
  * skipped; state-changing methods require a matching token in:
  *   - the "_token" body field, or
- *   - the X-CSRF-TOKEN / X-XSRF-TOKEN header, or
- *   - the XSRF-TOKEN cookie (sent by JS clients).
+ *   - the X-CSRF-TOKEN / X-XSRF-TOKEN header.
+ * Cookies are never accepted: the browser sends them on its own.
  */
 class VerifyCsrfToken
 {
@@ -87,7 +87,6 @@ class VerifyCsrfToken
     {
         $config = $this->container->make(SessionConfig::class);
         $header = $config instanceof SessionConfig ? $config->csrfHeader : 'X-CSRF-TOKEN';
-        $cookie = $config instanceof SessionConfig ? $config->csrfCookie : 'XSRF-TOKEN';
 
         if ($request->hasHeader($header)) {
             return $request->getHeaderLine($header);
@@ -109,12 +108,6 @@ class VerifyCsrfToken
             if (is_string($input)) {
                 return $input;
             }
-        }
-
-        $cookies = $request->getCookieParams();
-
-        if (isset($cookies[$cookie]) && is_string($cookies[$cookie])) {
-            return $cookies[$cookie];
         }
 
         return null;

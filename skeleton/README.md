@@ -1,13 +1,91 @@
 # Exora App
 
-Aplikasi dibuat dengan [Exora Framework](https://github.com/exora/exora).
+Aplikasi web yang dibuat dengan [Exora Framework](https://github.com/Ex-Lord-Ryu/Exora-Framework).
 
-Lihat `docs/README.md` untuk dokumentasi proyek, dan `AGENTS.md` untuk panduan asisten AI.
+## Kebutuhan
+
+- PHP 8.2 atau lebih baru.
+- Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
+- Composer 2.
+
+## Membuat proyek
+
+```bash
+composer create-project exora/app my-app
+cd my-app
+```
+
+Perintah ini memasang dependensi, membuat `.env`, dan mengisi `APP_KEY`.
 
 ## Menjalankan
 
-```
-composer install
+```bash
 php exora migrate
 php exora serve
 ```
+
+Buka `http://127.0.0.1:8000`. Untuk port lain: `php exora serve --port=8080`.
+
+Jika proyek diambil dengan `git clone`, siapkan dulu:
+
+```bash
+composer install
+cp .env.example .env
+php exora key:generate
+```
+
+## Konfigurasi
+
+Atur lewat file `.env`. Jangan commit file ini.
+
+| Variabel | Fungsi |
+| --- | --- |
+| `APP_ENV` | `local` saat pengembangan, `production` di server |
+| `APP_DEBUG` | Tampilkan detail error. Wajib `false` di server |
+| `APP_KEY` | Kunci enkripsi, dibuat oleh `key:generate` |
+| `APP_LOCALE` | Bahasa pesan validasi: `id` atau `en` |
+| `DB_CONNECTION` | `sqlite` (bawaan) atau `mysql` |
+| `SESSION_SECURE` | Kosong berarti otomatis: cookie `Secure` saat HTTPS atau produksi |
+| `AI_PROVIDER` | `anthropic`, `openai`, atau `fake` |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | API key provider yang dipakai |
+
+Untuk MySQL, tambahkan `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`.
+
+## Struktur folder
+
+```
+app/                  controller, model, middleware, provider, agent AI
+bootstrap/            pendaftaran service provider dan perintah CLI
+config/               konfigurasi
+database/             migration dan seeder
+docs/                 dokumentasi proyek
+public/               document root web server
+resources/            view dan asset
+routes/web.php        halaman, memakai session dan CSRF
+routes/api.php        API, tanpa session dan CSRF
+routes/console.php    jadwal
+storage/              database SQLite, log, session, cache
+tests/                test PHPUnit
+```
+
+Di server, arahkan document root ke `public/`.
+
+## Perintah yang sering dipakai
+
+| Perintah | Fungsi |
+| --- | --- |
+| `php exora list` | Daftar semua perintah |
+| `php exora make:model Product` | Buat model |
+| `php exora make:controller ProductController` | Buat controller |
+| `php exora make:migration create_products_table` | Buat migration |
+| `php exora migrate` | Jalankan migration |
+| `php exora route:list` | Daftar route |
+| `php exora queue:work` | Proses antrian |
+| `php exora schedule:run` | Jalankan jadwal, panggil tiap menit lewat cron |
+| `composer test` | Jalankan test |
+
+## Dokumentasi
+
+- [Dokumentasi proyek](docs/README.md)
+- [Panduan untuk asisten AI](AGENTS.md)
+- [Catatan perubahan](CHANGELOG.md)

@@ -22,6 +22,31 @@ use Psr\Http\Message\UploadedFileInterface;
  */
 class Validator
 {
+    /** Content types accepted per extension. Extensions not listed are rejected. */
+    protected const MIME_TYPES = [
+        'jpg' => ['image/jpeg'],
+        'jpeg' => ['image/jpeg'],
+        'png' => ['image/png'],
+        'gif' => ['image/gif'],
+        'webp' => ['image/webp'],
+        'bmp' => ['image/bmp', 'image/x-ms-bmp'],
+        'svg' => ['image/svg+xml'],
+        'pdf' => ['application/pdf'],
+        'txt' => ['text/plain'],
+        'csv' => ['text/csv', 'text/plain', 'application/csv'],
+        'json' => ['application/json', 'text/plain'],
+        'xml' => ['text/xml', 'application/xml'],
+        'zip' => ['application/zip'],
+        'doc' => ['application/msword', 'application/CDFV2', 'application/x-ole-storage'],
+        'xls' => ['application/vnd.ms-excel', 'application/CDFV2', 'application/x-ole-storage'],
+        'ppt' => ['application/vnd.ms-powerpoint', 'application/CDFV2', 'application/x-ole-storage'],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+        'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'],
+        'mp3' => ['audio/mpeg'],
+        'mp4' => ['video/mp4'],
+    ];
+
     /** @var array<string, mixed> */
     protected array $data;
 
@@ -360,7 +385,7 @@ class Validator
             'exists' => $this->exists($value, $parameters),
             'distinct' => $this->distinct($field, $value),
             'file' => $value instanceof UploadedFileInterface,
-            'image' => $value instanceof UploadedFileInterface && in_array(strtolower((string) pathinfo((string) $value->getClientFilename(), PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], true),
+            'image' => $this->isImage($value),
             'mimes' => $this->mimes($value, $parameters),
             'uploaded' => $value instanceof UploadedFileInterface && $value->getError() === UPLOAD_ERR_OK,
             'accepted' => in_array($value, ['yes', 'on', '1', 1, true, 'true'], true),
@@ -706,19 +731,46 @@ class Validator
         return true;
     }
 
+    protected function isImage(mixed $value): bool
+    {
+        return $this->mimes($value, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']);
+    }
+
     /**
+     * The extension must be allowed and the file content must match it.
+     * The client's filename and media type alone prove nothing.
+     *
      * @param list<string> $parameters
      */
     protected function mimes(mixed $value, array $parameters): bool
     {
-        if (!$value instanceof UploadedFileInterface) {
+        if (!$value instanceof UploadedFileInterface || $value->getError() !== UPLOAD_ERR_OK) {
             return false;
         }
 
         $extension = strtolower((string) pathinfo((string) $value->getClientFilename(), PATHINFO_EXTENSION));
         $allowed = array_map(static fn (string $p): string => strtolower($p), $parameters);
 
-        return in_array($extension, $allowed, true);
+        if (!in_array($extension, $allowed, true) || !isset(self::MIME_TYPES[$extension])) {
+            return false;
+        }
+
+        // fopen() warns before UploadedFile throws; the failed rule is report enough.
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $stream = $value->getStream();
+            $head = $stream->read(65536);
+            $stream->close();
+        } catch (\RuntimeException) {
+            return false;
+        } finally {
+            restore_error_handler();
+        }
+
+        $type = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head);
+
+        return in_array($type, self::MIME_TYPES[$extension], true);
     }
 
     protected function connection(): ?Connection

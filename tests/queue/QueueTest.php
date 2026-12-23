@@ -217,6 +217,14 @@ class QueueTest extends TestCase
         $app->registerProviders(\Exora\Database\DatabaseServiceProvider::class, \Exora\Queue\QueueServiceProvider::class);
         $app->bootstrap();
 
+        $db = $app->make(DatabaseManager::class);
+        $this->assertInstanceOf(DatabaseManager::class, $db);
+
+        // The provider no longer creates tables; an app gets them from its migration.
+        $migration = require dirname(__DIR__, 2) . '/skeleton/database/migrations/2026_12_23_000000_create_jobs_table.php';
+        $this->assertInstanceOf(\Exora\Database\Migrations\Migration::class, $migration);
+        $migration->up();
+
         $manager = $app->make(QueueManager::class);
         $this->assertInstanceOf(QueueManager::class, $manager);
 

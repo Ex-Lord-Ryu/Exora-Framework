@@ -7,7 +7,8 @@ namespace Exora\Auth;
 use Exora\Http\Exception\RateLimitExceededException;
 
 /**
- * Simple fixed-window rate limiter backed by the session (or a given store).
+ * Simple fixed-window rate limiter. Without a store the counts live only for the
+ * current request; AuthServiceProvider passes a file store.
  * Used for login attempts and AI endpoints.
  */
 class RateLimiter
@@ -38,14 +39,23 @@ class RateLimiter
 
     public function hit(string $key, int $decaySeconds = 60): int
     {
-        $bucket = $this->bucket($key);
-        $now = time();
+        $increment = static function (mixed $bucket) use ($decaySeconds): array {
+            $now = time();
 
-        if ($bucket === null || $bucket['reset_at'] <= $now) {
-            $bucket = ['attempts' => 0, 'reset_at' => $now + $decaySeconds];
+            if (!is_array($bucket) || !isset($bucket['attempts'], $bucket['reset_at']) || $bucket['reset_at'] <= $now) {
+                $bucket = ['attempts' => 0, 'reset_at' => $now + $decaySeconds];
+            }
+
+            return ['attempts' => (int) $bucket['attempts'] + 1, 'reset_at' => (int) $bucket['reset_at']];
+        };
+
+        if ($this->store instanceof AtomicRateLimitStore) {
+            $bucket = $this->store->update('rate:' . $key, $increment);
+
+            return (int) $bucket['attempts'];
         }
 
-        $bucket['attempts']++;
+        $bucket = $increment($this->bucket($key));
         $this->save($key, $bucket);
 
         return $bucket['attempts'];
@@ -76,9 +86,7 @@ class RateLimiter
 
     public function hitAndCheck(string $key, int $maxAttempts, int $decaySeconds = 60): void
     {
-        $this->hit($key, $decaySeconds);
-
-        if ($this->attempts($key) > $maxAttempts) {
+        if ($this->hit($key, $decaySeconds) > $maxAttempts) {
             $seconds = $this->availableIn($key);
             throw new RateLimitExceededException('Too many attempts. Please try again later.', $seconds);
         }

@@ -2,5 +2,7 @@
 /benchmark   export-ignore
 /examples    export-ignore
 /js          export-ignore
+/scripts     export-ignore
 /skeleton    export-ignore
 /tests       export-ignore
+*.sh         text eol=lf

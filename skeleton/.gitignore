@@ -5,8 +5,10 @@
 /build/
 .env
 /storage/*.sqlite
-/storage/logs/
-/storage/sessions/
-/storage/views/
-/storage/cache/
+/storage/logs/*
+/storage/sessions/*
+/storage/views/*
+/storage/cache/*
+/storage/rate-limits/*
+!/storage/**/.gitkeep
 /bootstrap/cache/*.php

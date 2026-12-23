@@ -58,7 +58,11 @@ class AuthServiceProvider extends ServiceProvider
             return $gate;
         });
 
-        $this->app->singleton(RateLimiter::class, fn (): RateLimiter => new RateLimiter());
+        $this->app->singleton(RateLimiter::class, function (Application $app): RateLimiter {
+            $path = (string) $app->config('auth.rate_limit_path', $app->basePath('storage' . DIRECTORY_SEPARATOR . 'rate-limits'));
+
+            return new RateLimiter(new FileRateLimitStore($path));
+        });
 
         $this->app->alias(AuthManager::class, 'auth');
         $this->app->alias(Gate::class, 'gate');

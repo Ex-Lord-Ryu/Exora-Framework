@@ -28,7 +28,8 @@ class AuthController
 
         $key = 'login:' . $request->ip() . ':' . strtolower((string) $data['email']);
 
-        if ($limiter->tooManyAttempts($key, 5)) {
+        // Count before checking the password so parallel requests cannot slip through.
+        if ($limiter->hit($key, 60) > 5) {
             throw new ValidationException('Terlalu banyak percobaan login. Coba lagi nanti.', [
                 'email' => ['Terlalu banyak percobaan. Coba lagi dalam ' . $limiter->availableIn($key) . ' detik.'],
             ]);
@@ -37,8 +38,6 @@ class AuthController
         $guard = $auth->guard('session');
 
         if (!$guard->attempt(['email' => $data['email'], 'password' => $data['password']])) {
-            $limiter->hit($key, 60);
-
             throw new ValidationException('Email atau password salah.', [
                 'email' => ['Email atau password salah.'],
             ]);

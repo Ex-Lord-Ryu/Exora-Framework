@@ -32,6 +32,7 @@ dispatch(new SendWelcomeEmailJob('a@test.test'));
 ```
 
 - Driver `sync` (langsung dijalankan) dan `database` (tabel `jobs`, `failed_jobs`).
+- Tabel dibuat oleh migration `create_jobs_table` dari skeleton; jalankan `php exora migrate`.
 - Worker: `php exora queue:work [--queue=default] [--once] [--max-jobs=N]`.
 - Job gagal di-retry dengan backoff sampai `$tries`, lalu pindah ke `failed_jobs`.
 - `php exora queue:failed`, `php exora queue:retry <id|all>`, `php exora queue:flush`.

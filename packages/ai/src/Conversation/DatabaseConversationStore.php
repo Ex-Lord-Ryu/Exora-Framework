@@ -96,6 +96,17 @@ class DatabaseConversationStore implements ConversationStore
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function metadata(string $conversationId): array
+    {
+        $row = $this->connection->table($this->conversationsTable)->where('id', '=', $conversationId)->first();
+        $decoded = json_decode((string) ($row['metadata'] ?? ''), true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
     public function exists(string $conversationId): bool
     {
         return $this->connection->table($this->conversationsTable)->where('id', '=', $conversationId)->count() > 0;

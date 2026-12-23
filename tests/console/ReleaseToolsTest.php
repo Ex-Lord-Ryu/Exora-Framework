@@ -121,7 +121,7 @@ class ReleaseToolsTest extends TestCase
         $output = new Output($stream);
         $target = $this->base . '/my-app';
 
-        $code = $console->run(['exora', 'new', $target], $output);
+        $code = $console->run(['exora', 'new', $target, '--dev'], $output);
         $this->assertSame(0, $code);
 
         $this->assertFileExists($target . '/composer.json');
@@ -136,13 +136,47 @@ class ReleaseToolsTest extends TestCase
 
         $composer = json_decode((string) file_get_contents($target . '/composer.json'), true);
         $this->assertSame('path', $composer['repositories'][0]['type'] ?? null);
-        $this->assertStringEndsWith('/packages/*', (string) ($composer['repositories'][0]['url'] ?? ''));
+        $this->assertSame('MIT', $composer['license'] ?? null);
+        $this->assertFileExists($target . '/storage/.gitkeep');
 
         // Generated app passes docs:check.
         $this->assertSame([], (new DocsCheckCommand())->check($target));
 
         // Refuses non-empty target.
         $this->assertSame(1, $console->run(['exora', 'new', $target], $output));
+
+        // Without --dev no local repository is written.
+        $this->assertSame(0, $console->run(['exora', 'new', $this->base . '/public-app'], $output));
+        $public = json_decode((string) file_get_contents($this->base . '/public-app/composer.json'), true);
+        $this->assertIsArray($public);
+        $this->assertArrayNotHasKey('repositories', $public);
+        fclose($stream);
+    }
+
+    public function test_new_command_uses_create_project_without_a_bundled_skeleton(): void
+    {
+        $command = new class () extends NewCommand {
+            /** @var list<string> */
+            public array $ran = [];
+
+            protected function skeletonPath(): string
+            {
+                return __DIR__ . '/missing';
+            }
+
+            protected function runComposer(array $arguments): int
+            {
+                $this->ran = $arguments;
+
+                return 0;
+            }
+        };
+        $stream = fopen('php://memory', 'r+b');
+        $this->assertIsResource($stream);
+        $target = $this->base . '/released';
+
+        $this->assertSame(0, $command->handle(new \Exora\Console\Input(['exora', $target]), new Output($stream)));
+        $this->assertSame(['create-project', 'exora/app', $target], $command->ran);
         fclose($stream);
     }
 }

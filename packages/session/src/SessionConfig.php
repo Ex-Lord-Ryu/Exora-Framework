@@ -10,13 +10,14 @@ class SessionConfig
         public string $cookie = 'exora_session',
         public string $path = '/',
         public string $domain = '',
-        public bool $secure = false,
+        public ?bool $secure = null, // null = only over HTTPS
         public string $sameSite = 'Lax',
         public int $lifetime = 120, // minutes
         public string $driver = 'file',
         public string $files = '',
         public string $csrfCookie = 'XSRF-TOKEN',
         public string $csrfHeader = 'X-CSRF-TOKEN',
+        public int $gcChance = 2, // percent of requests that collect expired sessions
     ) {
     }
 
@@ -31,13 +32,14 @@ class SessionConfig
             cookie: (string) ($config['cookie'] ?? 'exora_session'),
             path: (string) ($config['path'] ?? '/'),
             domain: (string) ($config['domain'] ?? ''),
-            secure: $secure === null ? false : (bool) $secure,
+            secure: $secure === null || $secure === '' ? null : (bool) $secure,
             sameSite: (string) ($config['same_site'] ?? 'Lax'),
             lifetime: (int) ($config['lifetime'] ?? 120),
             driver: (string) ($config['driver'] ?? 'file'),
             files: (string) ($config['files'] ?? ''),
             csrfCookie: (string) ($config['csrf_cookie'] ?? 'XSRF-TOKEN'),
             csrfHeader: (string) ($config['csrf_header'] ?? 'X-CSRF-TOKEN'),
+            gcChance: (int) ($config['gc_chance'] ?? 2),
         );
     }
 }

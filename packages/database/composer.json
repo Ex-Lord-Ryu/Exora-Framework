@@ -2,7 +2,7 @@
     "name": "exora/database",
     "description": "Exora data layer: PDO connections, Query Builder, Schema Builder, Migrations, and Model.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
         "ext-pdo": "*",
@@ -16,5 +16,5 @@
             "src/helpers.php"
         ]
     },
-    "version": "1.0.0"
+    "version": "1.0.1"
 }

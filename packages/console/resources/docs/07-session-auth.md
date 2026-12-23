@@ -11,13 +11,14 @@ session()->invalidate();       // logout
 ```
 
 - Driver `file` (default `storage/sessions`) dan `array` (tests).
-- Cookie `HttpOnly`, `SameSite`, `Secure` saat HTTPS.
-- Middleware global: `StartSession`, `VerifyCsrfToken`.
+- Cookie `HttpOnly`, `SameSite`. `Secure` otomatis saat HTTPS atau `APP_ENV=production`; paksa lewat `SESSION_SECURE`.
+- Sesi berakhir di server setelah `lifetime` menit tanpa aktivitas; file lama dibersihkan berkala.
+- Grup middleware `web` (`StartSession`, `VerifyCsrfToken`) berlaku untuk `routes/web.php`. Route API tidak punya session dan CSRF.
 
 ## CSRF
 
 - Form: `{!! csrf_field() !!}` (field `_token`).
-- Header: `X-CSRF-TOKEN` / `X-XSRF-TOKEN`, atau cookie `XSRF-TOKEN`.
+- Header: `X-CSRF-TOKEN` / `X-XSRF-TOKEN`. Token dari cookie tidak diterima.
 - Method aman (GET/HEAD/OPTIONS) dilewati; token salah → `TokenMismatchException` (HTTP 419).
 - Pengecualian path: `new VerifyCsrfToken($app, ['api/*'])`.
 
@@ -49,7 +50,9 @@ Policy didaftarkan di `config/auth.php` (`policies`). Middleware `can:update,pos
 ## Rate limiting
 
 ```php
-$limiter = new \Exora\Auth\RateLimiter();
-if ($limiter->tooManyAttempts($key, 5)) { ... }
-$limiter->hit($key, 60);
+$limiter = app(\Exora\Auth\RateLimiter::class);
+if ($limiter->hit($key, 60) > 5) { ... }   // hitung dulu, baru cek password
+$limiter->clear($key);                    // setelah berhasil
 ```
+
+Hitungan disimpan di `storage/rate-limits` (ubah lewat `auth.rate_limit_path`). Ambil dari container; `new RateLimiter()` hanya menghitung selama satu request.

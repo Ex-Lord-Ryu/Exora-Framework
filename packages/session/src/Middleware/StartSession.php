@@ -7,6 +7,7 @@ namespace Exora\Session\Middleware;
 use Closure;
 use Exora\Core\Container\Container;
 use Exora\Session\Session;
+use Exora\Session\SessionConfig;
 use Exora\Session\SessionException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -31,6 +32,13 @@ class StartSession
         }
 
         $session->start($request);
+
+        $config = $this->container->make(SessionConfig::class);
+
+        if ($config instanceof SessionConfig && random_int(1, 100) <= $config->gcChance) {
+            $session->collectGarbage();
+        }
+
         $request = $request->withAttribute('session', $session);
 
         /** @var ResponseInterface $response */

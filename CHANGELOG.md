@@ -4,6 +4,39 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.0.1] - 2026-12-23
+
+### Ditambah
+
+- Grup middleware (`HttpKernel::middlewareGroup()`), dipakai skeleton untuk `web`.
+- `php exora new --dev` dan `scripts/e2e-new-project.sh` (dijalankan di CI).
+- Ekstensi `fileinfo` menjadi kebutuhan.
+
+### Diubah
+
+Perlu tindakan saat upgrade:
+
+- Tabel antrian tidak lagi dibuat saat boot. Salin migration `create_jobs_table` dari skeleton, lalu `php exora migrate`. Tabel yang sudah ada tidak perlu diubah.
+- Skeleton memberi CSRF hanya pada grup `web`. Proyek lama: samakan `public/index.php` dengan skeleton.
+- CSRF tidak lagi menerima token dari cookie.
+- Tool AI yang butuh konfirmasi ditolak jika `confirmToolsWith()` tidak dipasang.
+- `image` dan `mimes` memeriksa isi file; `svg` bukan lagi gambar, dan `mimes` menolak ekstensi yang tidak dikenal.
+- `SessionConfig::$secure` menjadi `?bool`. Ganti `env('SESSION_SECURE', false)` di `config/session.php` menjadi `env('SESSION_SECURE')`.
+- `php exora new` tidak lagi menulis repository `path` (pakai `--dev`).
+- Semua paket berlisensi `MIT`.
+
+### Diperbaiki
+
+- Proyek baru tidak lagi crash karena folder `storage/` tidak ada.
+- Database yang mati tidak lagi membuat semua perintah gagal.
+- POST ke `/api/*` tidak lagi ditolak 419, dan error API dibalas JSON.
+- Error 500 tercatat di `storage/logs`.
+- Hitungan rate limiter tersimpan antar request.
+- Sesi kedaluwarsa di server, dan ID sesi yang tidak dikenal diganti.
+- Cookie sesi `Secure` otomatis saat HTTPS atau produksi.
+- Detail exception tool tidak lagi dikirim ke provider AI.
+- Contoh `ai-chat` hanya memberi riwayat kepada pemilik percakapan.
+
 ## [1.0.0] - 2026-12-23
 
 ### Ditambah

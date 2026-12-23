@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Exora\Core\Application;
-use Exora\Http\Exception\Handler;
 use Exora\Http\HttpKernel;
 use Exora\Http\Request;
 use Exora\Http\Router\Router;
@@ -24,7 +23,7 @@ $router->get('/', fn (): array => [
 
 require __DIR__ . '/../routes/api.php';
 
-$kernel = new HttpKernel($app, $router, new Handler(debug: $app->isDebug()));
+$kernel = new HttpKernel($app, $router);
 
 $request = Request::capture();
 $response = $kernel->handle($request);
