@@ -5,6 +5,10 @@ parameters:
         - packages/http/src
         - packages/database/src
         - packages/console/src
+        - packages/view/src
+        - packages/validation/src
+        - packages/session/src
+        - packages/auth/src
         - tests
     tmpDir: build/phpstan
     treatPhpDocTypesAsCertain: false

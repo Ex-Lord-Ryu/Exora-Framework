@@ -11,7 +11,9 @@
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0",
         "psr/log": "^3.0",
-        "ext-pdo": "*"
+        "ext-pdo": "*",
+        "ext-sodium": "*",
+        "ext-json": "*"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
@@ -22,19 +24,31 @@
         "exora/core": "self.version",
         "exora/http": "self.version",
         "exora/database": "self.version",
-        "exora/console": "self.version"
+        "exora/console": "self.version",
+        "exora/view": "self.version",
+        "exora/validation": "self.version",
+        "exora/session": "self.version",
+        "exora/auth": "self.version"
     },
     "autoload": {
         "psr-4": {
             "Exora\\Core\\": "packages/core/src/",
             "Exora\\Http\\": "packages/http/src/",
             "Exora\\Database\\": "packages/database/src/",
-            "Exora\\Console\\": "packages/console/src/"
+            "Exora\\Console\\": "packages/console/src/",
+            "Exora\\View\\": "packages/view/src/",
+            "Exora\\Validation\\": "packages/validation/src/",
+            "Exora\\Session\\": "packages/session/src/",
+            "Exora\\Auth\\": "packages/auth/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
             "packages/http/src/helpers.php",
-            "packages/database/src/helpers.php"
+            "packages/database/src/helpers.php",
+            "packages/view/src/helpers.php",
+            "packages/validation/src/helpers.php",
+            "packages/session/src/helpers.php",
+            "packages/auth/src/helpers.php"
         ]
     },
     "autoload-dev": {
@@ -42,7 +56,11 @@
             "Exora\\Tests\\Core\\": "tests/core/",
             "Exora\\Tests\\Http\\": "tests/http/",
             "Exora\\Tests\\Database\\": "tests/database/",
-            "Exora\\Tests\\Console\\": "tests/console/"
+            "Exora\\Tests\\Console\\": "tests/console/",
+            "Exora\\Tests\\View\\": "tests/view/",
+            "Exora\\Tests\\Validation\\": "tests/validation/",
+            "Exora\\Tests\\Session\\": "tests/session/",
+            "Exora\\Tests\\Auth\\": "tests/auth/"
         }
     },
     "scripts": {

@@ -8,6 +8,10 @@ $finder = PhpCsFixer\Finder::create()
         __DIR__ . '/packages/http/src',
         __DIR__ . '/packages/database/src',
         __DIR__ . '/packages/console/src',
+        __DIR__ . '/packages/view/src',
+        __DIR__ . '/packages/validation/src',
+        __DIR__ . '/packages/session/src',
+        __DIR__ . '/packages/auth/src',
         __DIR__ . '/tests',
         __DIR__ . '/examples',
     ])

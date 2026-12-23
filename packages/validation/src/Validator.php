@@ -1,0 +1,829 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Validation;
+
+use Closure;
+use DateTimeImmutable;
+use Exora\Core\Support\Arr;
+use Exora\Database\Connection;
+use Exora\Database\DatabaseException;
+use Exora\Database\DatabaseManager;
+use Exora\Http\Exception\ValidationException;
+use Psr\Http\Message\UploadedFileInterface;
+
+/**
+ * Validates arrays/requests against rule strings:
+ *   'email' => 'required|email|unique:users,email'
+ *
+ * Rule parameters are comma separated: rule:param1,param2.
+ * A field named "tags.*" validates each element of an array value.
+ */
+class Validator
+{
+    /** @var array<string, mixed> */
+    protected array $data;
+
+    /** @var array<string, list<mixed>> */
+    protected array $rules = [];
+
+    /** @var array<string, string> */
+    protected array $messages = [];
+
+    /** @var array<string, string> custom attribute names */
+    protected array $attributes = [];
+
+    /** @var array<string, Closure> custom rules: name => fn($attribute, $value, $params): bool */
+    protected array $extensions = [];
+
+    protected MessageBag $errors;
+
+    protected ?DatabaseManager $db;
+
+    protected string $locale;
+
+    protected bool $stopOnFirstFailure = false;
+
+    /**
+     * @param array<string, mixed> $data
+     * @param array<string, mixed> $rules
+     * @param array<string, string> $messages
+     * @param array<string, string> $attributes
+     */
+    public function __construct(
+        array $data,
+        array $rules,
+        array $messages = [],
+        array $attributes = [],
+        ?DatabaseManager $db = null,
+        string $locale = 'en',
+    ) {
+        $this->data = $data;
+        $this->messages = $messages;
+        $this->attributes = $attributes;
+        $this->db = $db;
+        $this->locale = $locale;
+        $this->errors = new MessageBag();
+
+        foreach ($rules as $field => $ruleSet) {
+            $this->rules[$field] = $this->parseRules($ruleSet);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $rules
+     * @return list<mixed>
+     */
+    protected function parseRules(mixed $rules): array
+    {
+        if (is_string($rules)) {
+            $rules = explode('|', $rules);
+        }
+
+        if (!is_array($rules)) {
+            return [$rules];
+        }
+
+        $parsed = [];
+
+        foreach ($rules as $rule) {
+            if (is_string($rule) && $rule !== '') {
+                $parsed[] = $rule;
+            } elseif ($rule instanceof Rule || $rule instanceof Closure) {
+                $parsed[] = $rule;
+            }
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @param array<string, mixed> $rules
+     * @param array<string, string> $messages
+     * @param array<string, string> $attributes
+     */
+    public static function make(
+        array $data,
+        array $rules,
+        array $messages = [],
+        array $attributes = [],
+        ?DatabaseManager $db = null,
+        string $locale = 'en',
+    ): self {
+        return new self($data, $rules, $messages, $attributes, $db, $locale);
+    }
+
+    /**
+     * @param string $name
+     * @param Closure $handler fn(string $attribute, mixed $value, list<string> $parameters, Validator $validator): bool
+     */
+    public function extend(string $name, Closure $handler): void
+    {
+        $this->extensions[$name] = $handler;
+    }
+
+    public function stopOnFirstFailure(bool $value = true): static
+    {
+        $this->stopOnFirstFailure = $value;
+
+        return $this;
+    }
+
+    public function fails(): bool
+    {
+        $this->validate();
+
+        return $this->errors->any();
+    }
+
+    public function passes(): bool
+    {
+        return !$this->fails();
+    }
+
+    public function errors(): MessageBag
+    {
+        $this->validate();
+
+        return $this->errors;
+    }
+
+    /**
+     * @return array<string, mixed> validated data (only keys that have rules)
+     */
+    public function validated(): array
+    {
+        if ($this->fails()) {
+            throw new ValidationException('The given data was invalid.', $this->errors->toArray());
+        }
+
+        $validated = [];
+
+        foreach (array_keys($this->rules) as $key) {
+            if (str_contains($key, '*')) {
+                continue;
+            }
+
+            if (Arr::has($this->data, $key)) {
+                $validated[$key] = Arr::get($this->data, $key);
+            }
+        }
+
+        return $validated;
+    }
+
+    /**
+     * Throw a ValidationException when validation fails.
+     */
+    public function validate(): void
+    {
+        if ($this->errors->any()) {
+            return;
+        }
+
+        $this->run();
+    }
+
+    protected function run(): void
+    {
+        foreach ($this->rules as $field => $rules) {
+            if (str_contains($field, '*')) {
+                $this->validateWildcard($field, $rules);
+                continue;
+            }
+
+            $this->validateField($field, $rules, Arr::has($this->data, $field), Arr::get($this->data, $field));
+        }
+    }
+
+    /**
+     * @param list<mixed> $rules
+     */
+    protected function validateWildcard(string $pattern, array $rules): void
+    {
+        $segments = explode('.', $pattern);
+        $starIndex = array_search('*', $segments, true);
+
+        if ($starIndex === false) {
+            return;
+        }
+
+        $prefix = implode('.', array_slice($segments, 0, $starIndex));
+        $suffix = implode('.', array_slice($segments, $starIndex + 1));
+        $values = Arr::get($this->data, $prefix);
+
+        if (!is_array($values)) {
+            return;
+        }
+
+        foreach (array_keys($values) as $index) {
+            $field = $prefix . '.' . $index . ($suffix !== '' ? '.' . $suffix : '');
+            $value = Arr::get($this->data, $field);
+            $this->validateField($field, $rules, Arr::has($this->data, $field), $value);
+        }
+    }
+
+    /**
+     * @param list<mixed> $rules
+     */
+    protected function validateField(string $field, array $rules, bool $present, mixed $value): void
+    {
+        $nullable = in_array('nullable', $this->ruleNames($rules), true);
+        $hasValue = $present && $value !== null && $value !== '';
+
+        // "sometimes": skip unless field is present
+        if (in_array('sometimes', $this->ruleNames($rules), true) && !$present) {
+            return;
+        }
+
+        if ($nullable && ($value === null || $value === '')) {
+            return;
+        }
+
+        foreach ($rules as $rule) {
+            if ($rule === 'nullable' || $rule === 'sometimes') {
+                continue;
+            }
+
+            $failed = false;
+            $message = null;
+
+            if ($rule instanceof Rule) {
+                $failed = !$rule->passes($field, $value, [], $this);
+                $message = $rule->message();
+            } elseif ($rule instanceof Closure) {
+                $result = $rule($field, $value, $this);
+                $failed = $result === false || is_string($result);
+                $message = is_string($result) ? $result : null;
+            } else {
+                [$name, $parameters] = $this->parseRule((string) $rule);
+                $failed = !$this->checkRule($name, $field, $value, $parameters, $present);
+                $message = $this->makeMessage($name, $field, $parameters);
+            }
+
+            if ($failed) {
+                $this->errors->add($field, $message ?? $this->makeMessage('invalid', $field, []));
+
+                if ($this->stopOnFirstFailure) {
+                    return;
+                }
+
+                // Do not run further rules for this field after "required" fails.
+                if ($rule === 'required') {
+                    return;
+                }
+            }
+        }
+    }
+
+    /**
+     * @param list<mixed> $rules
+     * @return list<string>
+     */
+    protected function ruleNames(array $rules): array
+    {
+        $names = [];
+
+        foreach ($rules as $rule) {
+            if (is_string($rule)) {
+                $names[] = explode(':', $rule, 2)[0];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return array{0: string, 1: list<string>}
+     */
+    protected function parseRule(string $rule): array
+    {
+        $parts = explode(':', $rule, 2);
+        $name = $parts[0];
+        $parameters = isset($parts[1]) && $parts[1] !== '' ? array_map('trim', explode(',', $parts[1])) : [];
+
+        return [$name, $parameters];
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function checkRule(string $name, string $field, mixed $value, array $parameters, bool $present): bool
+    {
+        if (isset($this->extensions[$name])) {
+            return (bool) ($this->extensions[$name])($field, $value, $parameters, $this);
+        }
+
+        $isEmpty = $value === null || $value === '' || $value === [];
+
+        return match ($name) {
+            'required' => !$isEmpty,
+            'filled' => $present && !$isEmpty,
+            'present' => $present,
+            'required_if' => $this->requiredIf($value, $parameters),
+            'required_unless' => $this->requiredUnless($value, $parameters),
+            'required_with' => $this->requiredWith($value, $parameters),
+            'required_without' => $this->requiredWithout($value, $parameters),
+            'string' => is_string($value),
+            'numeric' => is_numeric($value),
+            'integer', 'int' => is_int($value) || (is_string($value) && preg_match('/^-?\d+$/', $value) === 1),
+            'boolean' => in_array($value, [true, false, 0, 1, '0', '1'], true),
+            'array' => is_array($value),
+            'email' => is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL) !== false,
+            'url' => is_string($value) && filter_var($value, FILTER_VALIDATE_URL) !== false,
+            'ip' => is_string($value) && filter_var($value, FILTER_VALIDATE_IP) !== false,
+            'json' => $this->isJsonString($value),
+            'date' => $this->isDate($value),
+            'date_format' => $this->matchesDateFormat($value, $parameters[0] ?? 'Y-m-d'),
+            'regex' => is_string($value) && @preg_match($this->normalizeRegex($parameters[0] ?? ''), $value) === 1,
+            'alpha' => is_string($value) && preg_match('/^[\pL]+$/u', $value) === 1,
+            'alpha_num' => is_string($value) && preg_match('/^[\pL\pN]+$/u', $value) === 1,
+            'alpha_dash' => is_string($value) && preg_match('/^[\pL\pN_-]+$/u', $value) === 1,
+            'digits' => is_string($value) || is_int($value) ? preg_match('/^\d{' . (int) ($parameters[0] ?? 0) . '}$/', (string) $value) === 1 : false,
+            'digits_between' => $this->digitsBetween($value, $parameters),
+            'min' => $this->sizeAtLeast($value, $parameters, $field),
+            'max' => $this->sizeAtMost($value, $parameters, $field),
+            'between' => $this->sizeBetween($value, $parameters, $field),
+            'size' => $this->sizeEquals($value, $parameters, $field),
+            'in' => $this->in($value, $parameters),
+            'not_in' => !$this->in($value, $parameters),
+            'same' => $value === Arr::get($this->data, $parameters[0] ?? ''),
+            'different' => $value !== Arr::get($this->data, $parameters[0] ?? ''),
+            'confirmed' => $value === Arr::get($this->data, $field . '_confirmation'),
+            'gt' => $this->compare($value, $parameters[0] ?? '0', $field, '>'),
+            'gte' => $this->compare($value, $parameters[0] ?? '0', $field, '>='),
+            'lt' => $this->compare($value, $parameters[0] ?? '0', $field, '<'),
+            'lte' => $this->compare($value, $parameters[0] ?? '0', $field, '<='),
+            'unique' => $this->unique($field, $value, $parameters),
+            'exists' => $this->exists($value, $parameters),
+            'distinct' => $this->distinct($field, $value),
+            'file' => $value instanceof UploadedFileInterface,
+            'image' => $value instanceof UploadedFileInterface && in_array(strtolower((string) pathinfo((string) $value->getClientFilename(), PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], true),
+            'mimes' => $this->mimes($value, $parameters),
+            'uploaded' => $value instanceof UploadedFileInterface && $value->getError() === UPLOAD_ERR_OK,
+            'accepted' => in_array($value, ['yes', 'on', '1', 1, true, 'true'], true),
+            default => throw new \InvalidArgumentException("Validation rule [{$name}] does not exist."),
+        };
+    }
+
+    // ---------------------------------------------------------------------
+    // Complex rules
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function requiredIf(mixed $value, array $parameters): bool
+    {
+        $other = Arr::get($this->data, $parameters[0] ?? '');
+        $expected = $parameters[1] ?? null;
+
+        if ($other == $expected) {
+            return $value !== null && $value !== '' && $value !== [];
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function requiredUnless(mixed $value, array $parameters): bool
+    {
+        $other = Arr::get($this->data, $parameters[0] ?? '');
+        $values = array_slice($parameters, 1);
+
+        if (!in_array((string) $other, $values, true)) {
+            return $value !== null && $value !== '' && $value !== [];
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function requiredWith(mixed $value, array $parameters): bool
+    {
+        foreach ($parameters as $other) {
+            $otherValue = Arr::get($this->data, $other);
+
+            if ($otherValue !== null && $otherValue !== '') {
+                return $value !== null && $value !== '' && $value !== [];
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function requiredWithout(mixed $value, array $parameters): bool
+    {
+        foreach ($parameters as $other) {
+            $otherValue = Arr::get($this->data, $other);
+
+            if ($otherValue === null || $otherValue === '') {
+                return $value !== null && $value !== '' && $value !== [];
+            }
+        }
+
+        return true;
+    }
+
+    protected function isJsonString(mixed $value): bool
+    {
+        if (!is_string($value)) {
+            return false;
+        }
+
+        json_decode($value);
+
+        return json_last_error() === JSON_ERROR_NONE;
+    }
+
+    protected function isDate(mixed $value): bool
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return true;
+        }
+
+        if (!is_string($value) || trim($value) === '') {
+            return false;
+        }
+
+        return strtotime($value) !== false;
+    }
+
+    protected function matchesDateFormat(mixed $value, string $format): bool
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format($format) === $value->format($format);
+        }
+
+        if (!is_string($value)) {
+            return false;
+        }
+
+        $date = DateTimeImmutable::createFromFormat($format, $value);
+
+        return $date !== false && $date->format($format) === $value;
+    }
+
+    protected function normalizeRegex(string $pattern): string
+    {
+        if ($pattern === '') {
+            return '/(?!) /';
+        }
+
+        if ($pattern[0] === '/' || $pattern[0] === '#') {
+            return $pattern;
+        }
+
+        return '/' . str_replace('/', '\/', $pattern) . '/';
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function digitsBetween(mixed $value, array $parameters): bool
+    {
+        if (!is_string($value) && !is_int($value)) {
+            return false;
+        }
+
+        $length = strlen((string) $value);
+        $min = (int) ($parameters[0] ?? 0);
+        $max = (int) ($parameters[1] ?? PHP_INT_MAX);
+
+        return ctype_digit((string) $value) && $length >= $min && $length <= $max;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function sizeAtLeast(mixed $value, array $parameters, string $field): bool
+    {
+        $min = (float) ($parameters[0] ?? 0);
+
+        if (is_numeric($value) && $this->isNumericRuleField($field)) {
+            return (float) $value >= $min;
+        }
+
+        return $this->measure($value) >= $min;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function sizeAtMost(mixed $value, array $parameters, string $field): bool
+    {
+        $max = (float) ($parameters[0] ?? 0);
+
+        if (is_numeric($value) && $this->isNumericRuleField($field)) {
+            return (float) $value <= $max;
+        }
+
+        return $this->measure($value) <= $max;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function sizeBetween(mixed $value, array $parameters, string $field): bool
+    {
+        return $this->sizeAtLeast($value, [$parameters[0] ?? '0'], $field)
+            && $this->sizeAtMost($value, [$parameters[1] ?? '0'], $field);
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function sizeEquals(mixed $value, array $parameters, string $field): bool
+    {
+        $size = (float) ($parameters[0] ?? 0);
+
+        if (is_numeric($value) && $this->isNumericRuleField($field)) {
+            return (float) $value === $size;
+        }
+
+        return $this->measure($value) === $size;
+    }
+
+    /**
+     * Whether "min/max/between/size" should compare numeric value instead of length.
+     */
+    protected function isNumericRuleField(string $field): bool
+    {
+        $rules = $this->rules[$field] ?? [];
+
+        foreach ($this->ruleNames($rules) as $ruleName) {
+            if (in_array($ruleName, ['numeric', 'integer', 'int'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function measure(mixed $value): float
+    {
+        if ($value instanceof UploadedFileInterface) {
+            return (float) ($value->getSize() ?? 0);
+        }
+
+        if (is_array($value)) {
+            return (float) count($value);
+        }
+
+        if (is_string($value)) {
+            return (float) mb_strlen($value);
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function in(mixed $value, array $parameters): bool
+    {
+        if (is_array($value)) {
+            return false;
+        }
+
+        return in_array((string) $value, $parameters, true);
+    }
+
+    protected function compare(mixed $value, string $other, string $field, string $operator): bool
+    {
+        $otherValue = Arr::has($this->data, $other) ? Arr::get($this->data, $other) : $other;
+
+        if (is_numeric($value) && is_numeric($otherValue)) {
+            $a = (float) $value;
+            $b = (float) $otherValue;
+        } else {
+            $a = $this->measure($value);
+            $b = is_string($otherValue) && !is_numeric($otherValue) ? $this->measure($otherValue) : (float) $otherValue;
+        }
+
+        return match ($operator) {
+            '>' => $a > $b,
+            '>=' => $a >= $b,
+            '<' => $a < $b,
+            '<=' => $a <= $b,
+            default => false,
+        };
+    }
+
+    /**
+     * @param list<string> $parameters [table, column?, ignoreId?, idColumn?]
+     */
+    protected function unique(string $field, mixed $value, array $parameters): bool
+    {
+        $connection = $this->connection();
+
+        if ($connection === null) {
+            throw new DatabaseException('Database connection is required for the [unique] rule.');
+        }
+
+        $table = $parameters[0] ?? '';
+        $fieldSegments = explode('.', $field);
+        $column = $parameters[1] ?? $fieldSegments[count($fieldSegments) - 1];
+        $ignoreId = $parameters[2] ?? null;
+        $idColumn = $parameters[3] ?? 'id';
+
+        $query = $connection->table($table)->where($column, '=', $value);
+
+        if ($ignoreId !== null && $ignoreId !== '') {
+            $query->where($idColumn, '!=', $ignoreId);
+        }
+
+        return $query->count() === 0;
+    }
+
+    /**
+     * @param list<string> $parameters [table, column?]
+     */
+    protected function exists(mixed $value, array $parameters): bool
+    {
+        $connection = $this->connection();
+
+        if ($connection === null) {
+            throw new DatabaseException('Database connection is required for the [exists] rule.');
+        }
+
+        $table = $parameters[0] ?? '';
+        $column = $parameters[1] ?? 'id';
+
+        return $connection->table($table)->where($column, '=', $value)->count() > 0;
+    }
+
+    protected function distinct(string $field, mixed $value): bool
+    {
+        foreach (array_keys($this->rules) as $pattern) {
+            if (!str_contains($pattern, '*')) {
+                continue;
+            }
+
+            $regex = '/^' . str_replace(['\.', '\*'], ['\.', '([^.]+)'], preg_quote($pattern, '/')) . '$/';
+
+            if (preg_match($regex, $field, $matches) !== 1) {
+                continue;
+            }
+
+            $starIndex = strpos($pattern, '*');
+            $prefix = rtrim(substr($pattern, 0, (int) $starIndex), '.');
+            $values = Arr::get($this->data, $prefix);
+
+            if (!is_array($values)) {
+                return true;
+            }
+
+            $currentKey = (string) $matches[1];
+            $seen = [];
+
+            foreach ($values as $index => $item) {
+                $key = is_array($item) ? (string) json_encode($item) : (string) $item;
+
+                if ((string) $index === $currentKey) {
+                    return !isset($seen[$key]);
+                }
+
+                $seen[$key] = true;
+            }
+
+            return true;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $parameters
+     */
+    protected function mimes(mixed $value, array $parameters): bool
+    {
+        if (!$value instanceof UploadedFileInterface) {
+            return false;
+        }
+
+        $extension = strtolower((string) pathinfo((string) $value->getClientFilename(), PATHINFO_EXTENSION));
+        $allowed = array_map(static fn (string $p): string => strtolower($p), $parameters);
+
+        return in_array($extension, $allowed, true);
+    }
+
+    protected function connection(): ?Connection
+    {
+        if ($this->db !== null) {
+            return $this->db->connection();
+        }
+
+        $app = \Exora\Core\Application::getInstance();
+
+        if ($app !== null && $app->has(DatabaseManager::class)) {
+            $manager = $app->make(DatabaseManager::class);
+
+            if ($manager instanceof DatabaseManager) {
+                return $manager->connection();
+            }
+        }
+
+        return null;
+    }
+
+    // ---------------------------------------------------------------------
+    // Messages
+    // ---------------------------------------------------------------------
+
+    /**
+     * @param list<string> $parameters
+     */
+    public function makeMessage(string $rule, string $field, array $parameters): string
+    {
+        $attribute = $this->attributes[$field] ?? str_replace('_', ' ', $field);
+        $key = $field . '.' . $rule;
+
+        if (isset($this->messages[$key])) {
+            $template = $this->messages[$key];
+        } elseif (isset($this->messages[$rule])) {
+            $template = $this->messages[$rule];
+        } else {
+            $template = $this->getDefaultMessage($rule);
+        }
+
+        $replace = [':attribute' => $attribute];
+
+        if ($rule === 'required_if' || $rule === 'required_unless') {
+            $replace[':other'] = $this->attributes[$parameters[0] ?? ''] ?? str_replace('_', ' ', $parameters[0] ?? '');
+            $replace[':value'] = $parameters[1] ?? '';
+            $replace[':values'] = implode(', ', array_slice($parameters, 1));
+        } elseif ($rule === 'required_with' || $rule === 'required_without') {
+            $replace[':values'] = implode(', ', array_map(fn (string $p): string => $this->attributes[$p] ?? $p, $parameters));
+        } elseif (in_array($rule, ['min', 'max', 'between', 'size', 'gt', 'gte', 'lt', 'lte', 'digits', 'digits_between'], true)) {
+            $replace[':min'] = $parameters[0] ?? '';
+            $replace[':max'] = $parameters[1] ?? ($parameters[0] ?? '');
+            $replace[':size'] = $parameters[0] ?? '';
+            $replace[':value'] = $parameters[0] ?? '';
+            $replace[':digits'] = $parameters[0] ?? '';
+        } elseif ($rule === 'same' || $rule === 'different') {
+            $replace[':other'] = $this->attributes[$parameters[0] ?? ''] ?? str_replace('_', ' ', $parameters[0] ?? '');
+        } elseif (in_array($rule, ['in', 'not_in', 'mimes'], true)) {
+            $replace[':values'] = implode(', ', $parameters);
+        } elseif ($rule === 'date_format') {
+            $replace[':format'] = $parameters[0] ?? '';
+        }
+
+        return strtr($template, $replace);
+    }
+
+    protected function getDefaultMessage(string $rule): string
+    {
+        $messages = self::loadLanguage($this->locale);
+
+        return $messages[$rule] ?? $messages['en'][$rule] ?? 'The :attribute field is invalid.';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function loadLanguage(string $locale): array
+    {
+        $file = __DIR__ . '/lang/' . $locale . '.php';
+
+        if (!is_file($file)) {
+            $file = __DIR__ . '/lang/en.php';
+        }
+
+        /** @var array<string, string> $messages */
+        $messages = require $file;
+
+        return $messages;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function setData(array $data): static
+    {
+        $this->data = $data;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getData(): array
+    {
+        return $this->data;
+    }
+}

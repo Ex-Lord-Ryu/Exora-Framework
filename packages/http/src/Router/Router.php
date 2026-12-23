@@ -280,10 +280,25 @@ class Router
     {
         $method = $request->getMethod();
 
-        if ($method === 'POST' && $request->hasHeader('X-HTTP-Method-Override')) {
-            $override = strtoupper($request->getHeaderLine('X-HTTP-Method-Override'));
+        if ($method === 'POST') {
+            $override = null;
 
-            if (in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
+            if ($request->hasHeader('X-HTTP-Method-Override')) {
+                $override = strtoupper($request->getHeaderLine('X-HTTP-Method-Override'));
+            } else {
+                $body = $request->getParsedBody();
+                $formMethod = is_array($body) ? ($body['_method'] ?? null) : null;
+
+                if ($request instanceof \Exora\Http\Request) {
+                    $formMethod ??= $request->input('_method');
+                }
+
+                if (is_string($formMethod)) {
+                    $override = strtoupper($formMethod);
+                }
+            }
+
+            if ($override !== null && in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
                 $method = $override;
             }
         }
@@ -374,6 +389,10 @@ class Router
 
         if (is_array($result)) {
             return $factory->json($result);
+        }
+
+        if ($result instanceof \Exora\View\View) {
+            return $factory->make($result->render());
         }
 
         if (is_object($result) && !$result instanceof \Stringable) {

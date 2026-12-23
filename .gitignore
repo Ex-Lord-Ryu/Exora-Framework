@@ -7,7 +7,12 @@
 .env.*
 !.env.example
 !examples/crud/.env
+!examples/web/.env
 /coverage/
 /examples/crud/storage/*.sqlite
 /examples/crud/storage/logs/
 /examples/crud/bootstrap/cache/
+/examples/web/storage/*.sqlite
+/examples/web/storage/sessions/
+/examples/web/storage/views/
+/examples/web/storage/logs/

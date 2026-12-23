@@ -1,0 +1,20 @@
+{
+    "name": "exora/auth",
+    "description": "Exora authentication: session guard, token guard, Gate and Policy.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "exora/http": "self.version",
+        "exora/session": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Auth\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

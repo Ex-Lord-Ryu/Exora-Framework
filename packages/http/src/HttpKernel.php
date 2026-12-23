@@ -129,7 +129,7 @@ class HttpKernel
                 throw new RouterException("Middleware [{$item}] is not registered.");
             }
 
-            $resolved[] = $params === '' ? $class : new $class(...array_map('trim', explode(',', $params)));
+            $resolved[] = $params === '' ? $class : new $class($this->app, ...array_map('trim', explode(',', $params)));
         }
 
         return $resolved;

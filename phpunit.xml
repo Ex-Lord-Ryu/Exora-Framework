@@ -19,6 +19,18 @@
         <testsuite name="Console">
             <directory>tests/console</directory>
         </testsuite>
+        <testsuite name="View">
+            <directory>tests/view</directory>
+        </testsuite>
+        <testsuite name="Validation">
+            <directory>tests/validation</directory>
+        </testsuite>
+        <testsuite name="Session">
+            <directory>tests/session</directory>
+        </testsuite>
+        <testsuite name="Auth">
+            <directory>tests/auth</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -26,6 +38,10 @@
             <directory>packages/http/src</directory>
             <directory>packages/database/src</directory>
             <directory>packages/console/src</directory>
+            <directory>packages/view/src</directory>
+            <directory>packages/validation/src</directory>
+            <directory>packages/session/src</directory>
+            <directory>packages/auth/src</directory>
         </include>
     </source>
 </phpunit>

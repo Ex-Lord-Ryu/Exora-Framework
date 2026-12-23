@@ -28,6 +28,9 @@ abstract class Model implements ArrayAccess, JsonSerializable
 {
     protected string $table = '';
 
+    /** @var list<string> */
+    protected array $hidden = [];
+
     protected string $primaryKey = 'id';
 
     protected bool $incrementing = true;
@@ -243,6 +246,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
                 'updatedAt' => $this->updatedAt,
                 'softDeletes' => method_exists($this, 'trashed'),
                 'connection' => $this->connection,
+                'hidden' => $this->hidden,
             ];
         }
 
@@ -810,8 +814,13 @@ abstract class Model implements ArrayAccess, JsonSerializable
     public function toArray(): array
     {
         $result = [];
+        $hidden = $this->meta()['hidden'];
 
         foreach ($this->attributes as $key => $value) {
+            if (is_array($hidden) && in_array($key, $hidden, true)) {
+                continue;
+            }
+
             $result[$key] = $this->serializeValue($this->getAttribute($key));
         }
 

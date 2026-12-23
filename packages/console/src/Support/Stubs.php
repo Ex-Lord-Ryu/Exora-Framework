@@ -82,6 +82,26 @@ return new class () extends Migration {
 };
 PHP,
 
+            'middleware' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Closure;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+
+class {{ class }}
+{
+    public function handle(ServerRequestInterface $request, Closure $next): ResponseInterface
+    {
+        return $next($request);
+    }
+}
+PHP,
+
             'seeder' => <<<'PHP'
 <?php
 

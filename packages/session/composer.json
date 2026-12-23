@@ -1,0 +1,19 @@
+{
+    "name": "exora/session",
+    "description": "Exora session management: file and array stores, cookie handling, and CSRF protection.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "exora/http": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Session\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

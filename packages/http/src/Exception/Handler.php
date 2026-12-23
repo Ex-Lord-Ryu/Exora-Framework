@@ -63,11 +63,48 @@ class Handler
 
         $wantsJson = $this->expectsJson($request);
 
-        if ($e instanceof ValidationException && $wantsJson) {
-            return Response::json([
-                'message' => $e->getMessage(),
-                'errors' => $e->getErrors(),
-            ], 422, $headers);
+        if ($e instanceof ValidationException) {
+            if ($wantsJson) {
+                return Response::json([
+                    'message' => $e->getMessage(),
+                    'errors' => $e->getErrors(),
+                ], 422, $headers);
+            }
+
+            $session = $request->getAttribute('session');
+
+            if (!$session instanceof \Exora\Session\Session) {
+                $app = Application::getInstance();
+
+                if ($app !== null && $app->has(\Exora\Session\Session::class)) {
+                    $resolved = $app->make(\Exora\Session\Session::class);
+                    $session = $resolved instanceof \Exora\Session\Session ? $resolved : null;
+                }
+            }
+
+            if ($session instanceof \Exora\Session\Session) {
+                $oldInput = $request instanceof \Exora\Http\Request ? $request->all() : [];
+                $session->flashErrors($e->getErrors(), $oldInput);
+                $session->save();
+
+                $target = $request->getHeaderLine('Referer');
+                $target = $target !== '' ? $target : '/';
+
+                return Response::redirect($target, 302, ['Set-Cookie' => $session->cookieHeader()]);
+            }
+        }
+
+        if ($e instanceof \Exora\Session\TokenMismatchException) {
+            $status = 419;
+            $headers = [];
+        }
+
+        // Unauthenticated web requests are redirected to the login page.
+        if (!$wantsJson && class_exists(\Exora\Auth\AuthenticationException::class) && $e instanceof \Exora\Auth\AuthenticationException) {
+            $app = Application::getInstance();
+            $login = $app !== null ? $app->config('auth.login', '/login') : '/login';
+
+            return Response::redirect(is_string($login) ? $login : '/login', 302);
         }
 
         if ($wantsJson) {

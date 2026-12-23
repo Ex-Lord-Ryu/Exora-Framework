@@ -531,10 +531,10 @@ class Request implements ServerRequestInterface
             /** @var callable $validator */
             $validator = $app->make('validator');
 
-            return (array) $validator($this, $rules, $messages);
+            return (array) $validator($this->all(), $rules, $messages);
         }
 
-        throw new ValidationException('Validation is not available yet; install the exora/validation package.');
+        throw new ValidationException('Validation is not available. Register ValidationServiceProvider.');
     }
 
     /**

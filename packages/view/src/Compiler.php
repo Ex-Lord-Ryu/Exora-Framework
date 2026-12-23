@@ -1,0 +1,478 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\View;
+
+use Throwable;
+
+/**
+ * Compiles .exo.php templates (Blade-like syntax) into plain PHP.
+ *
+ * Supported:
+ *  - Echoes: {{ $var }} (escaped), {!! $var !!} (raw), @{{ literal }}
+ *  - Conditionals: @if/@elseif/@else/@endif, @unless/@endunless,
+ *    @isset/@endisset, @empty ... @endempty
+ *  - Loops: @foreach/@endforeach, @forelse/@empty/@endforelse,
+ *    @for/@endfor, @while/@endwhile, @break, @continue
+ *  - Layouts: @extends, @section/@endsection/@show, @yield, @parent
+ *  - Partials & components: @include, @component/@endcomponent (with $slot)
+ *  - Stacks: @push/@endpush, @stack
+ *  - Raw PHP: @php ... @endphp, @json($x), @verbatim ... @endverbatim
+ *  - Comments: {{-- ... --}}
+ */
+class Compiler
+{
+    /** @var array<string, callable(string): string> */
+    protected array $directives = [];
+
+    /** @var array<string, string> */
+    protected array $placeholders = [];
+
+    protected int $placeholderCounter = 0;
+
+    protected ?string $extends = null;
+
+    /** @var list<string> */
+    protected array $forelseStack = [];
+
+    protected int $forelseCounter = 0;
+
+    public function compile(string $template, ?string $path = null): string
+    {
+        $this->placeholders = [];
+        $this->placeholderCounter = 0;
+        $this->extends = null;
+        $this->forelseStack = [];
+        $this->forelseCounter = 0;
+
+        $template = $this->storeVerbatim($template);
+        $template = $this->stripComments($template);
+        $template = $this->storePhpBlocks($template);
+        $template = $this->storeRawPhp($template);
+        $template = $this->compileStatements($template);
+        $template = $this->compileEchoes($template);
+
+        if ($this->extends !== null) {
+            $layout = $this->extends;
+            $this->extends = null;
+            $template .= "\n<?php echo \$__env->make({$layout})->with(\$__view->getData())->withContext(\$__ctx)->render(); ?>";
+        }
+
+        return $this->restorePlaceholders($template);
+    }
+
+    protected function storeVerbatim(string $template): string
+    {
+        return (string) preg_replace_callback(
+            '/@verbatim(.*?)@endverbatim/s',
+            function (array $m): string {
+                return $this->placeholder($m[1]);
+            },
+            $template,
+        );
+    }
+
+    protected function stripComments(string $template): string
+    {
+        return (string) preg_replace('/\{\{--.*?--\}\}/s', '', $template);
+    }
+
+    protected function storePhpBlocks(string $template): string
+    {
+        $template = (string) preg_replace_callback(
+            '/@php\s*(.*?)@endphp/s',
+            function (array $m): string {
+                return $this->placeholder('<?php ' . $m[1] . ' ?>');
+            },
+            $template,
+        );
+
+        return $template;
+    }
+
+    protected function storeRawPhp(string $template): string
+    {
+        return (string) preg_replace_callback(
+            '/<\?(?:php|=)(.*?)(?:\?>|$)/s',
+            function (array $m): string {
+                return $this->placeholder($m[0]);
+            },
+            $template,
+        );
+    }
+
+    protected function placeholder(string $content): string
+    {
+        $key = '__EXORA_PLACEHOLDER_' . $this->placeholderCounter++ . '__';
+        $this->placeholders[$key] = $content;
+
+        return $key;
+    }
+
+    protected function restorePlaceholders(string $template): string
+    {
+        // Restore in reverse order so nested placeholders resolve.
+        do {
+            $previous = $template;
+            $template = strtr($template, $this->placeholders);
+        } while ($template !== $previous && $this->placeholders !== []);
+
+        return $template;
+    }
+
+    /**
+     * Compile Blade-like directives (@if(...), @foreach(...), ...).
+     */
+    protected function compileStatements(string $template): string
+    {
+        $result = '';
+        $length = strlen($template);
+        $offset = 0;
+
+        while ($offset < $length) {
+            $pos = strpos($template, '@', $offset);
+
+            if ($pos === false) {
+                $result .= substr($template, $offset);
+                break;
+            }
+
+            if (($template[$pos + 1] ?? '') === '@') {
+                // Escaped @@directive renders as a literal @directive.
+                $result .= substr($template, $offset, $pos - $offset) . '@';
+                $offset = $pos + 2;
+                continue;
+            }
+
+            if (preg_match('/\G@([A-Za-z_][A-Za-z0-9_]*)/', $template, $match, 0, $pos) !== 1) {
+                $result .= substr($template, $offset, $pos - $offset + 1);
+                $offset = $pos + 1;
+                continue;
+            }
+
+            $name = $match[1];
+
+            // Leave e-mail addresses (word@domain.tld) untouched unless the token is a known directive.
+            if ($pos > 0 && preg_match('/[A-Za-z0-9_]/', $template[$pos - 1]) === 1 && !$this->isDirective($name)) {
+                $result .= substr($template, $offset, $pos - $offset + 1);
+                $offset = $pos + 1;
+                continue;
+            }
+            $afterName = $pos + strlen($match[0]);
+            $expression = null;
+            $end = $afterName;
+
+            if ($afterName < $length && $template[$afterName] === '(') {
+                [$expression, $end] = $this->parseExpression($template, $afterName);
+            }
+
+            $compiled = $this->compileDirective($name, $expression);
+
+            if ($compiled === null) {
+                // Unknown directive: keep the text verbatim.
+                $result .= substr($template, $offset, $afterName - $offset);
+                $offset = $afterName;
+                continue;
+            }
+
+            $result .= substr($template, $offset, $pos - $offset) . $compiled;
+            $offset = $end;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @var list<string>
+     */
+    protected const BUILTIN_DIRECTIVES = [
+        'if', 'elseif', 'else', 'endif', 'unless', 'endunless', 'isset', 'endisset', 'empty', 'endempty',
+        'foreach', 'endforeach', 'forelse', 'endforelse', 'for', 'endfor', 'while', 'endwhile', 'break', 'continue',
+        'extends', 'section', 'show', 'endsection', 'stop', 'yield', 'parent', 'include', 'includeIf',
+        'component', 'endcomponent', 'push', 'endpush', 'stack', 'json', 'php', 'method',
+    ];
+
+    protected function isDirective(string $name): bool
+    {
+        return in_array($name, self::BUILTIN_DIRECTIVES, true) || isset($this->directives[$name]);
+    }
+
+    protected function compileDirective(string $name, ?string $expression): ?string
+    {
+        $expr = $expression ?? '';
+
+        switch ($name) {
+            // Conditionals
+            case 'if':
+                return "<?php if({$expr}): ?>";
+            case 'elseif':
+                return "<?php elseif({$expr}): ?>";
+            case 'else':
+                return '<?php else: ?>';
+            case 'endif':
+                return '<?php endif; ?>';
+            case 'unless':
+                return "<?php if(!({$expr})): ?>";
+            case 'endunless':
+                return '<?php endif; ?>';
+            case 'isset':
+                return "<?php if(isset({$expr})): ?>";
+            case 'endisset':
+                return '<?php endif; ?>';
+            case 'empty':
+                if ($expression === null && $this->forelseStack !== []) {
+                    return '<?php endforeach; if ($__empty_' . end($this->forelseStack) . '): ?>';
+                }
+
+                return "<?php if(empty({$expr})): ?>";
+            case 'endempty':
+                return '<?php endif; ?>';
+
+                // Loops
+            case 'foreach':
+                return "<?php foreach({$expr}): ?>";
+            case 'endforeach':
+                return '<?php endforeach; ?>';
+            case 'forelse':
+                $id = ++$this->forelseCounter;
+                $this->forelseStack[] = (string) $id;
+
+                return "<?php \$__empty_{$id} = true; foreach({$expr}): \$__empty_{$id} = false; ?>";
+            case 'endforelse':
+                array_pop($this->forelseStack);
+
+                return '<?php endif; ?>';
+            case 'for':
+                return "<?php for({$expr}): ?>";
+            case 'endfor':
+                return '<?php endfor; ?>';
+            case 'while':
+                return "<?php while({$expr}): ?>";
+            case 'endwhile':
+                return '<?php endwhile; ?>';
+            case 'break':
+                return $expression !== null ? "<?php break {$expr}; ?>" : '<?php break; ?>';
+            case 'continue':
+                return $expression !== null ? "<?php continue {$expr}; ?>" : '<?php continue; ?>';
+
+                // Layouts
+            case 'extends':
+                $this->extends = $expr;
+
+                return '';
+            case 'section':
+                return "<?php \$__ctx->startSection({$expr}); ?>";
+            case 'show':
+                return '<?php $__ctx->stopSectionAndShow(); ?>';
+            case 'endsection':
+            case 'stop':
+                return '<?php $__ctx->stopSection(); ?>';
+            case 'yield':
+                return "<?php echo \$__ctx->yieldContent({$expr}); ?>";
+            case 'parent':
+                return "<?php echo '@parent'; ?>";
+
+                // Includes & components
+            case 'include':
+                return "<?php echo \$__env->make({$expr})->with(get_defined_vars())->withContext(\$__ctx)->render(); ?>";
+            case 'includeIf':
+                return "<?php if (\$__env->exists({$this->firstArgument($expr)})): echo \$__env->make({$expr})->with(get_defined_vars())->withContext(\$__ctx)->render(); endif; ?>";
+            case 'component':
+                return "<?php \$__ctx->startComponent({$expr}); ?>";
+            case 'endcomponent':
+                return '<?php $__ctx->renderComponent(); ?>';
+
+                // Stacks
+            case 'push':
+                return "<?php \$__ctx->startPush({$expr}); ?>";
+            case 'endpush':
+                return '<?php $__ctx->stopPush(); ?>';
+            case 'stack':
+                return "<?php echo \$__ctx->yieldPushContent({$expr}); ?>";
+
+                // Misc
+            case 'json':
+                return "<?php echo json_encode({$expr}, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>";
+            case 'method':
+                return "<?php echo '<input type=\"hidden\" name=\"_method\" value=\"' . e({$expr}) . '\">'; ?>";
+            case 'php':
+                if ($expression !== null) {
+                    return "<?php {$expr}; ?>";
+                }
+
+                return null;
+        }
+
+        if (isset($this->directives[$name])) {
+            return ($this->directives[$name])($expr);
+        }
+
+        return null;
+    }
+
+    /**
+     * Compile {{ }} and {!! !!} echoes.
+     */
+    protected function compileEchoes(string $template): string
+    {
+        // Protect @{{ ... }} so JS frameworks can use mustache syntax literally.
+        $template = (string) preg_replace_callback(
+            '/@(\{\{.*?\}\})/s',
+            fn (array $m): string => $this->placeholder($m[1]),
+            $template,
+        );
+
+        // Raw echo: {!! $var !!}
+        $template = (string) preg_replace_callback(
+            '/\{!!\s*(.+?)\s*!!\}/s',
+            fn (array $m): string => '<?php echo ' . $m[1] . '; ?>',
+            $template,
+        );
+
+        // Escaped echo: {{ $var }}
+        $template = (string) preg_replace_callback(
+            '/\{\{\s*(.+?)\s*\}\}/s',
+            fn (array $m): string => '<?php echo e(' . $m[1] . '); ?>',
+            $template,
+        );
+
+        return $template;
+    }
+
+    /**
+     * Parse a balanced parenthesised expression starting at $start (which must be "(").
+     *
+     * @return array{0: string, 1: int} [expression without outer parens, offset after ")"]
+     */
+    protected function parseExpression(string $template, int $start): array
+    {
+        $length = strlen($template);
+        $depth = 0;
+        $inString = null;
+        $escaped = false;
+
+        for ($i = $start; $i < $length; $i++) {
+            $char = $template[$i];
+
+            if ($inString !== null) {
+                if ($escaped) {
+                    $escaped = false;
+                    continue;
+                }
+
+                if ($char === '\\') {
+                    $escaped = true;
+                    continue;
+                }
+
+                if ($char === $inString) {
+                    $inString = null;
+                }
+
+                continue;
+            }
+
+            if ($char === "'" || $char === '"') {
+                $inString = $char;
+                continue;
+            }
+
+            if ($char === '(') {
+                $depth++;
+                continue;
+            }
+
+            if ($char === ')') {
+                $depth--;
+
+                if ($depth === 0) {
+                    return [substr($template, $start + 1, $i - $start - 1), $i + 1];
+                }
+            }
+        }
+
+        throw new ViewException('Unclosed directive expression: missing closing parenthesis.');
+    }
+
+    protected function firstArgument(string $expression): string
+    {
+        // Extract the first argument of a compiled expression like "'name', [...]".
+        $depth = 0;
+        $inString = null;
+        $escaped = false;
+        $length = strlen($expression);
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $expression[$i];
+
+            if ($inString !== null) {
+                if ($escaped) {
+                    $escaped = false;
+                    continue;
+                }
+
+                if ($char === '\\') {
+                    $escaped = true;
+                    continue;
+                }
+
+                if ($char === $inString) {
+                    $inString = null;
+                }
+
+                continue;
+            }
+
+            if ($char === "'" || $char === '"') {
+                $inString = $char;
+                continue;
+            }
+
+            if ($char === '(' || $char === '[') {
+                $depth++;
+                continue;
+            }
+
+            if ($char === ')' || $char === ']') {
+                $depth--;
+                continue;
+            }
+
+            if ($char === ',' && $depth === 0) {
+                return trim(substr($expression, 0, $i));
+            }
+        }
+
+        return trim($expression);
+    }
+
+    /**
+     * Register a custom directive. The handler receives the raw expression and
+     * returns compiled PHP.
+     *
+     * @param callable(string): string $handler
+     */
+    public function directive(string $name, callable $handler): void
+    {
+        $this->directives[$name] = $handler;
+    }
+
+    /**
+     * Compile a template file into PHP source.
+     */
+    public function compileFile(string $path): string
+    {
+        $content = file_get_contents($path);
+
+        if ($content === false) {
+            throw new ViewException("Unable to read template [{$path}].");
+        }
+
+        try {
+            return $this->compile($content, $path);
+        } catch (Throwable $e) {
+            throw new ViewException("Error compiling template [{$path}]: {$e->getMessage()}", 0, $e);
+        }
+    }
+}

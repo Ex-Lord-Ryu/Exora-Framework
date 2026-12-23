@@ -1,0 +1,20 @@
+{
+    "name": "exora/validation",
+    "description": "Exora validation: rule strings, custom rules, and localized messages.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "exora/http": "self.version",
+        "exora/database": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\Validation\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

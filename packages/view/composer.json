@@ -1,0 +1,19 @@
+{
+    "name": "exora/view",
+    "description": "Exora template engine: .exo.php templates with escaping, layouts, sections and components.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "exora/core": "self.version",
+        "exora/http": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exora\\View\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    }
+}

@@ -1,0 +1,51 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Exora\Console\Application as ConsoleApplication;
+use Exora\Console\Commands\ConfigCacheCommand;
+use Exora\Console\Commands\DbTableCommand;
+use Exora\Console\Commands\KeyGenerateCommand;
+use Exora\Console\Commands\MakeControllerCommand;
+use Exora\Console\Commands\MakeMiddlewareCommand;
+use Exora\Console\Commands\MakeMigrationCommand;
+use Exora\Console\Commands\MakeModelCommand;
+use Exora\Console\Commands\MakeSeederCommand;
+use Exora\Console\Commands\MigrateCommand;
+use Exora\Console\Commands\MigrateRollbackCommand;
+use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\RouteListCommand;
+use Exora\Console\Commands\ServeCommand;
+use Exora\Console\Commands\ViewClearCommand;
+use Exora\Http\Router\Router;
+
+require __DIR__ . '/bootstrap/app.php';
+
+// Load the route table for route:list.
+$router = new Router();
+app()->instance(Router::class, $router);
+require __DIR__ . '/routes/web.php';
+
+$console = new ConsoleApplication('Exora', \Exora\Core\Application::VERSION);
+
+foreach ([
+    new ServeCommand(),
+    new MakeModelCommand(),
+    new MakeControllerCommand(),
+    new MakeMiddlewareCommand(),
+    new MakeMigrationCommand(),
+    new MakeSeederCommand(),
+    new MigrateCommand(),
+    new MigrateRollbackCommand(),
+    new MigrateStatusCommand(),
+    new DbTableCommand(),
+    new RouteListCommand(),
+    new ConfigCacheCommand(),
+    new ViewClearCommand(),
+    new KeyGenerateCommand(),
+] as $command) {
+    $console->add($command);
+}
+
+exit($console->run());
