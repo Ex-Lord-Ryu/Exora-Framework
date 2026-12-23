@@ -1,8 +1,8 @@
 {
     "name": "exora/exora",
     "description": "Exora Framework - lightweight PHP + JavaScript framework with a Laravel-like API, AI-ready.",
-    "type": "project",
-    "license": "proprietary",
+    "type": "library",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
         "psr/container": "^2.0",

@@ -1,0 +1,6 @@
+/.github     export-ignore
+/benchmark   export-ignore
+/examples    export-ignore
+/js          export-ignore
+/skeleton    export-ignore
+/tests       export-ignore
