@@ -23,5 +23,13 @@
                 <strong>{{ $joined }}</strong>
             </div>
         </div>
+
+        <h3 class="section-title">{{ __('Aktivitas terakhir') }}</h3>
+        @include('components.table', [
+            'caption' => __('Aktivitas terakhir'),
+            'headings' => [__('Kejadian'), __('Perangkat'), __('Waktu')],
+            'rows' => $activities,
+            'empty' => __('Belum ada aktivitas. Perubahan pada akun Anda akan muncul di sini.'),
+        ])
     </div>
 @endsection

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Account;
 
+use App\Support\ActivityLog;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -28,6 +29,7 @@ class SecurityController extends AccountController
         );
 
         $this->replaceHash($request, (string) $data['password']);
+        ActivityLog::record($this->user()->getAuthIdentifier(), 'password', $request);
 
         return $this->back('/account/security', __('Password diganti. Perangkat lain sudah keluar.'));
     }
@@ -39,6 +41,7 @@ class SecurityController extends AccountController
         // Hash baru untuk password yang sama: session dan "ingat saya" lama
         // terikat pada hash lama, jadi semuanya berakhir.
         $this->replaceHash($request, (string) $request->input('logout_password'));
+        ActivityLog::record($this->user()->getAuthIdentifier(), 'logout_others', $request);
 
         return $this->back('/account/security', __('Perangkat lain sudah keluar.'));
     }
@@ -53,6 +56,7 @@ class SecurityController extends AccountController
         $avatar = $user->avatar;
 
         $this->guard()->logout();
+        ActivityLog::forget($id);
         $this->table((string) config('auth.remember_table', 'remember_tokens'))->where('user_id', '=', $id)->delete();
         $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $email)->delete();
         $this->table((string) config('auth.table', 'users'))->where('id', '=', $id)->delete();

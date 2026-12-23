@@ -86,7 +86,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['users', 'remember_tokens', 'password_reset_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -244,6 +244,30 @@ class SkeletonAuthTest extends TestCase
         $home = (string) $this->send('GET', '/')->getBody();
         $this->assertStringContainsString('Buka dasbor', $home);
         $this->assertStringNotContainsString('href="/profile"', $home);
+    }
+
+    public function test_the_dashboard_lists_the_latest_account_activity(): void
+    {
+        $this->register();
+        $this->send('GET', '/account/security');
+        $this->post('/account/logout-others', ['logout_password' => 'rahasia123']);
+        $html = (string) $this->send('GET', '/dashboard')->getBody();
+
+        $this->assertLessThan(strpos($html, 'Akun dibuat'), (int) strpos($html, 'Perangkat lain dikeluarkan'), 'newest first');
+        $this->assertStringContainsString('127.0.0.1', $html);
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->connection()->table('activities')->insert(['user_id' => $this->userRow()['id'], 'action' => 'login', 'device' => '-', 'ip' => '-']);
+        }
+
+        $this->post('/logout');
+        $this->send('GET', '/login');
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']);
+        $this->assertSame(50, $this->connection()->table('activities')->count());
+
+        $this->send('GET', '/account/security');
+        $this->post('/account/delete', ['delete_password' => 'rahasia123']);
+        $this->assertSame(0, $this->connection()->table('activities')->count());
     }
 
     public function test_account_pages_need_a_login(): void
@@ -447,6 +471,10 @@ class SkeletonAuthTest extends TestCase
 
     private function boot(): Application
     {
+        // Earlier applications hold database connections until collected, and
+        // a server allows only so many.
+        gc_collect_cycles();
+
         $app = new Application($this->base);
         $app->registerProviders(DefaultProviders::all());
         $app->bootstrap();

@@ -15,6 +15,8 @@ $accounts = [
     'resources/views/layouts/auth.exo.php',
     'resources/views/layouts/panel.exo.php',
     'routes/auth.php',
+    'app/Support/ActivityLog.php',
+    'database/migrations/2026_12_23_000004_create_activities_table.php',
     'database/migrations/2026_12_23_000001_create_users_table.php',
     'database/migrations/2026_12_23_000002_create_remember_tokens_table.php',
     'database/migrations/2026_12_23_000003_create_password_reset_tokens_table.php',
