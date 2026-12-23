@@ -70,6 +70,7 @@ resources/            view dan asset
 routes/web.php        halaman, memakai session dan CSRF
 routes/api.php        API, tanpa session dan CSRF
 routes/console.php    jadwal
+lang/                 terjemahan (dipakai bila APP_LOCALE bukan id)
 storage/              database SQLite, log, session, cache
 tests/                test PHPUnit
 ```

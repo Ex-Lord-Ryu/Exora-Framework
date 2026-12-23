@@ -18,7 +18,13 @@
         "ext-fileinfo": "*",
         "ext-openssl": "*"
     },
+    "suggest": {
+        "dompdf/dompdf": "Required for PDF export (^3.1)",
+        "ext-zip": "Required for XLSX export and import",
+        "ext-xmlreader": "Required for XLSX import"
+    },
     "require-dev": {
+        "dompdf/dompdf": "^3.1",
         "friendsofphp/php-cs-fixer": "^3.64",
         "phpstan/phpstan": "^2.0",
         "phpunit/phpunit": "^11.4"
@@ -54,7 +60,9 @@
             "Exora\\Queue\\": "packages/queue/src/",
             "Exora\\Scheduler\\": "packages/scheduler/src/",
             "Exora\\Storage\\": "packages/storage/src/",
-            "Exora\\Mail\\": "packages/mail/src/"
+            "Exora\\Mail\\": "packages/mail/src/",
+            "Exora\\Pdf\\": "packages/pdf/src/",
+            "Exora\\Excel\\": "packages/excel/src/"
         },
         "files": [
             "packages/core/src/Support/helpers.php",
@@ -87,7 +95,9 @@
             "Exora\\Tests\\Queue\\": "tests/queue/",
             "Exora\\Tests\\Scheduler\\": "tests/scheduler/",
             "Exora\\Tests\\Storage\\": "tests/storage/",
-            "Exora\\Tests\\Mail\\": "tests/mail/"
+            "Exora\\Tests\\Mail\\": "tests/mail/",
+            "Exora\\Tests\\Pdf\\": "tests/pdf/",
+            "Exora\\Tests\\Excel\\": "tests/excel/"
         }
     },
     "scripts": {

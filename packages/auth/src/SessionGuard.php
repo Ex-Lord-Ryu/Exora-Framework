@@ -11,6 +11,9 @@ class SessionGuard
 {
     protected const SESSION_KEY = '_auth_id';
 
+    /** Fingerprint of the password this session was opened with. */
+    protected const PASSWORD_KEY = '_auth_password';
+
     protected ?Authenticatable $user = null;
 
     protected bool $userResolved = false;
@@ -50,10 +53,34 @@ class SessionGuard
         }
 
         $id = $this->session->get(self::SESSION_KEY);
-        $this->user = $id !== null ? $this->provider->retrieveById($id) : $this->recall();
+        $this->user = $id !== null ? $this->resume($id) : $this->recall();
         $this->userResolved = true;
 
         return $this->user;
+    }
+
+    /**
+     * The session's user, unless the password changed since it logged in: that
+     * ends every other session of the account.
+     */
+    protected function resume(mixed $id): ?Authenticatable
+    {
+        $user = $this->provider->retrieveById($id);
+        $fingerprint = $this->session->get(self::PASSWORD_KEY);
+
+        if ($user !== null && is_string($fingerprint) && !hash_equals($fingerprint, $this->fingerprint($user))) {
+            $this->session->forget(self::SESSION_KEY);
+            $this->session->forget(self::PASSWORD_KEY);
+
+            return null;
+        }
+
+        return $user;
+    }
+
+    protected function fingerprint(Authenticatable $user): string
+    {
+        return hash('sha256', $user->getAuthPassword());
     }
 
     /**
@@ -77,6 +104,7 @@ class SessionGuard
 
         $this->session->regenerate();
         $this->session->put(self::SESSION_KEY, $user->getAuthIdentifier());
+        $this->session->put(self::PASSWORD_KEY, $this->fingerprint($user));
 
         return $user;
     }
@@ -129,6 +157,7 @@ class SessionGuard
         $this->session->regenerate();
 
         $this->session->put(self::SESSION_KEY, $user->getAuthIdentifier());
+        $this->session->put(self::PASSWORD_KEY, $this->fingerprint($user));
 
         // A cookie left by whoever used this browser before must not outlive this login.
         $this->revokeRememberToken();
@@ -154,6 +183,7 @@ class SessionGuard
     public function logout(): void
     {
         $this->session->forget(self::SESSION_KEY);
+        $this->session->forget(self::PASSWORD_KEY);
         $this->revokeRememberToken();
 
         $this->user = null;

@@ -1,19 +1,14 @@
-<!doctype html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield("title", config("app.name", "Exora"))</title>
-</head>
-<body>
-<header>
-    <strong>{{ config("app.name", "Exora") }}</strong>
-    <a href="/">Home</a>
-    <a href="/about">About</a>
-</header>
+@extends('layouts.public')
 
-<main>
-    @yield("content")
-</main>
-</body>
-</html>
+@section('nav')
+    <nav class="site-nav" aria-label="{{ __('Menu utama') }}">
+        @include('components.nav-link', ['href' => '/', 'label' => __('Beranda')])
+        @include('components.nav-link', ['href' => '/about', 'label' => __('Tentang')])
+        @if(auth('session')->check())
+            <a class="button button--small" href="/dashboard">{{ __('Buka dasbor') }}</a>
+        @else
+            @include('components.nav-link', ['href' => '/login', 'label' => __('Masuk')])
+            <a class="button button--small" href="/register">{{ __('Daftar') }}</a>
+        @endif
+    </nav>
+@endsection
