@@ -1,56 +1,156 @@
 # Exora Framework
 
-Ringan, familiar, modular — framework PHP 8.2+ dengan rasa API seperti Laravel dan siap untuk aplikasi berbasis AI.
+Framework PHP yang ringan dan modular, dengan rasa API seperti Laravel dan siap untuk aplikasi berbasis AI.
 
-## Paket
+Versi 1.0.1 · PHP 8.2+ · Lisensi [MIT](LICENSE)
 
-| Paket | Isi |
-| --- | --- |
-| `exora/core` | Container, Config, Env, Events, Log, Crypto, Support |
-| `exora/http` | Request, Response, Router, Middleware, Exception Handler |
-| `exora/console` | CLI `php exora`, generator, dan command |
-| `exora/database` | Connection, Query Builder, Schema, Migration, ORM |
-| `exora/view` | Template `.exo.php`, layout, component, adapter halaman SPA |
-| `exora/validation` | Rule string, custom rule, pesan id/en |
-| `exora/session` | Session file/array, cookie aman, CSRF |
-| `exora/auth` | Session guard, token guard, Gate, Policy, RateLimiter |
-| `exora/cache` | Store file/array, remember, lock |
-| `exora/queue` | Driver sync/database, retry, backoff, failed jobs |
-| `exora/scheduler` | Jadwal cron, withoutOverlapping |
-| `exora/ai` | Provider Anthropic & OpenAI-compatible, agent, tool, structured output |
-| `@exora/client` | HTTP client TypeScript + SSE |
-| `@exora/adapter-core`, `@exora/react`, `@exora/vue`, `@exora/svelte` | Adapter SPA |
+## Daftar isi
+
+- [Fitur](#fitur)
+- [Kebutuhan](#kebutuhan)
+- [Mulai cepat](#mulai-cepat)
+- [Contoh kode](#contoh-kode)
+- [Paket](#paket)
+- [Contoh aplikasi](#contoh-aplikasi)
+- [Dokumentasi](#dokumentasi)
+- [Pengembangan framework](#pengembangan-framework)
+
+## Fitur
+
+- **Web:** router, middleware, controller dengan dependency injection, template `.exo.php`, validasi.
+- **Data:** query builder, ORM, migration, dan seeder untuk SQLite dan MySQL.
+- **Keamanan:** session, CSRF, guard session dan token, Gate, Policy, rate limiter.
+- **Latar belakang:** cache, antrian, dan scheduler.
+- **AI:** provider Anthropic dan OpenAI-compatible, agent, tool, structured output, percakapan.
+- **Frontend:** HTTP client TypeScript dan adapter React, Vue, serta Svelte.
+
+## Kebutuhan
+
+- PHP 8.2 atau lebih baru.
+- Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
+- Composer 2.
+- Node.js 20+, hanya untuk paket JavaScript.
 
 ## Mulai cepat
 
-```
-php exora new my-app
+```bash
+composer create-project exora/app my-app
 cd my-app
+php exora migrate
+php exora serve
+```
+
+Buka `http://127.0.0.1:8000`.
+
+Selama paket belum terbit di Packagist, buat proyek dari checkout repositori ini:
+
+```bash
+composer install
+php exora new ../my-app --dev
+cd ../my-app
 composer install
 php exora migrate
 php exora serve
 ```
 
-Atau jalankan salah satu contoh di `examples/` (`hello-world`, `crud`, `web`, `ai-chat`, `jobs`).
+`--dev` membuat proyek memakai source framework di checkout ini, sehingga perubahan langsung terasa.
+
+## Contoh kode
+
+Route:
+
+```php
+$router->get('/products/{id}', [ProductController::class, 'show'])->name('products.show');
+```
+
+Validasi di controller:
+
+```php
+$data = $request->validate([
+    'name' => 'required|string|max:100',
+    'photo' => 'nullable|image',
+]);
+```
+
+Agent AI:
+
+```php
+class SupportAgent extends Agent
+{
+    public function instructions(): string
+    {
+        return 'Bantu pelanggan dengan singkat dan jelas.';
+    }
+}
+
+$reply = SupportAgent::make()->prompt('Halo');
+```
+
+## Paket
+
+Semua paket PHP dipasang lewat satu paket `exora/exora`.
+
+| Paket | Isi |
+| --- | --- |
+| `exora/core` | Container, config, env, event, log, enkripsi |
+| `exora/http` | Request, response, router, middleware, exception handler |
+| `exora/console` | CLI `php exora` dan generator |
+| `exora/database` | Koneksi, query builder, schema, migration, ORM |
+| `exora/view` | Template `.exo.php`, layout, component, adapter halaman SPA |
+| `exora/validation` | Rule string, custom rule, pesan bahasa Indonesia dan Inggris |
+| `exora/session` | Session file dan array, CSRF |
+| `exora/auth` | Guard session dan token, Gate, Policy, rate limiter |
+| `exora/cache` | Store file dan array |
+| `exora/queue` | Driver sync dan database, retry, backoff, job gagal |
+| `exora/scheduler` | Jadwal gaya cron |
+| `exora/ai` | Provider, agent, tool, structured output, percakapan |
+
+| Paket JavaScript | Isi |
+| --- | --- |
+| `@exora/client` | HTTP client TypeScript dan SSE |
+| `@exora/adapter-core` | Dasar bersama untuk adapter SPA |
+| `@exora/react`, `@exora/vue`, `@exora/svelte` | Adapter SPA |
+
+## Contoh aplikasi
+
+Jalankan dari root repositori, setelah `composer install`.
+
+| Folder | Isi | Cara menjalankan |
+| --- | --- | --- |
+| `examples/hello-world` | Routing dan middleware | `php -S 127.0.0.1:8000 -t examples/hello-world/public` |
+| `examples/crud` | REST API produk | `php examples/crud/exora migrate`, lalu `php examples/crud/exora serve` |
+| `examples/web` | Login dan CRUD dengan view | `php examples/web/exora migrate`, lalu `php examples/web/exora serve` |
+| `examples/ai-chat` | Chat dengan agent dan tool, tanpa API key | `php examples/ai-chat/exora migrate`, lalu `php examples/ai-chat/exora serve` |
+| `examples/jobs` | Antrian dan scheduler | `php examples/jobs/exora migrate`, `dispatch:demo`, lalu `queue:work` |
 
 ## Dokumentasi
 
-- Panduan framework: `packages/console/resources/docs/README.md`
-- Acuan awal: `docs/Exora Framework — Kerangka Awal.md`
+- [Panduan framework](packages/console/resources/docs/README.md)
+- [Catatan perubahan](CHANGELOG.md)
+- [Rencana pengembangan](docs/Exora%20%E2%80%94%20Rencana%20Pengembangan.md)
+- [Kerangka awal](docs/Exora%20Framework%20%E2%80%94%20Kerangka%20Awal.md)
 
-## Pengembangan
+Skeleton untuk proyek baru ada di repositori [Exora-Skeleton](https://github.com/Ex-Lord-Ryu/Exora-Skeleton).
 
-```
-composer test        # PHPUnit
-composer analyse     # PHPStan level 8
-composer cs:check    # PSR-12
-npm test             # Vitest (client + adapter)
-npm run typecheck    # TypeScript
-npm run build        # build paket JS
+## Pengembangan framework
+
+```bash
+composer install
+composer test       # PHPUnit
+composer analyse    # PHPStan level 8
+composer cs:check   # PSR-12 (cs:fix untuk memperbaiki)
+
+npm install
+npm test            # Vitest
+npm run typecheck   # TypeScript
+npm run build       # build paket JavaScript
+
+bash scripts/e2e-new-project.sh   # buat proyek dari nol, lalu panggil / dan POST API
 php benchmark/run.php
-php exora new my-app # proyek baru dari skeleton (di dalamnya: php exora docs:check)
 ```
+
+Folder `skeleton/` dan repositori Exora-Skeleton harus diubah bersamaan.
 
 ## Lisensi
 
-Privat untuk saat ini; rencana pindah ke MIT setelah stabil.
+[MIT](LICENSE).
