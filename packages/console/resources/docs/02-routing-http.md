@@ -20,6 +20,7 @@ $router->group(['prefix' => 'api', 'name' => 'api.', 'middleware' => ['auth']], 
 });
 ```
 
+- `Route::get()` (`use Exora\Http\Route;`) sama dengan `$router->get()`; pakai yang mana saja di file route.
 - Parameter opsional: `/posts/{page?}` dengan `->defaults(['page' => '1'])`.
 - Constraint: `->where('id', '[0-9]+')`.
 - Named route: `route('users.show', ['user' => 5])` atau `$router->url(...)`.

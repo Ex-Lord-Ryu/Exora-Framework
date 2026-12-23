@@ -22,6 +22,7 @@ php "$root/exora" new "$app" --dev
 cd "$app"
 composer install --no-interaction --no-progress --prefer-dist
 php exora migrate
+php exora route:list
 
 printf "\n\$router->post('/api/e2e', fn (): array => ['ok' => true]);\n" >> routes/api.php
 

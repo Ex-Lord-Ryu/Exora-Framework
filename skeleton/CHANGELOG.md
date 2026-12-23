@@ -13,6 +13,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Diubah
 
+- `bootstrap/app.php` dan `exora` jadi ringkas: provider dan command bawaan didaftarkan framework.
+- Route memakai `Route::get()`.
 - PHP minimal 8.3. PHP 8.2 tidak lagi didukung.
 
 ## [1.0.2] - 2026-12-23

@@ -25,6 +25,10 @@ class ProviderRepository
     public function register(array $providers): void
     {
         foreach ($providers as $providerClass) {
+            if (in_array($providerClass, $this->providers, true)) {
+                continue;
+            }
+
             if (!class_exists($providerClass)) {
                 throw new BindingResolutionException("Service provider [{$providerClass}] does not exist.");
             }

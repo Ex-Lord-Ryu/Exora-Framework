@@ -9,6 +9,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 ### Ditambah
 
 - Middleware `guest` (`RedirectIfAuthenticated`, tujuan dari `auth.home`).
+- `Route::get()` dan kawan-kawan (`Exora\Http\Route`); `$router->get()` tetap berlaku.
+- `DefaultProviders::all()` dan `Exora\Console\Kernel`, supaya provider dan command bawaan tidak perlu didaftar satu per satu di proyek.
 - `$errors` di semua view dan direktif `@error` / `@enderror`.
 - Rule `current_password`.
 - `retry_after` pada antrian database.
