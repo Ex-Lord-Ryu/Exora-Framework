@@ -25,6 +25,8 @@ final class DefaultProviders
             \Exora\Queue\QueueServiceProvider::class,
             \Exora\Scheduler\SchedulerServiceProvider::class,
             \Exora\Ai\AiServiceProvider::class,
+            \Exora\Storage\StorageServiceProvider::class,
+            \Exora\Mail\MailServiceProvider::class,
         ];
     }
 }

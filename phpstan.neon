@@ -13,6 +13,8 @@ parameters:
         - packages/cache/src
         - packages/queue/src
         - packages/scheduler/src
+        - packages/storage/src
+        - packages/mail/src
         - tests
     tmpDir: build/phpstan
     treatPhpDocTypesAsCertain: false

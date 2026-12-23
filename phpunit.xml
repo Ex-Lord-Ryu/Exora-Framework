@@ -43,6 +43,12 @@
         <testsuite name="Scheduler">
             <directory>tests/scheduler</directory>
         </testsuite>
+        <testsuite name="Storage">
+            <directory>tests/storage</directory>
+        </testsuite>
+        <testsuite name="Mail">
+            <directory>tests/mail</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -58,6 +64,8 @@
             <directory>packages/cache/src</directory>
             <directory>packages/queue/src</directory>
             <directory>packages/scheduler/src</directory>
+            <directory>packages/storage/src</directory>
+            <directory>packages/mail/src</directory>
         </include>
     </source>
 </phpunit>

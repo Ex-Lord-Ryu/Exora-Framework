@@ -30,6 +30,9 @@ class SkeletonConfigTest extends TestCase
         $this->assertSame(['default' => 'file', 'level' => 'debug'], $this->load('logging'));
         $this->assertSame('claude-sonnet-5-5', $this->load('ai')['providers']['anthropic']['model']);
         $this->assertSame('gpt-4o-mini', $this->load('ai')['providers']['openai']['model']);
+        $this->assertSame('log', $this->load('mail')['driver']);
+        $this->assertSame(587, $this->load('mail')['smtp']['port']);
+        $this->assertSame('tls', $this->load('mail')['smtp']['encryption']);
     }
 
     public function test_empty_values_fall_back_to_the_defaults(): void
