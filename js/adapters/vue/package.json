@@ -1,0 +1,32 @@
+{
+    "name": "@exora/vue",
+    "version": "0.1.0",
+    "description": "Exora SPA adapter for Vue.",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@exora/adapter-core": "0.1.0"
+    },
+    "peerDependencies": {
+        "vue": ">=3.3"
+    },
+    "peerDependenciesMeta": {
+        "vue": {
+            "optional": true
+        }
+    }
+}

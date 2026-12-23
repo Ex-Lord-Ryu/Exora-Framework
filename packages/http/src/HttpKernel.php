@@ -39,6 +39,9 @@ class HttpKernel
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        // Expose the current request to helpers such as request() and inertia().
+        $this->app->instance(ServerRequestInterface::class, $request);
+
         try {
             [$route, $parameters] = $this->router->matchRequest($request);
 

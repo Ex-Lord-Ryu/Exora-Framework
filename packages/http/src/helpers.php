@@ -78,3 +78,29 @@ if (!function_exists('route')) {
         return $router->url($name, $parameters);
     }
 }
+
+if (!function_exists('request')) {
+    /**
+     * Get the current request from the container.
+     */
+    function request(?string $key = null, mixed $default = null): mixed
+    {
+        $app = Application::getInstance();
+
+        if ($app === null || !$app->has(\Psr\Http\Message\ServerRequestInterface::class)) {
+            throw new RuntimeException('No current request is available.');
+        }
+
+        $request = $app->make(\Psr\Http\Message\ServerRequestInterface::class);
+
+        if (!$request instanceof \Exora\Http\Request) {
+            return $default;
+        }
+
+        if ($key === null) {
+            return $request;
+        }
+
+        return $request->input($key, $default);
+    }
+}
