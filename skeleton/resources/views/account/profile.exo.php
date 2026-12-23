@@ -1,18 +1,14 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', __('Profil'))
 
 @section('content')
-    <div class="container page">
+    <div class="panel__page">
         <div class="settings">
-            @include('components.account-tabs')
-            @php $status = session('status'); @endphp
-            @if($status)
-                @include('components.alert', ['message' => $status])
-            @endif
+            <h2>{{ __('Profil') }}</h2>
 
             <section class="card">
-                <h3>{{ __('Profil') }}</h3>
+                <h3>{{ __('Data diri') }}</h3>
                 <form method="post" action="/profile" enctype="multipart/form-data">
                     {!! csrf_field() !!}
                     <div class="avatar invert">

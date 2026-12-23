@@ -1,15 +1,11 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', __('Keamanan'))
 
 @section('content')
-    <div class="container page">
+    <div class="panel__page">
         <div class="settings">
-            @include('components.account-tabs')
-            @php $status = session('status'); @endphp
-            @if($status)
-                @include('components.alert', ['message' => $status])
-            @endif
+            <h2>{{ __('Keamanan') }}</h2>
 
             <section class="card">
                 <h3>{{ __('Ganti password') }}</h3>

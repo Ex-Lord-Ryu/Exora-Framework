@@ -211,6 +211,18 @@ class SkeletonAuthTest extends TestCase
         $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
     }
 
+    public function test_the_dashboard_has_its_own_menu(): void
+    {
+        $this->register();
+        $dashboard = (string) $this->send('GET', '/dashboard')->getBody();
+        $this->assertStringContainsString('href="/account/security"', $dashboard);
+        $this->assertStringNotContainsString('href="/about"', $dashboard);
+
+        $home = (string) $this->send('GET', '/')->getBody();
+        $this->assertStringContainsString('Buka dasbor', $home);
+        $this->assertStringNotContainsString('href="/profile"', $home);
+    }
+
     public function test_account_pages_need_a_login(): void
     {
         foreach (['/profile', '/profile/photo', '/account/security'] as $uri) {

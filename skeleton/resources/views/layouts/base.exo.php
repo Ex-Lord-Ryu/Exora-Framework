@@ -8,23 +8,6 @@
     <script src="/js/app.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#konten">{{ __('Lewati ke konten') }}</a>
-
-<header class="site-header">
-    <div class="container">
-        <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"></span>{{ config('app.name', 'Exora') }}</a>
-        @yield('nav')
-        <button type="button" class="theme-toggle" data-theme-toggle hidden
-            data-to-dark="{{ __('Tema gelap') }}" data-to-light="{{ __('Tema terang') }}"><span></span></button>
-    </div>
-</header>
-
-<main id="konten">
-    @yield('content')
-</main>
-
-<footer class="site-footer">
-    <div class="container">{{ config('app.name', 'Exora') }}</div>
-</footer>
+@yield('body')
 </body>
 </html>
