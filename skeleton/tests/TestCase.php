@@ -42,6 +42,12 @@ abstract class TestCase extends BaseTestCase
 
     protected function tearDown(): void
     {
+        foreach (glob($this->database . '-limits/*') ?: [] as $file) {
+            @unlink($file);
+        }
+
+        @rmdir($this->database . '-limits');
+
         foreach (array_keys($this->environment()) as $key) {
             unset($_ENV[$key]);
             putenv($key);
@@ -80,6 +86,8 @@ abstract class TestCase extends BaseTestCase
             'CACHE_DRIVER' => 'array',
             'MAIL_DRIVER' => 'log',
             'RESET_RESPONSE_SECONDS' => '0',
+            // Attempts counted in one run must not block the next.
+            'RATE_LIMIT_PATH' => $this->database . '-limits',
         ];
     }
 

@@ -7,6 +7,14 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+### Ditambah
+
+- Verifikasi email, dinyalakan dengan `AUTH_VERIFY_EMAIL=true`.
+
+### Diperbaiki
+
+- Test yang diulang dalam semenit tidak lagi tertahan batas percobaan.
+
 ### Diubah
 
 - Route health pindah ke `StatusController` dan `bootstrap/http.php` membaca

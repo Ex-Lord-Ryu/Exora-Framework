@@ -14,12 +14,15 @@ $accounts = [
     'resources/views/layouts/panel.exo.php',
     'routes/auth.php',
     'app/Support/ActivityLog.php',
+    'app/Support/VerificationMail.php',
+    'database/migrations/2026_12_23_000005_create_email_verification_tokens_table.php',
     'database/migrations/2026_12_23_000004_create_activities_table.php',
     'database/migrations/2026_12_23_000001_create_users_table.php',
     'database/migrations/2026_12_23_000002_create_remember_tokens_table.php',
     'database/migrations/2026_12_23_000003_create_password_reset_tokens_table.php',
     'database/seeders/DatabaseSeeder.php',
     'tests/Feature/AuthTest.php',
+    'tests/Feature/EmailVerificationTest.php',
 ];
 
 return [

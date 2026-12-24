@@ -14,6 +14,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `--git`); nama database diambil dari nama folder proyek.
 - Paket terpisah `exora/installer`: `exora new nama-proyek`.
 
+- Verifikasi email (mati sampai `AUTH_VERIFY_EMAIL=true`) dengan middleware
+  `verified`.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).

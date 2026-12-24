@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Tests\Auth;
 
 use Exora\Auth\Middleware\Authenticate;
+use Exora\Auth\Middleware\EnsureEmailIsVerified;
 use Exora\Auth\Middleware\RedirectIfAuthenticated;
 use Exora\Core\Application;
 use Exora\Core\DefaultProviders;
@@ -86,7 +87,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -429,6 +430,56 @@ class SkeletonAuthTest extends TestCase
         $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
     }
 
+    public function test_with_verification_on_the_dashboard_waits_for_the_emailed_link(): void
+    {
+        file_put_contents($this->base . '/.env', "AUTH_VERIFY_EMAIL=true\n", FILE_APPEND);
+        Dotenv::clear();
+        $this->register();
+
+        $this->assertRedirect('/email/verify', $this->send('GET', '/dashboard'));
+        $this->assertStringContainsString('budi@toko.test', (string) $this->send('GET', '/email/verify')->getBody());
+        $this->assertSame(200, $this->send('GET', '/profile')->getStatusCode());
+        $token = $this->verificationToken();
+
+        // Signed out, the link asks to log in and stays usable.
+        $mine = $this->cookies;
+        $this->cookies = [];
+        $this->assertRedirect('/login', $this->send('GET', '/email/verify/' . $token));
+        $this->assertNull($this->userRow()['email_verified_at']);
+        $this->cookies = $mine;
+
+        $this->assertRedirect('/dashboard', $this->send('GET', '/email/verify/' . $token));
+        $this->assertSame(200, $this->send('GET', '/dashboard')->getStatusCode());
+
+        // A new address must be proven again.
+        $this->send('GET', '/profile');
+        $this->post('/profile', ['name' => 'Budi', 'email' => 'baru@toko.test', 'profile_password' => 'rahasia123'], '/profile');
+        $this->assertNull($this->userRow()['email_verified_at']);
+        $this->assertRedirect('/email/verify', $this->send('GET', '/dashboard'));
+        $this->assertNotSame($token, $this->verificationToken());
+
+        // A reset link arrives by email, so it proves the address too.
+        $this->cookies = [];
+        $this->send('GET', '/forgot-password');
+        $this->post('/forgot-password', ['email' => 'baru@toko.test']);
+        preg_match('#reset-password/([a-f0-9]{64})#', $this->mailLog(), $match);
+        $this->send('GET', '/reset-password/' . ($match[1] ?? ''));
+        $this->post('/reset-password', ['token' => $match[1] ?? '', 'email' => 'baru@toko.test', 'password' => 'baru-sekali-9', 'password_confirmation' => 'baru-sekali-9']);
+        $this->assertNotNull($this->userRow()['email_verified_at']);
+    }
+
+    private function mailLog(): string
+    {
+        return (string) file_get_contents((glob($this->base . '/storage/logs/*.log') ?: [''])[0]);
+    }
+
+    private function verificationToken(): string
+    {
+        preg_match_all('#https://toko\.test/email/verify/([a-f0-9]{64})#', $this->mailLog(), $matches);
+
+        return $matches[1] === [] ? '' : $matches[1][count($matches[1]) - 1];
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -491,7 +542,7 @@ class SkeletonAuthTest extends TestCase
         });
         $kernel = new HttpKernel($app, $router);
         $kernel->middlewareGroup('web', [StartSession::class, VerifyCsrfToken::class]);
-        $kernel->aliasMiddleware(['auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class]);
+        $kernel->aliasMiddleware(['auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
 
         $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer]));
 

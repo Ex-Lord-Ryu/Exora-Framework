@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Account;
 
 use App\Support\ActivityLog;
+use App\Support\VerificationMail;
+use Exora\Auth\EmailVerification;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\Image\Image;
@@ -39,7 +41,7 @@ class ProfileController extends AccountController
         return view('account.profile', ['user' => $this->user(), 'photoMegabytes' => self::photoMegabytes()]);
     }
 
-    public function update(Request $request): Response
+    public function update(Request $request, EmailVerification $verification): Response
     {
         $user = $this->user();
         $id = $user->getAuthIdentifier();
@@ -80,6 +82,14 @@ class ProfileController extends AccountController
         if ($emailChanged) {
             // A reset link sent to the old address must stop working.
             $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $user->email)->delete();
+            $this->table((string) config('auth.verification_table', 'email_verification_tokens'))->where('email', '=', $user->email)->delete();
+
+            // The new address has not been proven yet.
+            $verification->reset($user);
+
+            if ($verification->enabled()) {
+                VerificationMail::send($verification, (string) $data['email']);
+            }
         }
 
         ActivityLog::record($id, $emailChanged ? 'email' : 'profile', $request);

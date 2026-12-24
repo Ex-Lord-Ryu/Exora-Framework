@@ -4,6 +4,7 @@
 
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SecurityController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -23,8 +24,18 @@ Route::group(['middleware' => ['guest']], function (): void {
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'update']);
 
-Route::group(['middleware' => ['auth']], function (): void {
+// Signed out, this asks to log in first instead of losing the link.
+Route::get('/email/verify/{token}', [EmailVerificationController::class, 'confirm'])->name('verification.confirm');
+
+// Add 'verified' next to 'auth' for pages that need a confirmed address.
+Route::group(['middleware' => ['auth', 'verified']], function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+});
+
+// Open to unverified accounts too, so a mistyped address can be corrected.
+Route::group(['middleware' => ['auth']], function (): void {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verify', [EmailVerificationController::class, 'resend']);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::post('/profile', [ProfileController::class, 'update']);
     Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');

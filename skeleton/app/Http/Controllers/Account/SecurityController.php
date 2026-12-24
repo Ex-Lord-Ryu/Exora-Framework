@@ -57,6 +57,7 @@ class SecurityController extends AccountController
         ActivityLog::forget($id);
         $this->table((string) config('auth.remember_table', 'remember_tokens'))->where('user_id', '=', $id)->delete();
         $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $email)->delete();
+        $this->table((string) config('auth.verification_table', 'email_verification_tokens'))->where('email', '=', $email)->delete();
         $this->table((string) config('auth.table', 'users'))->where('id', '=', $id)->delete();
 
         if (is_string($avatar) && $avatar !== '') {

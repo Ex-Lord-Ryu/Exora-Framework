@@ -1,6 +1,7 @@
 <?php
 
 use Exora\Auth\Middleware\Authenticate;
+use Exora\Auth\Middleware\EnsureEmailIsVerified;
 use Exora\Auth\Middleware\RedirectIfAuthenticated;
 use Exora\Core\Application;
 use Exora\Http\HttpKernel;
@@ -32,6 +33,7 @@ return static function (Application $app): HttpKernel {
     $kernel->aliasMiddleware([
         'auth' => Authenticate::class,
         'guest' => RedirectIfAuthenticated::class,
+        'verified' => EnsureEmailIsVerified::class,
     ]);
 
     return $kernel;

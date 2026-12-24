@@ -63,6 +63,7 @@ class ActivityLog
             'email' => __('Email changed'),
             'password' => __('Password changed'),
             'password_reset' => __('Password reset'),
+            'email_verified' => __('Email verified'),
             'logout_others' => __('Other devices signed out'),
             default => $action,
         };

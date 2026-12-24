@@ -87,3 +87,47 @@ $gate->authorize('update', $post);   // 403 bila tidak boleh
 ```
 
 Tamu selalu ditolak, kecuali method-nya menerima `?Authenticatable`.
+
+## Verifikasi email
+
+Mati secara bawaan. Pada proyek berjenis "Dengan akun", nyalakan di `.env`
+setelah email bisa dikirim (`MAIL_*`):
+
+```
+AUTH_VERIFY_EMAIL=true
+```
+
+Akun baru menerima tautan sekali pakai (berlaku 60 menit,
+`auth.verification_minutes`) dan belum bisa membuka halaman ber-middleware
+`verified`. Tautan hanya berlaku bila dibuka oleh pemilik akun yang sedang
+masuk. Mengganti email membuatnya harus diverifikasi lagi; mereset kata sandi
+lewat email langsung menandainya terverifikasi. Dengan driver `log`, tautannya
+ada di `storage/logs`.
+
+```php
+Route::group(['middleware' => ['auth', 'verified']], function (): void {
+    // hanya untuk email yang sudah diverifikasi
+});
+```
+
+Saat `AUTH_VERIFY_EMAIL=false`, `verified` meloloskan semua orang. Permintaan
+JSON dari akun belum terverifikasi dijawab 403.
+
+**Menyalakannya pada aplikasi yang sudah punya pengguna:** akun lama dianggap
+belum terverifikasi. Kalau tidak perlu diminta ulang:
+
+```sql
+UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE email_verified_at IS NULL;
+```
+
+**Proyek yang dibuat sebelum 1.4** tidak berubah dengan `composer update`. Untuk
+memakainya, salin dari skeleton 1.4: migration
+`create_email_verification_tokens_table`, `EmailVerificationController`,
+`VerificationMail`, view `auth/verify`, route dan perubahan controller akun,
+alias `verified` di `bootstrap/http.php`, dan tambahkan kolomnya:
+
+```php
+Schema::table('users', function (Blueprint $table): void {
+    $table->timestamp('email_verified_at')->nullable();
+});
+```

@@ -351,8 +351,15 @@ PHP;
         $line = "\\Exora\\Http\\Route::resource('{$uri}', {$controller}{$options});";
 
         if (!$public) {
-            $guard = $api ? 'auth:token' : 'auth';
-            $line = "\\Exora\\Http\\Route::group(['middleware' => ['{$guard}']], function (): void {\n    {$line}\n});";
+            $guard = $api ? "'auth:token'" : "'auth'";
+            $bootstrap = (string) @file_get_contents(dirname($path, 2) . '/bootstrap/http.php');
+
+            // Projects made before 1.4 have no "verified" to name.
+            if (!$api && str_contains($bootstrap, "'verified'")) {
+                $guard .= ", 'verified'";
+            }
+
+            $line = "\\Exora\\Http\\Route::group(['middleware' => [{$guard}]], function (): void {\n    {$line}\n});";
         }
 
         $code = (string) file_get_contents($path);
