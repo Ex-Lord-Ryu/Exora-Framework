@@ -28,6 +28,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   tanpa rahasia, dan error terbaru.
 - `vibe:checkpoint`, `vibe:checkpoints`, dan `vibe:undo`: mengembalikan file
   proyek (bukan database), juga saat aplikasinya sedang rusak.
+- `php exora vibe "..."`: AI mengusulkan perubahan, ditulis hanya setelah
+  disetujui, dengan checkpoint dan test.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).
@@ -44,6 +46,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Diperbaiki
 
+- AI: structured output Anthropic tidak pernah mengembalikan hasil, dan balasan
+  model yang berpikir tidak dikirim utuh saat memakai tool.
 - `Gate::authorize()` yang menolak menjadi 403, bukan error 500.
 - `findOrFail()` yang tidak menemukan data menjadi 404, bukan error 500.
 - `make:migration create_posts_table` memakai tabel `posts`, bukan `create_posts_tables`.

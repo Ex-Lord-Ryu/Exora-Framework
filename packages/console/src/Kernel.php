@@ -49,6 +49,7 @@ use Exora\Console\Commands\VibeCheckpointsCommand;
 use Exora\Console\Commands\VibeDisableCommand;
 use Exora\Console\Commands\VibeEnableCommand;
 use Exora\Console\Commands\VibeMcpCommand;
+use Exora\Console\Commands\VibeRunCommand;
 use Exora\Console\Commands\VibeStatusCommand;
 use Exora\Console\Commands\VibeUndoCommand;
 use Exora\Console\Commands\ViewClearCommand;
@@ -171,6 +172,7 @@ class Kernel
             new VibeDisableCommand(),
             new VibeStatusCommand(),
             new VibeMcpCommand(),
+            new VibeRunCommand(),
             new VibeCheckpointCommand(),
             new VibeCheckpointsCommand(),
             new VibeUndoCommand(),

@@ -189,3 +189,27 @@ butuh git.
 - Disimpan di `storage/vibe/` (tidak masuk git), 30 checkpoint terakhir.
 - Proyek dari 1.3.0: salin file `exora` dari skeleton 1.4.0 agar undo tetap jalan
   saat `bootstrap/app.php` atau sebuah provider rusak.
+
+### Perintah `vibe`
+
+```bash
+php exora vibe "tambahkan nomor telepon pada pelanggan"
+```
+
+AI membaca proyek, mengusulkan perubahan, lalu menampilkan perbedaannya. Tidak
+ada yang ditulis sebelum kamu menjawab `y`; penghapusan file ditanya satu per
+satu. Sebelum menulis dibuat checkpoint, dan sesudahnya sintaks serta test
+dijalankan (`--no-test` untuk melewati).
+
+Perlu API key (`ANTHROPIC_API_KEY`, atau `AI_PROVIDER=openai` dengan
+`OPENAI_API_KEY`), `APP_ENV=local`, vibe aktif, dan terminal. **Setiap
+permintaan berbayar** sesuai tarif providermu; jumlah token ditampilkan.
+
+- AI **tidak bisa menjalankan perintah**: migrasi dan `composer` kamu jalankan
+  sendiri.
+- AI tidak bisa membuka `.env`, `vendor/`, `storage/`, file berawalan titik,
+  kunci, atau database. Nilai rahasia `.env` yang tertulis di kode disamarkan.
+- File yang dibaca AI dikirim ke provider. Jangan menaruh data pelanggan di
+  dalam kode.
+- **Baca perbedaannya sebelum setuju.** Menjalankan test berarti menjalankan
+  kode yang baru ditulis AI di komputermu.

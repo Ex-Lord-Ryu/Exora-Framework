@@ -18,6 +18,8 @@ class Message
 
     /**
      * @param list<ToolCall> $toolCalls
+     * @param list<array<string, mixed>> $blocks the provider's own content
+     *     blocks, replayed as they came; not stored with a conversation
      */
     public function __construct(
         public string $role,
@@ -26,6 +28,7 @@ class Message
         public ?string $name = null,
         public array $toolCalls = [],
         public bool $isError = false,
+        public array $blocks = [],
     ) {
         if (!in_array($role, [self::ROLE_USER, self::ROLE_ASSISTANT, self::ROLE_TOOL, self::ROLE_SYSTEM], true)) {
             throw new InvalidArgumentException("Invalid message role [{$role}].");
@@ -39,10 +42,11 @@ class Message
 
     /**
      * @param list<ToolCall> $toolCalls
+     * @param list<array<string, mixed>> $blocks
      */
-    public static function assistant(string $content = '', array $toolCalls = []): self
+    public static function assistant(string $content = '', array $toolCalls = [], array $blocks = []): self
     {
-        return new self(self::ROLE_ASSISTANT, $content, toolCalls: $toolCalls);
+        return new self(self::ROLE_ASSISTANT, $content, toolCalls: $toolCalls, blocks: $blocks);
     }
 
     public static function toolResult(string $toolCallId, string $content, string $name = '', bool $isError = false): self

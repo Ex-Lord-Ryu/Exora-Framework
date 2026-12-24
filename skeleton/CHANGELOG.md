@@ -11,6 +11,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 - Siap untuk asisten AI lewat `php exora vibe:enable`.
 - `php exora vibe:undo`: kembali ke checkpoint, juga saat aplikasi rusak.
+- `php exora vibe "..."`: perubahan oleh AI dengan persetujuan.
 - Disk `s3` di `config/filesystems.php`, dipilih lewat `FILESYSTEM_DISK`; foto
   profil ikut disk bawaan.
 - Redis untuk cache, antrean, dan session (`config/redis.php`).

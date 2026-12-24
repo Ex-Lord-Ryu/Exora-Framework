@@ -34,9 +34,18 @@ class Redactor
         }
     }
 
+    /**
+     * Only the values of .env: for source code, which must otherwise stay as it
+     * is.
+     */
+    public function secrets(string $text): string
+    {
+        return str_replace($this->values, self::HIDDEN, $text);
+    }
+
     public function text(string $text): string
     {
-        $text = str_replace($this->values, self::HIDDEN, $text);
+        $text = $this->secrets($text);
 
         return (string) preg_replace([
             // Addresses with a password in them, e-mail addresses, long tokens.

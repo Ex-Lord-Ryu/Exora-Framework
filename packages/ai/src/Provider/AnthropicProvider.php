@@ -31,9 +31,15 @@ class AnthropicProvider implements AiProvider
     public function generate(AiRequest $request): AiResponse
     {
         $payload = $this->buildPayload($request);
-        $data = $this->http->postJson($this->endpoint('/v1/messages'), $payload, $this->headers());
+        $data = $this->http->postJson(
+            $this->endpoint('/v1/messages'),
+            $payload,
+            $this->headers(),
+            (int) ($request->options['http_timeout'] ?? 60),
+        );
+        $response = $this->parseResponse($data);
 
-        return $this->parseResponse($data);
+        return $request->responseSchema === null ? $response : $this->structured($response);
     }
 
     public function stream(AiRequest $request): iterable
@@ -137,7 +143,8 @@ class AnthropicProvider implements AiProvider
                 'description' => 'Return the final answer using this JSON schema.',
                 'input_schema' => $request->responseSchema,
             ];
-            $payload['tool_choice'] = ['type' => 'tool', 'name' => 'structured_output'];
+            // Current models refuse a forced tool_choice, so ask instead.
+            $payload['system'] = trim($request->system . "\n\nGive the answer by calling the structured_output tool.");
         }
 
         if (isset($request->options['temperature'])) {
@@ -185,6 +192,11 @@ class AnthropicProvider implements AiProvider
 
             $flushToolResults();
 
+            if ($message->role === Message::ROLE_ASSISTANT && $message->blocks !== []) {
+                $formatted[] = ['role' => 'assistant', 'content' => array_map($this->replayed(...), $message->blocks)];
+                continue;
+            }
+
             if ($message->role === Message::ROLE_ASSISTANT) {
                 $content = [];
 
@@ -211,6 +223,43 @@ class AnthropicProvider implements AiProvider
         $flushToolResults();
 
         return $formatted;
+    }
+
+    /**
+     * @param array<string, mixed> $block
+     *
+     * @return array<string, mixed>
+     */
+    protected function replayed(array $block): array
+    {
+        // Decoding turned an empty object into an empty array.
+        if (($block['type'] ?? '') === 'tool_use' && ($block['input'] ?? null) === []) {
+            $block['input'] = new \stdClass();
+        }
+
+        return $block;
+    }
+
+    /**
+     * The structured answer arrives as a tool call; hand it over as text.
+     */
+    protected function structured(AiResponse $response): AiResponse
+    {
+        foreach ($response->toolCalls as $call) {
+            if ($call->name === 'structured_output') {
+                return new AiResponse(
+                    (string) json_encode($call->arguments === [] ? new \stdClass() : $call->arguments),
+                    [],
+                    'stop',
+                    $response->usage,
+                    $response->model,
+                    $response->id,
+                    $response->raw,
+                );
+            }
+        }
+
+        return $response;
     }
 
     /**

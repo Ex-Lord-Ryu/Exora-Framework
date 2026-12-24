@@ -12,6 +12,7 @@ use Exora\Ai\Message;
 use Exora\Ai\Provider\AnthropicProvider;
 use Exora\Ai\Provider\FakeProvider;
 use Exora\Ai\Provider\OpenAiCompatibleProvider;
+use Exora\Ai\Structured\StructuredOutput;
 use Exora\Ai\ToolCall;
 use PHPUnit\Framework\TestCase;
 
@@ -108,6 +109,47 @@ class ProviderTest extends TestCase
         $this->assertSame('user', $messages[2]['role']);
         $this->assertSame('tool_result', $messages[2]['content'][0]['type']);
         $this->assertSame('toolu_1', $messages[2]['content'][0]['tool_use_id']);
+    }
+
+    public function test_thinking_blocks_go_back_with_the_tool_results(): void
+    {
+        $blocks = [
+            ['type' => 'thinking', 'thinking' => '', 'signature' => 'sig'],
+            ['type' => 'tool_use', 'id' => 't1', 'name' => 'look', 'input' => []],
+        ];
+        $provider = new class (new RecordingHttpClient()) extends AnthropicProvider {
+            public function __construct(RecordingHttpClient $http)
+            {
+                parent::__construct($http, 'key');
+            }
+
+            /**
+             * @param list<Message> $messages
+             *
+             * @return array<mixed>
+             */
+            public function formatted(array $messages): array
+            {
+                return $this->formatMessages($messages);
+            }
+        };
+
+        $sent = $provider->formatted([Message::assistant('', [], $blocks)]);
+        $this->assertSame('sig', $sent[0]['content'][0]['signature']);
+        $this->assertSame('{}', json_encode($sent[0]['content'][1]['input']));
+    }
+
+    public function test_anthropic_structured_output_comes_back_as_text_without_forcing_the_tool(): void
+    {
+        $http = new RecordingHttpClient();
+        $http->jsonResponse = ['content' => [['type' => 'tool_use', 'id' => 't1', 'name' => 'structured_output', 'input' => ['total' => 3]]]];
+        $provider = new AnthropicProvider($http, 'key');
+
+        $this->assertSame(['total' => 3], (new StructuredOutput($provider))->generate('count', [
+            'type' => 'object',
+            'properties' => ['total' => ['type' => 'integer']],
+        ]));
+        $this->assertArrayNotHasKey('tool_choice', $http->requests[0]['payload']);
     }
 
     public function test_anthropic_stream_yields_text_tool_and_done_chunks(): void
