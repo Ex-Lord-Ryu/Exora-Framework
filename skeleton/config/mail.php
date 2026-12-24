@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 return [
     // "log" writes mail to storage/logs (development); "smtp" sends it.
     'driver' => env('MAIL_DRIVER') ?: 'log',

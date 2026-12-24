@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 // English is the language of the keys; change a value here to reword it.
 return [
     'Skip to content' => 'Skip to content',

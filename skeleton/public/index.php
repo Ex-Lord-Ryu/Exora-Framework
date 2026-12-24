@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use Exora\Http\Request;
 
 $app = require __DIR__ . '/../bootstrap/app.php';

@@ -1,8 +1,6 @@
 #!/usr/bin/env php
 <?php
 
-declare(strict_types=1);
-
 use Exora\Console\Kernel;
 
 $app = require __DIR__ . '/bootstrap/app.php';

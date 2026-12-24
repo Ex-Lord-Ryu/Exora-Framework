@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 // Account pages. Loaded from routes/web.php, so they get the session and CSRF.
 
 use App\Http\Controllers\Account\ProfileController;

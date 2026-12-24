@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 // English text => Indonesian. An empty value shows the English text.
 return [
     'Skip to content' => 'Lewati ke konten',

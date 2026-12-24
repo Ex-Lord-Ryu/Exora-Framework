@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use Exora\Database\Migrations\Migration;
 use Exora\Database\Schema;
 use Exora\Database\Schema\Blueprint;

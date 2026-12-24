@@ -32,6 +32,9 @@ php exora install --preset=web --db=mysql     # atau langsung
 | `web` | Beranda dan Tentang, tanpa akun dan tabel `users` |
 | `api` | Satu route web dan `/api/health` |
 
+`install` juga menanyakan bahasa, mode ketat (`--strict`), dan repo Git
+(`--git`). Mode ketat menambahkan `declare(strict_types=1)` ke file proyek.
+
 Jenis proyek dipilih sekali: `web` dan `api` **menghapus file** yang tidak
 dipakai. Database (`--db=sqlite|mysql|pgsql`) bisa diganti kapan saja; untuk
 MySQL dan PostgreSQL, buat dulu databasenya.

@@ -10,6 +10,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 - `php exora install` menawarkan membuat database MySQL/PostgreSQL yang belum
   ada, juga lewat `--create-db`.
+- `install` menanyakan bahasa, mode ketat, dan repo Git (`--lang`, `--strict`,
+  `--git`); nama database diambil dari nama folder proyek.
+
+### Diubah
+
+- Proyek baru tidak lagi memakai `declare(strict_types=1)` kecuali dipilih.
+  Proyek lama tidak berubah.
 
 ### Diperbaiki
 

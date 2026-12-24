@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 // Used by "php exora install" for project kinds other than "auth".
 // The install/ folder is removed once a kind is chosen.
 

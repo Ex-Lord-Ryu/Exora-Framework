@@ -7,6 +7,11 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+### Diubah
+
+- File PHP tidak lagi memakai `declare(strict_types=1)`; pilih mode ketat saat
+  `php exora install` bila diinginkan.
+
 ## [1.3.0] - 2026-12-24
 
 ### Ditambah

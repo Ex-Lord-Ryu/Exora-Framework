@@ -7,10 +7,16 @@ php exora install                              # bertanya bila di terminal
 php exora install --preset=api --db=pgsql      # tanpa bertanya
 ```
 
+Yang ditanyakan, berurutan: bahasa, jenis proyek, database, mode ketat, dan
+repo Git. Semuanya dijawab sebelum ada file yang diubah.
+
 | Opsi | Nilai | Bawaan |
 | --- | --- | --- |
 | `--preset` | `auth`, `web`, `api` | `auth` |
 | `--db` | `sqlite`, `mysql`, `pgsql` | `DB_CONNECTION` di `.env` |
+| `--lang` | `id`, `en`, atau bahasa di `lang/` | `APP_LOCALE` di `.env` |
+| `--strict` | pakai `declare(strict_types=1)` di file proyek | tidak |
+| `--git` | buat repo Git dan commit pertama | tidak |
 | `--create-db` | buat database MySQL/PostgreSQL bila belum ada | tidak dibuat |
 | `--no-interaction` | jangan bertanya | otomatis bila bukan terminal |
 
@@ -43,6 +49,21 @@ boleh berisi huruf, angka, `_`, dan `-`.
 Jenis `web` dan `api` menghapus file sesuai `install/presets.php`. Folder itu
 dihapus setelah jenis dipilih, jadi menjalankan `install` lagi hanya mengatur
 database.
+
+### Nama database
+
+Untuk MySQL dan PostgreSQL, nama yang ditawarkan diambil dari nama folder:
+proyek `toko-saya` memakai `toko_saya`.
+
+### Mode ketat
+
+`declare(strict_types=1)` membuat PHP menolak jenis data yang tidak pas, misalnya
+teks `"5"` untuk parameter `int`. Proyek baru tidak memakainya, kecuali dipilih
+saat penyiapan pertama. Pilihannya tersimpan di `config/app.php` (`strict`), dan
+`make:*` mengikutinya.
+
+Tanpa mode ketat, `"12.5"` yang dikirim ke parameter `int` menjadi `12` dengan
+peringatan saja. **Selalu validasi isian** (`integer`, `numeric`) sebelum dipakai.
 
 ## php exora doctor
 

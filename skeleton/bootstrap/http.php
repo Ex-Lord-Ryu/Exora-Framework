@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use Exora\Auth\Middleware\Authenticate;
 use Exora\Auth\Middleware\RedirectIfAuthenticated;
 use Exora\Core\Application;

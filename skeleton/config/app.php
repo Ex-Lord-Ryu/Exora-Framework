@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 return [
     'name' => env('APP_NAME', 'Exora'),
     'env' => env('APP_ENV', 'production'),
@@ -12,4 +10,6 @@ return [
     // Languages a visitor may switch to; each needs lang/{code}.php.
     'locales' => explode(',', (string) (env('APP_LOCALES') ?: 'id,en')),
     'key' => env('APP_KEY', ''),
+    // Strict types in your own PHP files, including the ones "make:" writes.
+    'strict' => false,
 ];

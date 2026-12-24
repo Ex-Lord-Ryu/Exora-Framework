@@ -19,6 +19,6 @@ class Stub
             $replace[] = $value;
         }
 
-        return str_replace($search, $replace, $template);
+        return StrictTypes::apply(str_replace($search, $replace, $template));
     }
 }

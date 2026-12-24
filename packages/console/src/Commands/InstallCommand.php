@@ -6,6 +6,9 @@ namespace Exora\Console\Commands;
 
 use Exora\Console\Input;
 use Exora\Console\Output;
+use Exora\Console\Support\Git;
+use Exora\Console\Support\StrictTypes;
+use Exora\Core\Config\Repository;
 use Exora\Core\Crypto\Encrypter;
 use Exora\Core\Env\Dotenv;
 use Exora\Core\Support\Locale;
@@ -23,6 +26,7 @@ use Exora\Database\Schema;
  *   php exora install
  *   php exora install --preset=auth|web|api --db=sqlite|mysql|pgsql
  *   php exora install --db=mysql --create-db     create a missing database
+ *   php exora install --lang=en --strict --git
  *
  * The kinds other than "auth" are made by removing files, as listed in the
  * project's install/presets.php. That list is deleted once a kind has been
@@ -32,7 +36,7 @@ class InstallCommand extends DatabaseCommand
 {
     protected string $name = 'install';
 
-    protected string $description = 'Set up a project (--preset=auth|web|api, --db=sqlite|mysql|pgsql, --create-db)';
+    protected string $description = 'Set up a project (--preset, --db, --create-db, --lang, --strict, --git)';
 
     private const DATABASES = ['sqlite', 'mysql', 'pgsql'];
 
@@ -66,6 +70,18 @@ class InstallCommand extends DatabaseCommand
         }
 
         $chosen = $preset !== null;
+        $strict = $this->configuredStrict();
+
+        // Files already edited are not rewritten on a later run.
+        if ($input->hasOption('strict') && $presets === null && !$strict) {
+            throw new \RuntimeException(Locale::choose(
+                'Mode ketat hanya dipilih saat proyek pertama kali disiapkan.',
+                'Strict mode is only chosen when a project is first set up.',
+            ));
+        }
+
+        // Asked first, so the other questions come in that language.
+        $language = $this->language($input, $output, $interactive);
 
         if ($preset === null && $presets !== null && $interactive) {
             $preset = $this->choose($output, Locale::choose('Jenis proyek', 'Project kind'), [
@@ -86,7 +102,25 @@ class InstallCommand extends DatabaseCommand
         }
 
         [$driver, $env, $manager] = $settings;
-        $this->writeEnv($env);
+
+        $strictNow = $input->hasOption('strict');
+
+        if (!$strictNow && !$strict && $presets !== null && $interactive) {
+            $strictNow = $this->confirm($output, Locale::choose(
+                'Mode ketat? PHP menolak jenis data yang tidak pas',
+                'Strict mode? PHP refuses values of the wrong type',
+            ), false);
+        }
+
+        $strict = $strict || $strictNow;
+        $git = Git::canStart($this->app()->basePath()) && ($input->hasOption('git') || ($interactive && $this->confirm(
+            $output,
+            Locale::choose('Buat repo Git?', 'Create a Git repository?'),
+            false,
+        )));
+
+        // Every question is answered; only now are files changed.
+        $this->writeEnv($env + ($language === null ? [] : ['APP_LOCALE' => $language]));
 
         if ($presets !== null) {
             if ($preset !== 'auth') {
@@ -99,12 +133,20 @@ class InstallCommand extends DatabaseCommand
             }
         }
 
+        if ($strict) {
+            $this->makeStrict();
+        }
+
         $this->migrate($output, $manager);
 
         if ($interactive && $preset === 'auth' && $this->isLocal() && class_exists('Database\\Seeders\\DatabaseSeeder')) {
             if ($this->ask($output, Locale::choose('Buat akun contoh? (y/t)', 'Create a sample account? (y/n)'), Locale::choose('t', 'n')) === 'y') {
                 (new SeedCommand())->handle($input, $output);
             }
+        }
+
+        if ($git) {
+            $this->startRepository($output);
         }
 
         $output->newLine();
@@ -121,6 +163,138 @@ class InstallCommand extends DatabaseCommand
         }
 
         return 0;
+    }
+
+    /**
+     * The language of --lang or the answer, or null to leave .env as it is.
+     * Messages from here on use it.
+     */
+    private function language(Input $input, Output $output, bool $interactive): ?string
+    {
+        $names = ['id' => 'Indonesia', 'en' => 'English'];
+
+        foreach (glob($this->app()->basePath('lang' . DIRECTORY_SEPARATOR . '*.php')) ?: [] as $file) {
+            $code = basename($file, '.php');
+
+            if (Locale::isValid($code)) {
+                $names[$code] ??= $code;
+            }
+        }
+
+        $language = $this->option($input, 'lang', array_map('strval', array_keys($names)));
+        $current = (string) Dotenv::get('APP_LOCALE', 'id');
+
+        if ($language === null && $interactive) {
+            $language = $this->choose($output, 'Bahasa / Language', $names, isset($names[$current]) ? $current : 'id');
+        }
+
+        if ($language !== null) {
+            $config = $this->app()->make('config');
+
+            if ($config instanceof Repository) {
+                $config->set('app.locale', $language);
+            }
+        }
+
+        return $language;
+    }
+
+    private function confirm(Output $output, string $question, bool $default): bool
+    {
+        $yes = Locale::choose('y', 'y');
+        $no = Locale::choose('t', 'n');
+        $answer = strtolower($this->ask($output, "{$question} ({$yes}/{$no})", $default ? $yes : $no));
+
+        return $answer === 'y' || $answer === 'ya' || $answer === 'yes';
+    }
+
+    private function configuredStrict(): bool
+    {
+        $config = $this->app()->basePath('config' . DIRECTORY_SEPARATOR . 'app.php');
+
+        return is_file($config) && preg_match("/'strict'\\s*=>\\s*true/", (string) file_get_contents($config)) === 1;
+    }
+
+    /**
+     * Declare strict types in the project's PHP files, and remember it for
+     * "make:".
+     */
+    private function makeStrict(): void
+    {
+        $files = [$this->app()->basePath('exora')];
+
+        foreach (['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'routes', 'tests'] as $directory) {
+            $path = $this->app()->basePath($directory);
+
+            if (!is_dir($path)) {
+                continue;
+            }
+
+            $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS));
+
+            foreach ($items as $item) {
+                $name = (string) $item;
+
+                // Not the templates, not cached config, and not through links.
+                if (str_ends_with($name, '.php') && !str_ends_with($name, '.exo.php') && !is_link($name)
+                    && !str_contains(str_replace('\\', '/', $name), '/bootstrap/cache/')) {
+                    $files[] = $name;
+                }
+            }
+        }
+
+        foreach ($files as $file) {
+            if (!is_file($file)) {
+                continue;
+            }
+
+            $code = (string) file_get_contents($file);
+
+            if (str_ends_with(str_replace('\\', '/', $file), '/config/app.php')) {
+                $code = (string) preg_replace("/('strict'\\s*=>\\s*)false/", '${1}true', $code);
+            }
+
+            file_put_contents($file, StrictTypes::add($code));
+        }
+
+        $config = $this->app()->make('config');
+
+        if ($config instanceof Repository) {
+            $config->set('app.strict', true);
+        }
+    }
+
+    private function startRepository(Output $output): void
+    {
+        $path = $this->app()->basePath();
+
+        if (!Git::init($path)) {
+            $output->error(Locale::choose('Repo Git tidak bisa dibuat.', 'The Git repository could not be created.'));
+
+            return;
+        }
+
+        if (Git::commit($path, 'Initial commit')) {
+            $output->success(Locale::choose('Repo Git dibuat dengan commit pertama.', 'Git repository created with a first commit.'));
+
+            return;
+        }
+
+        $output->writeln(Locale::choose(
+            'Repo Git dibuat, tetapi belum di-commit. Atur user.name dan user.email Git, lalu commit sendiri.',
+            'Git repository created, but nothing is committed. Set your Git user.name and user.email, then commit.',
+        ));
+    }
+
+    /**
+     * A database name made from the project's folder.
+     */
+    private function databaseName(): string
+    {
+        $name = (string) preg_replace('/[^a-z0-9]+/', '_', strtolower(basename($this->app()->basePath())));
+        $name = trim(substr($name, 0, 63), '_');
+
+        return $name !== '' ? $name : 'exora';
     }
 
     /**
@@ -318,7 +492,7 @@ class InstallCommand extends DatabaseCommand
         $defaults = [
             'DB_HOST' => '127.0.0.1',
             'DB_PORT' => self::PORTS[$driver],
-            'DB_DATABASE' => 'exora',
+            'DB_DATABASE' => $this->databaseName(),
             'DB_USERNAME' => $driver === 'mysql' ? 'root' : 'postgres',
             'DB_PASSWORD' => '',
         ];

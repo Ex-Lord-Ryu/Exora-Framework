@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Console\Lang;
 
+use Exora\Console\Support\StrictTypes;
 use Exora\Pdf\Wording;
 use Exora\Validation\Validator;
 
@@ -97,7 +98,7 @@ class Catalog
             $body .= '    ' . var_export((string) $key, true) . ' => ' . var_export($line, true) . ",\n";
         }
 
-        $header = "<?php\n\ndeclare(strict_types=1);\n\n// English text => " . $locale . ". An empty value shows the English text.\nreturn [\n";
+        $header = StrictTypes::apply("<?php\n\ndeclare(strict_types=1);\n\n// English text => " . $locale . ". An empty value shows the English text.\nreturn [\n");
         file_put_contents($path, $header . $body . "];\n");
     }
 
