@@ -15,6 +15,8 @@ $accounts = [
     'routes/auth.php',
     'app/Support/ActivityLog.php',
     'app/Support/VerificationMail.php',
+    'database/migrations/2026_12_23_000006_create_two_factor_secrets_table.php',
+    'tests/Feature/TwoFactorTest.php',
     'database/migrations/2026_12_23_000005_create_email_verification_tokens_table.php',
     'database/migrations/2026_12_23_000004_create_activities_table.php',
     'database/migrations/2026_12_23_000001_create_users_table.php',

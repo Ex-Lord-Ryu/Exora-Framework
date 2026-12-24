@@ -7,6 +7,7 @@ namespace Exora\Tests\Auth;
 use Exora\Auth\Middleware\Authenticate;
 use Exora\Auth\Middleware\EnsureEmailIsVerified;
 use Exora\Auth\Middleware\RedirectIfAuthenticated;
+use Exora\Auth\Totp;
 use Exora\Core\Application;
 use Exora\Core\DefaultProviders;
 use Exora\Core\Env\Dotenv;
@@ -87,7 +88,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -466,6 +467,64 @@ class SkeletonAuthTest extends TestCase
         $this->send('GET', '/reset-password/' . ($match[1] ?? ''));
         $this->post('/reset-password', ['token' => $match[1] ?? '', 'email' => 'baru@toko.test', 'password' => 'baru-sekali-9', 'password_confirmation' => 'baru-sekali-9']);
         $this->assertNotNull($this->userRow()['email_verified_at']);
+    }
+
+    public function test_two_factor_asks_for_a_code_that_works_once(): void
+    {
+        file_put_contents($this->base . '/.env', "AUTH_TWO_FACTOR=true\nAPP_KEY=base64:" . base64_encode(str_repeat('k', 32)) . "\n", FILE_APPEND);
+        Dotenv::clear();
+        $this->register();
+
+        // Set up: the password first, then a code from the "app".
+        $this->send('GET', '/account/security');
+        $this->assertRedirect('/account/two-factor', $this->post('/account/two-factor', ['two_factor_password' => 'rahasia123'], '/account/security'));
+        $page = (string) $this->send('GET', '/account/two-factor')->getBody();
+        $this->assertStringContainsString('<svg', $page);
+        $this->assertSame(1, preg_match('#<code>([A-Z2-7 ]{39})</code>#', $page, $match));
+        $secret = str_replace(' ', '', $match[1] ?? '');
+        $this->assertStringNotContainsString($secret, (string) json_encode($this->connection()->table('two_factor_secrets')->first()));
+
+        $step = intdiv(time(), Totp::PERIOD);
+        $this->post('/account/two-factor/confirm', ['code' => Totp::code($secret, $step - 1)], '/account/two-factor');
+        $security = (string) $this->send('GET', '/account/security')->getBody();
+        preg_match_all('#<code>([0-9a-f]{5}-[0-9a-f]{5})</code>#', $security, $codes);
+        $this->assertCount(8, $codes[1]);
+        $backup = $codes[1][0];
+
+        // The password alone no longer opens anything.
+        $this->post('/logout');
+        $this->cookies = [];
+        $this->send('GET', '/login');
+        $this->assertRedirect('/two-factor', $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']));
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+        $this->assertSame(200, $this->send('GET', '/two-factor')->getStatusCode());
+
+        // The code used to set up does not work again; a newer one does, once.
+        $this->post('/two-factor', ['code' => Totp::code($secret, $step - 1)], '/two-factor');
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+        $this->send('GET', '/two-factor');
+        $this->assertRedirect('/dashboard', $this->post('/two-factor', ['code' => Totp::code($secret, $step)]));
+
+        foreach ([['/dashboard', $backup], ['/two-factor', $backup]] as [$expected, $code]) {
+            $this->cookies = [];
+            $this->send('GET', '/login');
+            $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']);
+            $this->send('GET', '/two-factor');
+            $response = $this->post('/two-factor', ['code' => $code], '/two-factor');
+            $this->assertRedirect($expected, $response);
+        }
+
+        // Guessing is stopped for the account.
+        for ($i = 0; $i < 6; $i++) {
+            $this->post('/two-factor', ['code' => 'aaaaa-bbbbb'], '/two-factor');
+        }
+
+        $this->assertStringContainsString('Terlalu banyak percobaan', (string) $this->send('GET', '/two-factor')->getBody());
+    }
+
+    public function test_without_a_password_step_the_code_page_sends_you_to_login(): void
+    {
+        $this->assertRedirect('/login', $this->send('GET', '/two-factor'));
     }
 
     private function mailLog(): string

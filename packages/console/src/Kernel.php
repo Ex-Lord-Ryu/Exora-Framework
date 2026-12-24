@@ -42,6 +42,7 @@ use Exora\Console\Commands\SeedCommand;
 use Exora\Console\Commands\ServeCommand;
 use Exora\Console\Commands\StorageLinkCommand;
 use Exora\Console\Commands\TinkerCommand;
+use Exora\Console\Commands\TwoFactorDisableCommand;
 use Exora\Console\Commands\UpCommand;
 use Exora\Console\Commands\ViewClearCommand;
 use Exora\Core\Application as Container;
@@ -120,6 +121,7 @@ class Kernel
             new DbBackupCommand(),
             new RouteCacheCommand(),
             new RouteClearCommand(),
+            new TwoFactorDisableCommand(),
             new TinkerCommand(),
             new RouteListCommand(),
             new ConfigCacheCommand(),

@@ -86,6 +86,21 @@ class AuthServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(TwoFactor::class, function (Application $app): TwoFactor {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            return new TwoFactor(
+                $manager->connection(),
+                (string) $app->config('app.key', ''),
+                filter_var($app->config('auth.two_factor', false), FILTER_VALIDATE_BOOLEAN),
+                (string) $app->config('auth.two_factor_table', 'two_factor_secrets'),
+            );
+        });
+
         $this->app->singleton(AuthManager::class, function (Application $app): AuthManager {
             return new AuthManager($app);
         });

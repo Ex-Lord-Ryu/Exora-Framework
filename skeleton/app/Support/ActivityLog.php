@@ -64,6 +64,8 @@ class ActivityLog
             'password' => __('Password changed'),
             'password_reset' => __('Password reset'),
             'email_verified' => __('Email verified'),
+            'two_factor_on' => __('Two-factor authentication turned on'),
+            'two_factor_off' => __('Two-factor authentication turned off'),
             'logout_others' => __('Other devices signed out'),
             default => $action,
         };

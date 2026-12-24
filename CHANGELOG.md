@@ -16,6 +16,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 - Verifikasi email (mati sampai `AUTH_VERIFY_EMAIL=true`) dengan middleware
   `verified`.
+- Verifikasi dua langkah dengan aplikasi autentikator dan kode cadangan
+  (`AUTH_TWO_FACTOR=true`), `two-factor:disable`, dan `QrCode::svg`.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).

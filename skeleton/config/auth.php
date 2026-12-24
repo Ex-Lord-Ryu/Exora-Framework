@@ -13,6 +13,8 @@ return [
     // New accounts must open a link sent to their address before the dashboard.
     'verify_email' => env('AUTH_VERIFY_EMAIL', false),
     'verification_minutes' => 60,
+    // Lets people add a code from an authenticator app to their login.
+    'two_factor' => env('AUTH_TWO_FACTOR', false),
     // Where attempt limits are counted. Tests use a folder of their own.
     'rate_limit_path' => env('RATE_LIMIT_PATH') ?: dirname(__DIR__) . '/storage/rate-limits',
     'policies' => [],

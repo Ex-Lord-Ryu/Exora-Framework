@@ -28,7 +28,7 @@ php exora install --preset=web --db=mysql     # atau langsung
 
 | `--preset` | Isi |
 | --- | --- |
-| `auth` | Daftar, masuk, lupa password, dasbor, profil; verifikasi email opsional (`AUTH_VERIFY_EMAIL`) |
+| `auth` | Daftar, masuk, lupa password, dasbor, profil; verifikasi email (`AUTH_VERIFY_EMAIL`) dan 2FA (`AUTH_TWO_FACTOR`) opsional |
 | `web` | Beranda dan Tentang, tanpa akun dan tabel `users` |
 | `api` | Satu route web dan `/api/health` |
 

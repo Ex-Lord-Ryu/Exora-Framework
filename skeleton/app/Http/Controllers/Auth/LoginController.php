@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Support\ActivityLog;
+use Exora\Auth\TwoFactor;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -14,7 +15,7 @@ class LoginController extends AuthController
         return view('auth.login');
     }
 
-    public function store(Request $request): Response
+    public function store(Request $request, TwoFactor $twoFactor): Response
     {
         $email = $this->inputEmail($request);
         $data = validate(
@@ -29,11 +30,24 @@ class LoginController extends AuthController
 
         $credentials = ['email' => $email, 'password' => $data['password']];
 
-        if (!$this->guard()->attempt($credentials, (bool) $request->input('remember'))) {
+        $user = $this->guard()->validate($credentials);
+
+        if ($user === null) {
             $this->fail('email', __('Wrong email or password.'));
         }
 
         $this->limiter->clear($key);
+        $remember = (bool) $request->input('remember');
+
+        // Not logged in yet: only remembered until the code is given.
+        if ($twoFactor->enabled($user)) {
+            session()->regenerate();
+            TwoFactorChallengeController::begin($user, $remember);
+
+            return Response::redirect('/two-factor');
+        }
+
+        $this->guard()->login($user, $remember);
         ActivityLog::record($this->guard()->id(), 'login', $request);
 
         return Response::redirect((string) config('auth.home', '/'));

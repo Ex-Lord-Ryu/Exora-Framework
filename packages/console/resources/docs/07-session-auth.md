@@ -131,3 +131,40 @@ Schema::table('users', function (Blueprint $table): void {
     $table->timestamp('email_verified_at')->nullable();
 });
 ```
+
+## Verifikasi dua langkah (2FA)
+
+Mati secara bawaan. Pada proyek berjenis "Dengan akun", nyalakan di `.env`
+(`APP_KEY` harus terisi):
+
+```
+AUTH_TWO_FACTOR=true
+```
+
+Tiap pengguna lalu menyalakannya sendiri di halaman Keamanan: memindai QR
+dengan aplikasi autentikator, memasukkan 6 angka, dan menyimpan 8 kode
+cadangan. Setelah itu, password saja tidak cukup untuk masuk.
+
+- Tiap kode hanya berlaku sekali, dan tebakan dibatasi 5 kali per 5 menit per akun.
+- Rahasianya dienkripsi dengan `APP_KEY`. **Kalau `APP_KEY` diganti**, kode dari
+  aplikasi tidak cocok lagi; hanya kode cadangan yang masih berlaku.
+- Token API (`auth:token`) tidak meminta kode.
+- Mengubah `AUTH_TWO_FACTOR` kembali ke `false` hanya menutup pendaftaran; akun
+  yang sudah memakainya tetap diminta kode.
+- Jam server harus tepat (selisih lebih dari 30 detik membuat kode ditolak).
+
+Pengguna kehilangan ponsel **dan** kode cadangannya (pastikan dulu memang dia):
+
+```bash
+php exora two-factor:disable nama@contoh.com
+```
+
+Di kode: `Exora\Auth\TwoFactor` (`enabled`, `verify`, `disable`), dan
+`$guard->validate($credentials)` memeriksa password tanpa memasukkan orangnya.
+QR untuk keperluan lain: `Exora\Pdf\QrCode::svg($teks)`.
+
+Proyek yang dibuat sebelum 1.4: salin dari skeleton 1.4 migration
+`create_two_factor_secrets_table`, `TwoFactorChallengeController`,
+`TwoFactorController`, view `auth/two-factor` dan `account/two-factor`, bagian
+2FA di halaman Keamanan, route-nya, dan perubahan `LoginController` serta
+`SecurityController`.
