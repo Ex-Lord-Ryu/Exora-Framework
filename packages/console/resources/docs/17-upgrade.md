@@ -1,0 +1,116 @@
+# Upgrade dari 1.0.x ke 1.2.0
+
+Cadangkan database sebelum mulai.
+
+## 1. Wajib
+
+**PHP 8.3 atau lebih baru.** Cek dengan `php -v`.
+
+Di `composer.json` proyek:
+
+```json
+"require": {
+    "php": "^8.3",
+    "exora/exora": "^1.2"
+}
+```
+
+```bash
+composer update exora/exora
+php exora view:clear
+```
+
+## 2. Periksa sebelum dipakai di server
+
+**"Ingat saya".** Bila aplikasi memanggil `login()` atau `attempt()` dengan
+`remember = true`, buat tabel `remember_tokens` dulu, atau login gagal dengan
+error database:
+
+```bash
+php exora make:migration create_remember_tokens_table
+```
+
+```php
+Schema::create('remember_tokens', function (Blueprint $table): void {
+    $table->id();
+    $table->integer('user_id')->index();
+    $table->string('token_hash')->unique();
+    $table->string('password_hash');
+    $table->integer('expires_at')->index();
+});
+```
+
+```bash
+php exora migrate
+```
+
+**Antrian.** Job yang belum selesai setelah `retry_after` (bawaan 90 detik)
+diberikan lagi ke worker lain. Bila ada job yang lebih lama, naikkan di
+`config/queue.php`. Job yang tersangkut sejak sebelum upgrade juga akan
+dijalankan lagi; periksa tabel `jobs` lebih dulu.
+
+**Nama fungsi.** Framework kini menyediakan `__()`, `storage()`, dan
+`mailer()`. Hapus atau ganti nama fungsi global proyek yang sama.
+
+**Guard sendiri.** `SessionStoreAdapter::REMEMBER_KEY` dihapus, dan
+`rememberUser()` kini menerima token, bukan ID user.
+
+**Halaman error.** Bila `resources/views/errors/{status}.exo.php` ada, file
+itu sekarang dipakai.
+
+## 3. Disarankan
+
+Tanpa langkah ini aplikasi tetap jalan, tetapi `install`, `doctor`,
+`storage()`, dan `mailer()` belum tersedia.
+
+`bootstrap/app.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use App\Providers\AppServiceProvider;
+use Exora\Core\Application;
+use Exora\Core\DefaultProviders;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$app = new Application(dirname(__DIR__));
+$app->registerProviders([...DefaultProviders::all(), AppServiceProvider::class]);
+$app->bootstrap();
+
+return $app;
+```
+
+`exora` (command buatan sendiri dimasukkan ke `console([...])`):
+
+```php
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Exora\Console\Kernel;
+
+$app = require __DIR__ . '/bootstrap/app.php';
+
+exit((new Kernel($app))->console()->run());
+```
+
+Untuk middleware `guest`, tambahkan alias di `public/index.php`:
+
+```php
+'guest' => \Exora\Auth\Middleware\RedirectIfAuthenticated::class,
+```
+
+Untuk file dan email, salin `config/filesystems.php` dan `config/mail.php` dari
+[skeleton](https://github.com/Ex-Lord-Ryu/Exora-Skeleton).
+
+Lalu jalankan `php exora doctor`.
+
+## Halaman auth dan dasbor
+
+Halaman bawaan 1.2.0 (daftar, masuk, dasbor, profil) ada di skeleton, bukan di
+framework, jadi **tidak muncul** lewat `composer update`. Cara termudah
+melihatnya: buat proyek baru, lalu salin file yang diperlukan.

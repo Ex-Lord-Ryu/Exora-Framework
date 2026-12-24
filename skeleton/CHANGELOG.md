@@ -7,6 +7,10 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+Butuh `exora/exora` 1.2.
+
 ### Ditambah
 
 - `composer create-project` menjalankan `php exora install` (`--preset`,
