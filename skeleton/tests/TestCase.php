@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase as BaseTestCase;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * Menjalankan aplikasi tanpa server, dengan database SQLite sementara.
- * Database di .env tidak disentuh.
+ * Runs the application without a server, on a temporary SQLite database.
+ * The database in .env is never touched.
  */
 abstract class TestCase extends BaseTestCase
 {
@@ -34,8 +34,8 @@ abstract class TestCase extends BaseTestCase
         }
 
         $app = $this->app();
-        // Config yang di-cache mengabaikan env di atas.
-        $this->assertSame($this->database, $app->config('database.connections.sqlite.database'), 'Hapus bootstrap/cache/config.php sebelum menjalankan test.');
+        // A cached config would ignore the environment above.
+        $this->assertSame($this->database, $app->config('database.connections.sqlite.database'), 'Delete bootstrap/cache/config.php before running the tests.');
 
         $db = $app->make(DatabaseManager::class);
         $this->assertInstanceOf(DatabaseManager::class, $db);
@@ -59,7 +59,7 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Kirim formulir memakai token CSRF dari halaman terakhir yang dibuka.
+     * Submit a form with the CSRF token of the last page opened.
      *
      * @param array<string, string> $data
      */

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// Dipakai "php exora install" untuk jenis proyek selain "auth".
-// Folder install/ dihapus setelah jenis proyek dipilih.
+// Used by "php exora install" for project kinds other than "auth".
+// The install/ folder is removed once a kind is chosen.
 
 $accounts = [
     'app/Http/Controllers/Auth',
@@ -37,6 +37,7 @@ return [
         'delete' => [
             ...$accounts,
             'app/Http/Controllers/HomeController.php',
+            'app/Http/Controllers/LocaleController.php',
             'resources/views/home.exo.php',
             'resources/views/about.exo.php',
             'resources/views/layouts',

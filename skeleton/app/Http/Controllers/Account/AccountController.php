@@ -32,7 +32,7 @@ abstract class AccountController extends AuthController
     }
 
     /**
-     * Pastikan yang meminta tahu passwordnya, dengan jumlah percobaan dibatasi.
+     * Make sure the requester knows the password, with a limit on attempts.
      */
     protected function confirmPassword(Request $request, string $field): void
     {

@@ -11,12 +11,12 @@
         <span class="menu__name">{{ $account->name }}</span>
     </summary>
     <div class="menu__list">
-        <a href="/profile">{{ __('Profil') }}</a>
-        <a href="/account/security">{{ __('Keamanan') }}</a>
-        <a href="/">{{ __('Lihat situs') }}</a>
+        <a href="/profile">{{ __('Profile') }}</a>
+        <a href="/account/security">{{ __('Security') }}</a>
+        <a href="/">{{ __('View site') }}</a>
         <form method="post" action="/logout">
             {!! csrf_field() !!}
-            <button type="submit">{{ __('Keluar') }}</button>
+            <button type="submit">{{ __('Log out') }}</button>
         </form>
     </div>
 </details>

@@ -1,6 +1,6 @@
 {{--
-    Tabel data. Wajib: $caption, $headings, $rows (baris berisi teks), $empty.
-    Di layar sempit tabel digeser ke samping.
+    Data table. Required: $caption, $headings, $rows (rows of text), $empty.
+    On narrow screens the table scrolls sideways.
 --}}
 @if($rows === [])
     <p class="empty">{{ $empty }}</p>

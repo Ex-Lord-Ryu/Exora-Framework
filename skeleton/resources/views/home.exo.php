@@ -6,11 +6,11 @@
     <section class="hero grid-bg">
         <div class="container">
             <div>
-                <h1>{{ __('Aplikasi Anda sudah jalan.') }}</h1>
-                <p class="hero__lead">{{ __('Database, email, dan penyimpanan file sudah tersambung. Tinggal tulis fitur Anda.') }}</p>
+                <h1>{{ __('Your application is running.') }}</h1>
+                <p class="hero__lead">{{ __('Database, mail, and file storage are wired up. All that is left is your features.') }}</p>
                 <div class="actions">
-                    <a class="button" href="/about">{{ __('Mulai dari sini') }}</a>
-                    <a class="button button--secondary" href="/api/health">{{ __('Cek API') }}</a>
+                    <a class="button" href="/about">{{ __('Start here') }}</a>
+                    <a class="button button--secondary" href="/api/health">{{ __('Check the API') }}</a>
                 </div>
             </div>
             <div class="terminal invert">
@@ -23,16 +23,16 @@
     <div class="container">
         <div class="features">
             <div>
-                <h3>{{ __('Tiga database') }}</h3>
-                <p>{{ __('SQLite, MySQL, atau PostgreSQL.') }}</p>
+                <h3>{{ __('Three databases') }}</h3>
+                <p>{{ __('SQLite, MySQL, or PostgreSQL.') }}</p>
             </div>
             <div>
-                <h3>{{ __('Email dan file') }}</h3>
-                <p>{{ __('Kirim lewat SMTP, simpan di luar folder public.') }}</p>
+                <h3>{{ __('Mail and files') }}</h3>
+                <p>{{ __('Send over SMTP, store outside the public folder.') }}</p>
             </div>
             <div>
-                <h3>{{ __('Terang dan gelap') }}</h3>
-                <p>{{ __('Ikut pengaturan perangkat, bisa diganti kapan saja.') }}</p>
+                <h3>{{ __('Light and dark') }}</h3>
+                <p>{{ __('Follows the device setting, switchable any time.') }}</p>
             </div>
         </div>
     </div>

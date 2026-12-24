@@ -1,9 +1,9 @@
 @extends('errors.layout')
 
 @section('heading')
-{{ __('Anda tidak punya akses') }}
+{{ __('You do not have access') }}
 @endsection
 
 @section('explanation')
-{{ __('Akun Anda tidak diizinkan membuka halaman ini.') }}
+{{ __('Your account is not allowed to open this page.') }}
 @endsection

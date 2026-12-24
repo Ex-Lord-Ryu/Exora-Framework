@@ -10,6 +10,9 @@ use Exora\Console\Commands\DocsCheckCommand;
 use Exora\Console\Commands\DoctorCommand;
 use Exora\Console\Commands\InstallCommand;
 use Exora\Console\Commands\KeyGenerateCommand;
+use Exora\Console\Commands\LangAddCommand;
+use Exora\Console\Commands\LangCheckCommand;
+use Exora\Console\Commands\LangTranslateCommand;
 use Exora\Console\Commands\MakeAgentCommand;
 use Exora\Console\Commands\MakeControllerCommand;
 use Exora\Console\Commands\MakeJobCommand;
@@ -73,6 +76,9 @@ class Kernel
             new ServeCommand(),
             new StorageLinkCommand(),
             new SeedCommand(),
+            new LangAddCommand(),
+            new LangCheckCommand(),
+            new LangTranslateCommand(),
             new MakeModelCommand(),
             new MakeControllerCommand(),
             new MakeMiddlewareCommand(),

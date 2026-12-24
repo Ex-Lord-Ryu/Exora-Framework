@@ -7,6 +7,15 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+### Ditambah
+
+- Tombol ganti bahasa (Indonesia dan Inggris); daftar bahasa di `APP_LOCALES`.
+
+### Diubah
+
+- Kunci terjemahan dan komentar kode kini berbahasa Inggris. Teks Indonesia
+  pindah ke `lang/id.php`.
+
 ## [1.2.1] - 2026-12-24
 
 ### Ditambah

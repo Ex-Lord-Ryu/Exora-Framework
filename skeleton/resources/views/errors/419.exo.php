@@ -1,9 +1,9 @@
 @extends('errors.layout')
 
 @section('heading')
-{{ __('Halaman sudah kedaluwarsa') }}
+{{ __('This page has expired') }}
 @endsection
 
 @section('explanation')
-{{ __('Muat ulang halaman sebelumnya, lalu kirim formulirnya lagi.') }}
+{{ __('Reload the previous page, then send the form again.') }}
 @endsection

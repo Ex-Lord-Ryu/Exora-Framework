@@ -1,9 +1,9 @@
 @extends('errors.layout')
 
 @section('heading')
-{{ __('Halaman tidak ditemukan') }}
+{{ __('Page not found') }}
 @endsection
 
 @section('explanation')
-{{ __('Alamatnya mungkin salah ketik, atau halamannya sudah dipindahkan.') }}
+{{ __('The address may be mistyped, or the page has moved.') }}
 @endsection

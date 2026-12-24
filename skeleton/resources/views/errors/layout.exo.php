@@ -7,6 +7,6 @@
         <p class="error-page__code invert grid-bg">{{ $status }}</p>
         <h1>@yield('heading')</h1>
         <p class="muted">@yield('explanation')</p>
-        <p><a class="button" href="/">{{ __('Ke beranda') }}</a></p>
+        <p><a class="button" href="/">{{ __('Go to home page') }}</a></p>
     </div>
 @endsection

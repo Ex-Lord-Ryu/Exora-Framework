@@ -21,6 +21,7 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [Excel dan CSV](15-excel.md) — export, baca, dan impor tanpa pustaka tambahan
 - [Instalasi dan pemeriksaan](16-install.md) — `install`, `doctor`, `storage:link`, `db:seed`
 - [Upgrade dari 1.0.x](17-upgrade.md)
+- [Bahasa](18-languages.md) — pilihan bahasa dan `lang:add`, `lang:check`, `lang:translate`
 
 ## Prinsip
 

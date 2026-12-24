@@ -6,6 +6,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+### Ditambah
+
+- Pengunjung bisa memilih bahasa: config `app.locales` dan cookie
+  `exora_locale`.
+- `php exora lang:add`, `lang:check`, dan `lang:translate` (opsional, memakai AI).
+- Pesan validasi bahasa lain diambil dari `lang/{kode}.php` aplikasi.
+
+### Diubah
+
+- Baris terjemahan yang kosong menampilkan teks aslinya.
+
 ## [1.2.1] - 2026-12-24
 
 ### Diperbaiki

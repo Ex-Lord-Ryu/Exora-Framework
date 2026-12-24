@@ -285,6 +285,28 @@ class SkeletonAuthTest extends TestCase
         }
     }
 
+    public function test_a_visitor_can_switch_language(): void
+    {
+        $this->assertStringContainsString('href="/locale/en"', (string) $this->send('GET', '/login')->getBody());
+
+        $this->assertRedirect('/login', $this->send('GET', '/locale/en', [], 'https://toko.test/login'));
+        $this->assertSame('en', $this->cookies['exora_locale']);
+        $html = (string) $this->send('GET', '/login')->getBody();
+        $this->assertStringContainsString('<html lang="en">', $html);
+        $this->assertStringContainsString('Forgot your password?', $html);
+        $this->assertStringContainsString('Page not found', (string) $this->send('GET', '/nothing-here')->getBody());
+
+        $this->post('/login', ['email' => '', 'password' => '']);
+        $this->assertStringContainsString('field is required', (string) $this->send('GET', '/login')->getBody());
+
+        // Another site as Referer only ever leads to a path on this one.
+        $this->assertRedirect('/phish', $this->send('GET', '/locale/id', [], 'https://evil.test/phish'));
+        $this->assertStringContainsString('Lupa password?', (string) $this->send('GET', '/login')->getBody());
+
+        $this->send('GET', '/locale/xx');
+        $this->assertSame('id', $this->cookies['exora_locale'], 'unknown languages are ignored');
+    }
+
     public function test_account_pages_need_a_login(): void
     {
         foreach (['/profile', '/profile/photo', '/account/security'] as $uri) {

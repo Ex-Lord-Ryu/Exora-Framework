@@ -1,7 +1,7 @@
 /*
- * Hitam dan putih, dengan satu ciri: bidang ".invert" selalu memakai warna
- * lawan dari tema yang aktif. Ubah warna di variabel --c-* (terang) dan
- * --i-* (lawannya). Nilai gelap ditulis dua kali: pengaturan sistem dan tombol.
+ * Black and white with one signature: ".invert" areas always use the
+ * opposite of the active theme. Change colours in the --c-* (light) and
+ * --i-* (inverse) variables. Dark values appear twice: system setting and button.
  */
 :root {
     color-scheme: light;
@@ -74,7 +74,12 @@ code { background: var(--soft); border-radius: 4px; padding: 0.1em 0.35em; }
     background-size: 32px 32px;
 }
 
-/* ---------- Kepala dan kaki ---------- */
+/* ---------- Language switcher ---------- */
+.language { display: grid; place-items: center; min-width: 2.25rem; height: 2.25rem; padding: 0 0.5rem; font-size: 0.8rem; font-weight: 700; color: inherit; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; }
+.language:hover { border-color: currentColor; }
+.auth__tools { display: flex; align-items: center; gap: 0.75rem; }
+
+/* ---------- Header and footer ---------- */
 .skip-link { position: absolute; left: -999rem; }
 .skip-link:focus { left: 1rem; top: 0.75rem; background: var(--bg); padding: 0.5rem 0.75rem; z-index: 10; }
 
@@ -144,7 +149,7 @@ main { flex: 1; }
 .features p { margin: 0; font-size: 0.95rem; opacity: 0.75; }
 
 /* ---------- Formulir ---------- */
-/* Halaman berisi satu formulir: masuk, daftar, dan sejenisnya. */
+/* Pages with a single form: log in, register, and the like. */
 .narrow { max-width: 25rem; margin-inline: auto; }
 .field { margin-bottom: 1.1rem; }
 .field label { display: block; margin-bottom: 0.4rem; font-size: 0.9rem; font-weight: 600; }
@@ -161,7 +166,7 @@ main { flex: 1; }
 .alert { margin-bottom: 1.5rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-left: 4px solid var(--ink); border-radius: var(--radius); background: var(--soft); }
 .alert--danger { border-left-color: var(--c-danger); }
 
-/* ---------- Halaman error ---------- */
+/* ---------- Error pages ---------- */
 .error-page { display: grid; justify-items: start; padding-block: 5rem; }
 .error-page__code { margin: 0 0 2rem; padding: 0.5rem 1.5rem; border-radius: var(--radius-lg); font: 800 clamp(3.5rem, 18vw, 7.5rem)/1.1 var(--display); letter-spacing: -0.04em; }
 
@@ -176,7 +181,7 @@ main { flex: 1; }
     *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* ---------- Halaman akun ---------- */
+/* ---------- Account pages ---------- */
 .auth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100vh; min-height: 100dvh; }
 .auth__panel { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 2rem 3.5rem 3.5rem; }
 .auth__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -195,12 +200,12 @@ main { flex: 1; }
     .auth__main { align-items: flex-start; padding-block: 2rem; }
 }
 
-/* Layar HP: logo dan tombol tema di baris pertama, menu di bawahnya. */
+/* Phones: logo and buttons on the first row, the menu below them. */
 @media (max-width: 560px) {
     .site-nav { order: 1; width: 100%; }
 }
 
-/* ---------- Dasbor dan pengaturan akun ---------- */
+/* ---------- Dashboard and account settings ---------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2rem; }
 .stat { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-lg); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
 a.stat:hover { border-color: var(--ink); transform: translateY(-2px); }
@@ -239,7 +244,7 @@ a.stat:hover { border-color: var(--ink); transform: translateY(-2px); }
     .panel__main { padding: 1.75rem 1.25rem; }
 }
 
-/* ---------- Topbar, menu user, tabel, dan dialog ---------- */
+/* ---------- Topbar, user menu, table, and dialog ---------- */
 .panel__body { min-width: 0; display: flex; flex-direction: column; }
 .topbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; padding: 0.5rem 2.5rem; background: var(--bg); border-bottom: 1px solid var(--line); }
 .topbar__end { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
@@ -266,7 +271,7 @@ a.stat:hover { border-color: var(--ink); transform: translateY(-2px); }
 .table tbody tr:hover { background: var(--soft); }
 .empty { padding: 2rem 1.25rem; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius-lg); max-width: none; }
 
-/* Tanpa JavaScript dialog tampil di tempatnya; dengan JavaScript jadi modal. */
+/* Without JavaScript a dialog sits in place; with it, it is a modal. */
 .modal { position: static; width: 100%; margin: 1rem 0 0; padding: 0; color: inherit; background: var(--bg); border: 0; }
 .js .modal:not(:modal) { display: none; }
 .modal:modal { position: fixed; width: min(26rem, calc(100vw - 2rem)); margin: auto; padding: 1.75rem; border: 1px solid var(--line); border-radius: var(--radius-lg); }
@@ -278,7 +283,7 @@ a.stat:hover { border-color: var(--ink); transform: translateY(-2px); }
 @media (max-width: 820px) {
     .topbar { padding-inline: 1.25rem; }
     .menu__name { display: none; }
-    /* Menu samping menjadi laci yang bisa ditutup. */
+    /* The side menu becomes a drawer that can be closed. */
     .js .panel { grid-template-rows: auto; }
     .js .side { position: fixed; top: 0; bottom: 0; left: 0; z-index: 10; width: min(16rem, 80vw); height: 100vh; height: 100dvh; visibility: hidden; transform: translateX(-100%); transition: transform 0.25s, visibility 0s 0.25s; }
     .js .side__nav { display: grid; }

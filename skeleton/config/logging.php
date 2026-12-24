@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    // file = storage/logs, stderr = terminal, null = tidak dicatat
+    // file = storage/logs, stderr = terminal, null = not recorded
     'default' => env('LOG_CHANNEL') ?: 'file',
 
     // debug, info, notice, warning, error, critical, alert, emergency

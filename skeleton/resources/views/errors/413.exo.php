@@ -1,9 +1,9 @@
 @extends('errors.layout')
 
 @section('heading')
-{{ __('Kiriman terlalu besar') }}
+{{ __('Upload too large') }}
 @endsection
 
 @section('explanation')
-{{ __('Perkecil file yang diunggah, lalu coba lagi.') }}
+{{ __('Use a smaller file, then try again.') }}
 @endsection

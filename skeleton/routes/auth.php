@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Halaman akun. Dimuat dari routes/web.php, jadi memakai session dan CSRF.
+// Account pages. Loaded from routes/web.php, so they get the session and CSRF.
 
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SecurityController;
@@ -21,7 +21,7 @@ Route::group(['middleware' => ['guest']], function (): void {
     Route::post('/forgot-password', [PasswordResetController::class, 'email']);
 });
 
-// Di luar "guest": tautan dari email harus bisa dibuka walau sedang masuk.
+// Outside "guest": an emailed link must open even while signed in.
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'update']);
 

@@ -1,4 +1,4 @@
-// Dimuat di <head> supaya tema tersimpan diterapkan sebelum halaman tampil.
+// Loaded in <head> so a saved theme applies before the page paints.
 (function () {
     var root = document.documentElement;
 
@@ -10,13 +10,13 @@
         return root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     }
 
-    // Menandai bahwa JavaScript jalan, untuk menu samping dan dialog.
+    // Marks that JavaScript runs, for the side menu and dialogs.
     root.classList.add('js');
 
     var theme = saved();
     if (theme === 'dark' || theme === 'light') { root.dataset.theme = theme; }
 
-    // Tema baru menyebar melingkar dari tombol, bila browser mendukung.
+    // The new theme spreads in a circle from the button, where supported.
     function spread(button, apply) {
         if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
             apply();
@@ -37,7 +37,7 @@
     }
 
     function themeButton(button) {
-        // Label tombol menyebut tema yang akan dipakai.
+        // The label names the theme the button will switch to.
         function label() {
             var text = current() === 'dark' ? button.dataset.toLight : button.dataset.toDark;
             button.setAttribute('aria-label', text);
@@ -54,7 +54,7 @@
                 label();
             });
 
-            try { localStorage.setItem('theme', next); } catch (e) { /* mode privat */ }
+            try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
         });
     }
 
@@ -70,7 +70,7 @@
         });
     }
 
-    // Laci menu samping di layar sempit.
+    // Side menu drawer on narrow screens.
     function sideMenu(open) {
         var panel = open.closest('.panel');
         var side = document.getElementById(open.getAttribute('aria-controls'));
@@ -92,7 +92,7 @@
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && panel.classList.contains('side-open')) { toggle(false); }
         });
-        // Jendela dilebarkan saat laci terbuka: halaman tidak boleh tetap terkunci.
+        // Window widened with the drawer open: the page must not stay locked.
         matchMedia('(min-width: 821px)').addEventListener('change', function (query) {
             if (query.matches) {
                 panel.classList.remove('side-open');
@@ -102,7 +102,7 @@
         });
     }
 
-    // Menu user tertutup saat klik di luar atau menekan Escape.
+    // The user menu closes on an outside click or Escape.
     function popup(menu) {
         document.addEventListener('click', function (event) {
             if (!menu.contains(event.target)) { menu.open = false; }
