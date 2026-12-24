@@ -1,4 +1,4 @@
-# Exora Framework 1.2 — Panduan
+# Exora Framework 1.3 — Panduan
 
 Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update framework tidak menimpa `docs/` milik aplikasi Anda.
 
@@ -17,10 +17,12 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [Console](11-console.md) — daftar perintah `php exora`
 - [Testing dan Kualitas](12-testing.md) — PHPUnit, PHPStan, benchmark
 - [File dan Email](13-storage-mail.md) — disk lokal, driver `log` dan `smtp`
-- [Export PDF](14-pdf.md) — dari view, dengan `dompdf/dompdf`
-- [Excel dan CSV](15-excel.md) — export, baca, dan impor tanpa pustaka tambahan
+- [PDF](14-pdf.md) — `Pdf::make()` tanpa Dompdf, atau dari view dengan Dompdf
+- [Excel dan CSV](15-excel.md) — desain, PivotTable, merapikan file, dan impor tanpa pustaka tambahan
 - [Instalasi dan pemeriksaan](16-install.md) — `install`, `doctor`, `storage:link`, `db:seed`
-- [Upgrade dari 1.0.x](17-upgrade.md)
+- [Upgrade](17-upgrade.md) — dari 1.2.x dan 1.0.x
+- [Bahasa](18-languages.md) — pilihan bahasa dan `lang:add`, `lang:check`, `lang:translate`
+- [Gambar](19-images.md) — perkecil dan simpan ulang unggahan
 
 ## Prinsip
 

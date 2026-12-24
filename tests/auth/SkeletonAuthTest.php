@@ -285,6 +285,28 @@ class SkeletonAuthTest extends TestCase
         }
     }
 
+    public function test_a_visitor_can_switch_language(): void
+    {
+        $this->assertStringContainsString('href="/locale/en"', (string) $this->send('GET', '/login')->getBody());
+
+        $this->assertRedirect('/login', $this->send('GET', '/locale/en', [], 'https://toko.test/login'));
+        $this->assertSame('en', $this->cookies['exora_locale']);
+        $html = (string) $this->send('GET', '/login')->getBody();
+        $this->assertStringContainsString('<html lang="en">', $html);
+        $this->assertStringContainsString('Forgot your password?', $html);
+        $this->assertStringContainsString('Page not found', (string) $this->send('GET', '/nothing-here')->getBody());
+
+        $this->post('/login', ['email' => '', 'password' => '']);
+        $this->assertStringContainsString('field is required', (string) $this->send('GET', '/login')->getBody());
+
+        // Another site as Referer only ever leads to a path on this one.
+        $this->assertRedirect('/phish', $this->send('GET', '/locale/id', [], 'https://evil.test/phish'));
+        $this->assertStringContainsString('Lupa password?', (string) $this->send('GET', '/login')->getBody());
+
+        $this->send('GET', '/locale/xx');
+        $this->assertSame('id', $this->cookies['exora_locale'], 'unknown languages are ignored');
+    }
+
     public function test_account_pages_need_a_login(): void
     {
         foreach (['/profile', '/profile/photo', '/account/security'] as $uri) {
@@ -321,22 +343,29 @@ class SkeletonAuthTest extends TestCase
         // Text with an image name, and an image that is too large.
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', 'bukan gambar')]);
         $this->assertStringContainsString('JPG, PNG, atau WebP', (string) $this->send('GET', '/profile')->getBody());
-        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', $png . str_repeat('0', 2 * 1024 * 1024))]);
-        $this->assertStringContainsString('paling besar 2 MB', (string) $this->send('GET', '/profile')->getBody());
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', $png . str_repeat('0', 10 * 1024 * 1024))]);
+        // 10 MB with gd, but never more than php.ini allows: often only 2 MB.
+        $limit = min(extension_loaded('gd') ? 10 * 1024 * 1024 : 2 * 1024 * 1024, ini_parse_quantity((string) ini_get('upload_max_filesize')) ?: PHP_INT_MAX);
+        $this->assertStringContainsString('paling besar ' . intdiv($limit, 1024 * 1024) . ' MB', (string) $this->send('GET', '/profile')->getBody());
         $this->assertNull($this->userRow()['avatar'] ?? null);
 
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('../../nakal.png', $png)]);
         $first = (string) ($this->userRow()['avatar'] ?? '');
-        $this->assertMatchesRegularExpression('#^avatars/[a-f0-9]{40}\.png$#', $first);
+        $this->assertMatchesRegularExpression('#^avatars/[a-f0-9]{40}\.jpg$#', $first);
         $this->assertFileExists($this->base . '/storage/app/private/' . $first);
 
         $photo = $this->send('GET', '/profile/photo');
-        $this->assertSame('image/png', $photo->getHeaderLine('Content-Type'));
-        $this->assertSame($png, (string) $photo->getBody());
+        $this->assertSame('image/jpeg', $photo->getHeaderLine('Content-Type'));
 
+        // A large photo is stored small and square.
+        $large = imagecreatetruecolor(1200, 900);
+        ob_start();
+        imagepng($large);
         $this->send('GET', '/profile');
-        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('baru.png', $png)]);
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('baru.png', (string) ob_get_clean())]);
         $this->assertFileDoesNotExist($this->base . '/storage/app/private/' . $first);
+        $size = getimagesizefromstring((string) $this->send('GET', '/profile/photo')->getBody());
+        $this->assertSame([512, 512], [$size[0] ?? 0, $size[1] ?? 0]);
     }
 
     public function test_changing_the_password_ends_other_sessions_but_not_this_one(): void

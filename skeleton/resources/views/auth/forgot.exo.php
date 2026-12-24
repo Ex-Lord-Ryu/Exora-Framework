@@ -1,19 +1,19 @@
 @extends('layouts.auth')
 
-@section('title', __('Lupa password'))
+@section('title', __('Forgot password'))
 @section('heading')
-{{ __('Tidak apa-apa.') }}
+{{ __('No problem.') }}
 @endsection
 @section('lead')
-{{ __('Kami kirim tautan untuk membuat password baru.') }}
+{{ __('We will send a link to choose a new password.') }}
 @endsection
 
 @section('form')
-    <h2>{{ __('Lupa password') }}</h2>
+    <h2>{{ __('Forgot password') }}</h2>
     <form method="post" action="/forgot-password">
         {!! csrf_field() !!}
         @include('components.field', ['name' => 'email', 'label' => __('Email'), 'type' => 'email', 'autocomplete' => 'username'])
-        <button type="submit" class="button button--block">{{ __('Kirim tautan') }}</button>
+        <button type="submit" class="button button--block">{{ __('Send link') }}</button>
     </form>
-    <p class="form-foot muted"><a href="/login">{{ __('Kembali ke halaman masuk') }}</a></p>
+    <p class="form-foot muted"><a href="/login">{{ __('Back to log in') }}</a></p>
 @endsection

@@ -1,9 +1,9 @@
 @extends('errors.layout')
 
 @section('heading')
-{{ __('Ada masalah di server') }}
+{{ __('Something went wrong on the server') }}
 @endsection
 
 @section('explanation')
-{{ __('Coba lagi beberapa saat lagi. Kejadian ini sudah dicatat.') }}
+{{ __('Try again in a little while. The problem has been logged.') }}
 @endsection

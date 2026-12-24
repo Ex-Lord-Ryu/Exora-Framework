@@ -13,6 +13,9 @@
         <testsuite name="Http">
             <directory>tests/http</directory>
         </testsuite>
+        <testsuite name="Image">
+            <directory>tests/image</directory>
+        </testsuite>
         <testsuite name="Database">
             <directory>tests/database</directory>
         </testsuite>

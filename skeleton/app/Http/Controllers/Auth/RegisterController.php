@@ -33,7 +33,7 @@ class RegisterController extends AuthController
                 'password' => 'required|string|min:8|max:200|confirmed',
             ],
             [],
-            ['name' => __('nama')],
+            ['name' => __('name')],
         );
 
         $user = $this->users()->create([

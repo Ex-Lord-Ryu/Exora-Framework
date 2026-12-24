@@ -31,19 +31,19 @@ class SecurityController extends AccountController
         $this->replaceHash($request, (string) $data['password']);
         ActivityLog::record($this->user()->getAuthIdentifier(), 'password', $request);
 
-        return $this->back('/account/security', __('Password diganti. Perangkat lain sudah keluar.'));
+        return $this->back('/account/security', __('Password changed. Other devices are signed out.'));
     }
 
     public function logoutOthers(Request $request): Response
     {
         $this->confirmPassword($request, 'logout_password');
 
-        // Hash baru untuk password yang sama: session dan "ingat saya" lama
-        // terikat pada hash lama, jadi semuanya berakhir.
+        // A new hash of the same password: older sessions and "remember me"
+        // logins are tied to the old hash, so all of them end.
         $this->replaceHash($request, (string) $request->input('logout_password'));
         ActivityLog::record($this->user()->getAuthIdentifier(), 'logout_others', $request);
 
-        return $this->back('/account/security', __('Perangkat lain sudah keluar.'));
+        return $this->back('/account/security', __('Other devices are signed out.'));
     }
 
     public function destroy(Request $request): Response
@@ -65,11 +65,11 @@ class SecurityController extends AccountController
             storage('local')->delete($avatar);
         }
 
-        return $this->back('/login', __('Akun Anda sudah dihapus.'));
+        return $this->back('/login', __('Your account has been deleted.'));
     }
 
     /**
-     * Simpan hash baru lalu masuk lagi, supaya perangkat ini tetap masuk.
+     * Store the new hash and log in again, so this device stays signed in.
      */
     private function replaceHash(Request $request, string $password): void
     {

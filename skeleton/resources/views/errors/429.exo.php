@@ -1,9 +1,9 @@
 @extends('errors.layout')
 
 @section('heading')
-{{ __('Terlalu banyak percobaan') }}
+{{ __('Too many attempts') }}
 @endsection
 
 @section('explanation')
-{{ __('Tunggu sebentar, lalu coba lagi.') }}
+{{ __('Wait a moment, then try again.') }}
 @endsection

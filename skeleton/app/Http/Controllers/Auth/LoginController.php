@@ -24,7 +24,7 @@ class LoginController extends AuthController
             ['email' => 'required|email', 'password' => 'required|string|max:200'],
         );
 
-        // Per akun dari satu alamat, dan per alamat untuk semua akun.
+        // Per account from one address, and per address across all accounts.
         $key = 'login|' . $email . '|' . $request->ip();
         $this->throttle($key, 5, 60);
         $this->throttle('login|' . $request->ip(), 30, 60);
@@ -32,7 +32,7 @@ class LoginController extends AuthController
         $credentials = ['email' => $email, 'password' => $data['password']];
 
         if (!$this->guard()->attempt($credentials, (bool) $request->input('remember'))) {
-            $this->fail('email', __('Email atau password salah.'));
+            $this->fail('email', __('Wrong email or password.'));
         }
 
         $this->limiter->clear($key);

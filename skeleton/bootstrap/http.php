@@ -10,7 +10,7 @@ use Exora\Http\Router\Router;
 use Exora\Session\Middleware\StartSession;
 use Exora\Session\Middleware\VerifyCsrfToken;
 
-// Dipakai public/index.php dan tests/, supaya route dan middleware-nya sama.
+// Used by public/index.php and tests/, so both get the same routes and middleware.
 return static function (Application $app): HttpKernel {
     $router = new Router();
     $app->instance(Router::class, $router);

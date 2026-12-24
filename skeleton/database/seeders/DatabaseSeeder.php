@@ -9,15 +9,15 @@ use Exora\Database\DB;
 use Exora\Database\Seeder;
 
 /**
- * Jalankan dengan: php exora db:seed
+ * Run with: php exora db:seed
  */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Akun contoh hanya untuk komputer pengembang.
+        // The sample account is for developer machines only.
         if (config('app.env') !== 'local') {
-            echo 'Akun contoh hanya dibuat bila APP_ENV=local.' . PHP_EOL;
+            echo __('A sample account is only created when APP_ENV=local.') . PHP_EOL;
 
             return;
         }
@@ -25,23 +25,23 @@ class DatabaseSeeder extends Seeder
         $email = 'demo@example.com';
 
         if (DB::table('users')->where('email', '=', $email)->first() !== null) {
-            echo "Akun {$email} sudah ada." . PHP_EOL;
+            echo __('The account :email already exists.', ['email' => $email]) . PHP_EOL;
 
             return;
         }
 
-        // Password acak: tidak ada password bawaan yang bisa ditebak.
+        // Random password: there is no default one to guess.
         $password = bin2hex(random_bytes(6));
         $now = date('Y-m-d H:i:s');
 
         DB::table('users')->insert([
-            'name' => 'Akun Contoh',
+            'name' => __('Sample Account'),
             'email' => $email,
             'password' => Hash::make($password),
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
-        echo "Akun contoh dibuat. Email: {$email}  Password: {$password}" . PHP_EOL;
+        echo __('Sample account created. Email: :email  Password: :password', ['email' => $email, 'password' => $password]) . PHP_EOL;
     }
 }

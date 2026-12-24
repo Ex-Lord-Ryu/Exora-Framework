@@ -6,6 +6,40 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+Panduan pindah dari 1.2.x: `packages/console/resources/docs/17-upgrade.md`.
+
+### Ditambah
+
+- `Pdf::make()`: membuat PDF tanpa Dompdf (teks, tabel dengan kepala berulang,
+  gambar, kolom, kop, kaki halaman, nomor halaman, tema clean/bold/compact).
+- Template PDF keuangan: faktur, penawaran, PO, surat jalan, nota kredit,
+  kuitansi, bukti kas, pengingat bayar, slip gaji, rekap gaji, slip bonus;
+  `make:pdf`, total, tanda tangan, cap, subtotal per kelompok, dan terbilang.
+- Kertas struk 58/80 mm, QR dan barcode Code 128 buatan sendiri; template
+  laporan keuangan, laporan stok dan penjualan, struk, sertifikat, dan surat.
+- Font TTF sendiri di PDF (`Pdf::font()`): hanya huruf terpakai yang ditanam,
+  teks tetap bisa disalin.
+- `Excel::make()`: tema, judul, format angka/rupiah/persen/tanggal, total,
+  freeze, filter, format bersyarat, daftar pilihan, pengaturan cetak, dan
+  `Excel::formula()`.
+- Excel: `groupBy()` dengan subtotal yang bisa dilipat, dan `splitSheets()`.
+- Excel: `pivot()`, PivotTable asli Excel dari data sheet.
+- Excel: `Excel::open()` untuk memecah kolom gabungan, `unpivot()`, memeriksa
+  baris, pivot, dan impor bertahap; `Excel::sheets()`.
+- `Exora\Image\Image`: perkecil, potong, dan simpan ulang gambar unggahan
+  (butuh `gd`); data tersembunyi seperti GPS terbuang.
+- Pengunjung bisa memilih bahasa: config `app.locales` dan cookie
+  `exora_locale`.
+- `php exora lang:add`, `lang:check`, dan `lang:translate` (opsional, memakai AI).
+- Pesan validasi bahasa lain diambil dari `lang/{kode}.php` aplikasi.
+
+### Diubah
+
+- Baris terjemahan yang kosong menampilkan teks aslinya.
+- Ekstensi `mbstring` kini wajib.
+
 ## [1.2.1] - 2026-12-24
 
 ### Diperbaiki

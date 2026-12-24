@@ -16,4 +16,5 @@ Semua dokumentasi proyek ada di folder `docs/`. Pengecualian hanya `README.md`, 
 - [Database](02-database/skema-awal.md)
 - [API](03-api/endpoint.md)
 - [Fitur](04-fitur/contoh-fitur.md)
+- [Contoh PDF dan Excel](04-fitur/pdf-dan-excel.md)
 - [Keputusan](05-keputusan/0001-pakai-sqlite.md)

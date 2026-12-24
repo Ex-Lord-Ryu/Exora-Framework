@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Excel;
 
 use DateTimeInterface;
+use Exora\Core\Support\Locale;
 use Exora\Database\DB;
 use Exora\Http\Response;
 use Psr\Http\Message\UploadedFileInterface;
@@ -23,6 +24,99 @@ class Excel
     private const MAX_CELL = 32767;
 
     private const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+    /**
+     * A designed workbook: styles, formats, totals, and more. See Workbook.
+     */
+    public static function make(): Workbook
+    {
+        return new Workbook();
+    }
+
+    /**
+     * A formula for a cell of a designed workbook: Excel::formula('=B{row}*C{row}').
+     * Only your code can make one; text that starts with "=" stays text.
+     */
+    public static function formula(string $expression): Formula
+    {
+        return new Formula($expression);
+    }
+
+    /**
+     * Open a file to tidy it up: split joined columns, check, pivot, import.
+     *
+     * @param int|string|null $sheet    XLSX only: its name, or its position from 1
+     * @param int             $skip     rows above the table to ignore, such as titles
+     * @param ?bool           $headings whether the first row names the columns; null works it out
+     * @param ?string         $locale   "id" or "en", for written numbers and dates; null follows the app
+     */
+    public static function open(
+        string|UploadedFileInterface $file,
+        int|string|null $sheet = null,
+        int $skip = 0,
+        ?bool $headings = null,
+        ?string $locale = null,
+        int $maxRows = 100000,
+    ): Data {
+        $rows = self::withPath($file, static function (string $path) use ($sheet, $skip, $maxRows): array {
+            $rows = [];
+
+            foreach (Reader::rows($path, $sheet) as $number => $cells) {
+                if ($number <= $skip || array_filter($cells, static fn (mixed $cell): bool => $cell !== null) === []) {
+                    continue;
+                }
+
+                // One more than the limit: the first may be the heading.
+                if (count($rows) > $maxRows) {
+                    throw new ExcelException("The file has more than {$maxRows} rows.");
+                }
+
+                $rows[$number] = $cells;
+            }
+
+            return $rows;
+        });
+
+        return new Data($rows, $headings, $locale ?? Locale::choose('id', 'en'));
+    }
+
+    /**
+     * The names of an XLSX file's sheets.
+     *
+     * @return list<string>
+     */
+    public static function sheets(string|UploadedFileInterface $file): array
+    {
+        return self::withPath($file, Reader::sheetNames(...));
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(string): T $use
+     *
+     * @return T
+     */
+    private static function withPath(string|UploadedFileInterface $file, callable $use): mixed
+    {
+        if (!$file instanceof UploadedFileInterface) {
+            return $use($file);
+        }
+
+        if ($file->getError() !== UPLOAD_ERR_OK) {
+            throw new ExcelException('The upload failed.');
+        }
+
+        $temporary = self::temporaryFile();
+
+        try {
+            file_put_contents($temporary, (string) $file->getStream());
+
+            return $use($temporary);
+        } finally {
+            @unlink($temporary);
+        }
+    }
 
     /**
      * Write a file; a name ending in ".csv" gives CSV, anything else XLSX.
@@ -359,8 +453,10 @@ class Excel
 
     /**
      * Valid UTF-8 without characters XML forbids, cut to Excel's cell limit.
+     *
+     * @internal
      */
-    private static function text(mixed $value): string
+    public static function text(mixed $value): string
     {
         if ($value instanceof DateTimeInterface) {
             return $value->format('Y-m-d H:i:s');

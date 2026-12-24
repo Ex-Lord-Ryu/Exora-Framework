@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Http;
 
 use Exora\Core\Application;
+use Exora\Core\Config\Repository;
 use Exora\Core\Support\Locale;
 use Exora\Http\Exception\Handler;
 use Exora\Http\Exception\HttpException;
@@ -42,6 +43,27 @@ class HttpKernel
         });
     }
 
+    /** The configured language, before any visitor's choice. */
+    private ?string $defaultLocale = null;
+
+    /**
+     * Use the language the visitor picked, if the application offers it. Done
+     * before routing so error pages speak it too.
+     */
+    protected function applyLocale(ServerRequestInterface $request): void
+    {
+        $available = Locale::available();
+        $config = $available === [] ? null : $this->app->make('config');
+
+        if (!$config instanceof Repository) {
+            return;
+        }
+
+        $this->defaultLocale ??= Locale::current();
+        $chosen = $request->getCookieParams()[Locale::COOKIE] ?? null;
+        $config->set('app.locale', in_array($chosen, $available, true) ? $chosen : $this->defaultLocale);
+    }
+
     /**
      * Above post_max_size PHP silently empties the form and its files, which
      * would surface as a missing CSRF token ("page expired"). Say what happened.
@@ -68,6 +90,7 @@ class HttpKernel
         $this->app->instance(ServerRequestInterface::class, $request);
 
         try {
+            $this->applyLocale($request);
             $this->rejectOversizedForm($request);
 
             [$route, $parameters] = $this->router->matchRequest($request);

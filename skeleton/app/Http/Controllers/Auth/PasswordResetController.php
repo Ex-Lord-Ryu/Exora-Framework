@@ -36,18 +36,18 @@ class PasswordResetController extends AuthController
         validate(['email' => $email], ['email' => 'required|email|max:255']);
         $this->throttle('forgot|' . $request->ip(), 5, 300);
 
-        // Jawabannya selalu sama, terdaftar atau tidak. Batas per alamat
-        // mencegah kotak masuk orang lain dibanjiri.
+        // The answer is the same whether registered or not. A limit per address
+        // keeps someone else's inbox from being flooded.
         if ($this->limiter->hit('forgot-mail|' . $email, 900) <= 3) {
             $this->sendLink($email);
         }
 
-        // Mengirim email butuh waktu; tanpa jeda ini lamanya jawaban
-        // memberi tahu email mana yang terdaftar.
+        // Sending mail takes time; without this pause the response time
+        // would reveal which emails are registered.
         $wait = (float) config('auth.reset_response_seconds', 2) - (microtime(true) - $started);
         usleep((int) max(0, $wait * 1000000));
 
-        session()->flash('status', __('Jika email itu terdaftar, tautan untuk mengatur ulang password sudah dikirim.'));
+        session()->flash('status', __('If that email is registered, a password reset link has been sent.'));
 
         return Response::redirect('/forgot-password');
     }
@@ -78,12 +78,12 @@ class PasswordResetController extends AuthController
         $user = $this->users()->retrieveByCredentials(['email' => $data['email']]);
 
         if ($user === null || !$this->tokens->consume((string) $data['email'], (string) $data['token'])) {
-            $this->fail('email', __('Tautan ini tidak berlaku atau sudah kedaluwarsa. Minta tautan baru.'));
+            $this->fail('email', __('This link is invalid or has expired. Request a new one.'));
         }
 
         $this->users()->updatePassword($user, (string) $data['password']);
         ActivityLog::record($user->getAuthIdentifier(), 'password_reset', $request);
-        session()->flash('status', __('Password sudah diganti. Silakan masuk.'));
+        session()->flash('status', __('Your password has been changed. Please log in.'));
 
         return Response::redirect('/login');
     }
@@ -96,21 +96,21 @@ class PasswordResetController extends AuthController
 
         $link = rtrim((string) config('app.url'), '/') . '/reset-password/' . $this->tokens->issue($email)
             . '?email=' . rawurlencode($email);
-        $intro = __('Kami menerima permintaan untuk mengatur ulang password akun Anda.');
-        $note = __('Tautan berlaku :minutes menit. Abaikan email ini bila Anda tidak memintanya.', [
+        $intro = __('We received a request to reset the password of your account.');
+        $note = __('The link works for :minutes minutes. Ignore this email if you did not ask for it.', [
             'minutes' => $this->tokens->lifetimeInMinutes(),
         ]);
 
         try {
             mailer()->send(
                 Message::to($email)
-                    ->subject(__('Atur ulang password'))
+                    ->subject(__('Reset password'))
                     ->text($intro . "\n\n" . $link . "\n\n" . $note)
-                    ->html('<p>' . e($intro) . '</p><p><a href="' . e($link) . '">' . e(__('Atur ulang password')) . '</a></p><p>' . e($note) . '</p>'),
+                    ->html('<p>' . e($intro) . '</p><p><a href="' . e($link) . '">' . e(__('Reset password')) . '</a></p><p>' . e($note) . '</p>'),
             );
         } catch (MailException $e) {
-            // Tidak ditampilkan: pesan gagal akan membocorkan email mana yang terdaftar.
-            logger()->error('Email reset password gagal dikirim: ' . $e->getMessage());
+            // Not shown: a failure message would reveal which emails are registered.
+            logger()->error('Password reset email could not be sent: ' . $e->getMessage());
         }
     }
 }

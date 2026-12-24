@@ -29,7 +29,7 @@ class KernelTest extends TestCase
             $name = basename($file, '.php');
 
             // Abstract base, and the global installer that runs outside a project.
-            if (in_array($name, ['DatabaseCommand', 'NewCommand'], true)) {
+            if (in_array($name, ['DatabaseCommand', 'LangCommand', 'NewCommand'], true)) {
                 continue;
             }
 

@@ -8,11 +8,11 @@ use Exora\Database\DB;
 use Exora\Http\Request;
 
 /**
- * Riwayat kejadian penting pada akun, ditampilkan di dasbor pemiliknya.
+ * Important events on an account, shown on its owner's dashboard.
  */
 class ActivityLog
 {
-    /** Jumlah catatan yang disimpan per akun. */
+    /** Entries kept per account. */
     private const KEEP = 50;
 
     public static function record(int|string $userId, string $action, Request $request): void
@@ -33,7 +33,7 @@ class ActivityLog
     }
 
     /**
-     * @return list<list<string>> kejadian, perangkat, waktu
+     * @return list<list<string>> event, device, time
      */
     public static function latest(int|string $userId, int $limit = 5): array
     {
@@ -59,19 +59,19 @@ class ActivityLog
     private static function label(string $action): string
     {
         return match ($action) {
-            'registered' => __('Akun dibuat'),
-            'login' => __('Masuk'),
-            'profile' => __('Profil diubah'),
-            'email' => __('Email diganti'),
-            'password' => __('Password diganti'),
-            'password_reset' => __('Password diatur ulang'),
-            'logout_others' => __('Perangkat lain dikeluarkan'),
+            'registered' => __('Account created'),
+            'login' => __('Log in'),
+            'profile' => __('Profile changed'),
+            'email' => __('Email changed'),
+            'password' => __('Password changed'),
+            'password_reset' => __('Password reset'),
+            'logout_others' => __('Other devices signed out'),
             default => $action,
         };
     }
 
     /**
-     * Ringkasan seperti "Chrome, Windows"; bukan seluruh user agent.
+     * A summary such as "Chrome, Windows", not the whole user agent.
      */
     private static function device(string $agent): string
     {

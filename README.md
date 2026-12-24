@@ -2,7 +2,7 @@
 
 Framework PHP yang ringan dan modular, dengan rasa API seperti Laravel dan siap untuk aplikasi berbasis AI.
 
-Versi 1.2.1 · PHP 8.3+ · Lisensi [MIT](LICENSE)
+Versi 1.3.0 · PHP 8.3+ · Lisensi [MIT](LICENSE)
 
 ## Daftar isi
 
@@ -21,13 +21,17 @@ Versi 1.2.1 · PHP 8.3+ · Lisensi [MIT](LICENSE)
 - **Data:** query builder, ORM, migration, dan seeder untuk SQLite, MySQL, dan PostgreSQL.
 - **Keamanan:** session, CSRF, guard session dan token, Gate, Policy, rate limiter.
 - **Latar belakang:** cache, antrian, dan scheduler.
+- **Dokumen:** PDF (faktur, slip gaji, laporan, struk, QR, barcode) dan Excel (desain, PivotTable, merapikan dan mengimpor file), tanpa pustaka tambahan.
+- **File:** penyimpanan, email, dan pengolahan gambar unggahan.
+- **Bahasa:** Indonesia dan Inggris bawaan, bahasa lain bisa ditambahkan.
 - **AI:** provider Anthropic dan OpenAI-compatible, agent, tool, structured output, percakapan.
 - **Frontend:** HTTP client TypeScript dan adapter React, Vue, serta Svelte.
 
 ## Kebutuhan
 
 - PHP 8.3 atau lebih baru.
-- Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql` / `pdo_pgsql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`.
+- Ekstensi `pdo`, `pdo_sqlite` (atau `pdo_mysql` / `pdo_pgsql`), `mbstring`, `sodium`, `curl`, `json`, `fileinfo`, `openssl`.
+- Opsional: `gd` (gambar), `zip` dan `xmlreader` (XLSX), `zlib` (PDF lebih kecil).
 - Composer 2.
 - Node.js 20+, hanya untuk paket JavaScript.
 
@@ -104,6 +108,11 @@ Semua paket PHP dipasang lewat satu paket `exora/exora`.
 | `exora/queue` | Driver sync dan database, retry, backoff, job gagal |
 | `exora/scheduler` | Jadwal gaya cron |
 | `exora/ai` | Provider, agent, tool, structured output, percakapan |
+| `exora/storage` | Disk lokal |
+| `exora/mail` | Email, driver `log` dan `smtp` |
+| `exora/image` | Perkecil, potong, dan simpan ulang gambar |
+| PDF (`Exora\Pdf`) | Dokumen, template, struk, QR, barcode; Dompdf opsional |
+| Excel (`Exora\Excel`) | XLSX dan CSV: desain, PivotTable, merapikan, impor |
 
 | Paket JavaScript | Isi |
 | --- | --- |

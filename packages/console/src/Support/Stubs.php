@@ -33,6 +33,35 @@ class {{ class }} extends Model
 }
 PHP,
 
+            'pdf' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Pdf\Column;
+use Exora\Pdf\Document;
+use Exora\Pdf\Template;
+
+/**
+ * Use it with: Pdf::template(new {{ class }}($data))->download('file.pdf')
+ */
+class {{ class }} extends Template
+{
+    public function build(Document $pdf): void
+    {
+        $this->start($pdf, '{{ class }}');
+        $pdf->table($this->rows('items'), [
+            'name' => Column::text($this->label('Item')),
+            'amount' => Column::money($this->label('Amount'), $this->currency()),
+        ], sum: ['amount']);
+        $this->notes($pdf);
+        $this->sign($pdf, [$this->label('Prepared by')]);
+    }
+}
+PHP,
+
             'controller' => <<<'PHP'
 <?php
 

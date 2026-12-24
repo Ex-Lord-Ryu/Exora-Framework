@@ -12,7 +12,7 @@ use Exora\Http\Request;
 use Exora\Http\Response;
 
 /**
- * Dasar halaman pengaturan akun. Route-nya memakai middleware "auth".
+ * Base of the account settings pages. Their routes use the "auth" middleware.
  */
 abstract class AccountController extends AuthController
 {
@@ -32,7 +32,7 @@ abstract class AccountController extends AuthController
     }
 
     /**
-     * Pastikan yang meminta tahu passwordnya, dengan jumlah percobaan dibatasi.
+     * Make sure the requester knows the password, with a limit on attempts.
      */
     protected function confirmPassword(Request $request, string $field): void
     {

@@ -1,13 +1,14 @@
 @extends('layouts.base')
 
-{{-- Situs umum: beranda, tentang, dan halaman error. --}}
+{{-- The public site: home, about, and error pages. --}}
 @section('body')
-<a class="skip-link" href="#konten">{{ __('Lewati ke konten') }}</a>
+<a class="skip-link" href="#konten">{{ __('Skip to content') }}</a>
 
 <header class="site-header">
     <div class="container">
         <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"></span>{{ config('app.name', 'Exora') }}</a>
         @yield('nav')
+        @include('components.language-switcher')
         @include('components.theme-toggle')
     </div>
 </header>

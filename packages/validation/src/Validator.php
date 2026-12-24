@@ -873,7 +873,23 @@ class Validator
     {
         $messages = self::loadLanguage($this->locale);
 
-        return $messages[$rule] ?? $messages['en'][$rule] ?? 'The :attribute field is invalid.';
+        $message = $messages[$rule] ?? 'The :attribute field is invalid.';
+
+        // A language the framework does not ship is translated by the
+        // application's own lang file, keyed by the English message.
+        if (!self::ships($this->locale) && function_exists('__')) {
+            return __($message);
+        }
+
+        return $message;
+    }
+
+    /**
+     * Whether the framework has its own messages for this language.
+     */
+    public static function ships(string $locale): bool
+    {
+        return preg_match('/^[A-Za-z_-]+$/', $locale) === 1 && is_file(__DIR__ . '/lang/' . $locale . '.php');
     }
 
     /**

@@ -74,22 +74,19 @@ class ErrorPageTest extends TestCase
         $this->assertStringContainsString('boom-detail', $html);
     }
 
-    public function test_every_translated_string_in_the_skeleton_has_english(): void
+    public function test_every_text_of_the_skeleton_is_in_both_languages(): void
     {
-        $english = require $this->skeleton . '/lang/en.php';
-        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->skeleton . '/resources/views', \FilesystemIterator::SKIP_DOTS));
-        $found = 0;
+        $catalog = new \Exora\Console\Lang\Catalog($this->skeleton);
 
-        foreach ($files as $file) {
-            preg_match_all("/__\\('((?:[^'\\\\]|\\\\.)*)'/", (string) file_get_contents((string) $file), $matches);
+        foreach (['id', 'en'] as $locale) {
+            $keys = $catalog->keys($locale);
+            $lines = $catalog->read($locale);
 
-            foreach ($matches[1] as $key) {
-                $this->assertArrayHasKey(stripslashes($key), $english, (string) $file);
-                $found++;
-            }
+            $this->assertGreaterThan(100, count($keys));
+            $this->assertSame([], array_values(array_diff($keys, array_keys($lines))), "missing in {$locale}");
+            $this->assertSame([], array_values(array_diff(array_keys($lines), $keys)), "unused in {$locale}");
+            $this->assertNotContains('', $lines, "empty in {$locale}");
         }
-
-        $this->assertGreaterThan(10, $found);
     }
 
     public function test_translation_falls_back_to_the_key_and_replaces_placeholders(): void

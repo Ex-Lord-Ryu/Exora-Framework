@@ -148,7 +148,9 @@ if (!function_exists('__')) {
             if (preg_match('/^[A-Za-z_-]+$/', $locale) === 1) {
                 $path = $app->basePath('lang' . DIRECTORY_SEPARATOR . $locale . '.php');
                 $files[$path] ??= is_file($path) ? (array) require $path : [];
-                $line = (string) ($files[$path][$key] ?? $key);
+                // An empty entry is one still waiting for its translation.
+                $translated = (string) ($files[$path][$key] ?? '');
+                $line = $translated !== '' ? $translated : $key;
             }
         }
 

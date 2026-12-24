@@ -60,7 +60,8 @@ Atur lewat file `.env`. Jangan commit file ini.
 | `APP_ENV` | `local` saat pengembangan, `production` di server |
 | `APP_DEBUG` | Tampilkan detail error. Wajib `false` di server |
 | `APP_KEY` | Kunci enkripsi, dibuat oleh `key:generate` |
-| `APP_LOCALE` | Bahasa pesan validasi: `id` atau `en` |
+| `APP_LOCALE` | Bahasa awal: `id` atau `en` |
+| `APP_LOCALES` | Bahasa yang bisa dipilih pengunjung (bawaan `id,en`) |
 | `DB_CONNECTION` | `sqlite` (bawaan), `mysql`, atau `pgsql` |
 | `SESSION_LIFETIME` | Umur sesi tanpa aktivitas, dalam menit |
 | `SESSION_SECURE` | Kosong berarti otomatis: cookie `Secure` saat HTTPS atau produksi |
@@ -104,6 +105,8 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:migration create_products_table` | Buat migration |
 | `php exora install` | Siapkan proyek dan database |
 | `php exora doctor` | Cek PHP, pengaturan, folder, dan database |
+| `php exora lang:add ja` | Siapkan bahasa baru di `lang/` |
+| `php exora lang:check` | Cari teks yang belum diterjemahkan |
 | `php exora migrate` | Jalankan migration |
 | `php exora db:seed` | Akun contoh (hanya `APP_ENV=local`) |
 | `php exora storage:link` | Sajikan `storage/app/public` di `/storage` |

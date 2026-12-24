@@ -1,24 +1,24 @@
 @extends('layouts.auth')
 
-@section('title', __('Masuk'))
+@section('title', __('Log in'))
 @section('heading')
-{{ __('Selamat datang kembali.') }}
+{{ __('Welcome back.') }}
 @endsection
 @section('lead')
-{{ __('Lanjutkan pekerjaan Anda dari tempat terakhir.') }}
+{{ __('Pick up where you left off.') }}
 @endsection
 
 @section('form')
-    <h2>{{ __('Masuk') }}</h2>
+    <h2>{{ __('Log in') }}</h2>
     <form method="post" action="/login">
         {!! csrf_field() !!}
         @include('components.field', ['name' => 'email', 'label' => __('Email'), 'type' => 'email', 'autocomplete' => 'username'])
         @include('components.field', ['name' => 'password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
         <div class="form-row">
-            <label class="check"><input type="checkbox" name="remember" value="1"> {{ __('Ingat saya') }}</label>
-            <a href="/forgot-password">{{ __('Lupa password?') }}</a>
+            <label class="check"><input type="checkbox" name="remember" value="1"> {{ __('Remember me') }}</label>
+            <a href="/forgot-password">{{ __('Forgot your password?') }}</a>
         </div>
-        <button type="submit" class="button button--block">{{ __('Masuk') }}</button>
+        <button type="submit" class="button button--block">{{ __('Log in') }}</button>
     </form>
-    <p class="form-foot muted">{{ __('Belum punya akun?') }} <a href="/register">{{ __('Daftar') }}</a></p>
+    <p class="form-foot muted">{{ __('No account yet?') }} <a href="/register">{{ __('Register') }}</a></p>
 @endsection
