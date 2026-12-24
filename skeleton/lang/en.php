@@ -124,4 +124,6 @@ return [
     'Perangkat' => 'Device',
     'Waktu' => 'Time',
     'Belum ada aktivitas. Perubahan pada akun Anda akan muncul di sini.' => 'No activity yet. Changes to your account show up here.',
+    'Kiriman terlalu besar' => 'Upload too large',
+    'Perkecil file yang diunggah, lalu coba lagi.' => 'Use a smaller file, then try again.',
 ];

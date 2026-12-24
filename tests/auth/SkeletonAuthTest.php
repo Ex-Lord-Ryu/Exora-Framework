@@ -64,7 +64,7 @@ class SkeletonAuthTest extends TestCase
         }
 
         mkdir($this->base . '/storage', 0775, true);
-        file_put_contents($this->base . '/.env', "APP_ENV=testing\nAPP_NAME=Toko\nAPP_LOCALE=id\nAPP_URL=https://toko.test\nMAIL_DRIVER=log\n" . $this->databaseEnv());
+        file_put_contents($this->base . '/.env', "APP_ENV=testing\nAPP_NAME=Toko\nAPP_LOCALE=id\nAPP_URL=https://toko.test\nMAIL_DRIVER=log\nRESET_RESPONSE_SECONDS=0\n" . $this->databaseEnv());
         Dotenv::clear();
         $db = $this->boot()->make(DatabaseManager::class);
         $this->assertInstanceOf(DatabaseManager::class, $db);
@@ -268,6 +268,21 @@ class SkeletonAuthTest extends TestCase
         $this->send('GET', '/account/security');
         $this->post('/account/delete', ['delete_password' => 'rahasia123']);
         $this->assertSame(0, $this->connection()->table('activities')->count());
+    }
+
+    public function test_forgot_password_takes_as_long_for_unknown_addresses(): void
+    {
+        $this->register();
+        $this->post('/logout');
+        file_put_contents($this->base . '/.env', "RESET_RESPONSE_SECONDS=0.4\n", FILE_APPEND);
+        Dotenv::clear();
+        $this->send('GET', '/forgot-password');
+
+        foreach (['budi@toko.test', 'tidak-ada@toko.test'] as $email) {
+            $started = microtime(true);
+            $this->post('/forgot-password', ['email' => $email]);
+            $this->assertGreaterThanOrEqual(0.4, microtime(true) - $started, $email);
+        }
     }
 
     public function test_account_pages_need_a_login(): void

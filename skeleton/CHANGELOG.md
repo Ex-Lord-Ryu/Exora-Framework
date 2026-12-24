@@ -7,6 +7,19 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-24
+
+### Ditambah
+
+- Contoh test di `tests/`, dijalankan dengan `composer test`.
+- `bootstrap/http.php`, dipakai bersama oleh `public/index.php` dan test.
+- Halaman error 413.
+
+### Diperbaiki
+
+- Lamanya jawaban "lupa password" tidak lagi menunjukkan email mana yang
+  terdaftar (`auth.reset_response_seconds`, bawaan 2 detik).
+
 ## [1.2.0] - 2026-12-24
 
 Butuh `exora/exora` 1.2.

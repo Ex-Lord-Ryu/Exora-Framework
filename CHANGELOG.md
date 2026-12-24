@@ -6,6 +6,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-24
+
+### Diperbaiki
+
+- Formulir yang melebihi `post_max_size` kini dijawab 413 "data terlalu besar",
+  bukan "halaman sudah kedaluwarsa".
+
 ## [1.2.0] - 2026-12-24
 
 Panduan pindah dari 1.0.x: `packages/console/resources/docs/17-upgrade.md`.
