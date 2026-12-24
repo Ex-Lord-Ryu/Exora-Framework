@@ -12,6 +12,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   ada, juga lewat `--create-db`.
 - `install` menanyakan bahasa, mode ketat, dan repo Git (`--lang`, `--strict`,
   `--git`); nama database diambil dari nama folder proyek.
+- Paket terpisah `exora/installer`: `exora new nama-proyek`.
 
 ### Diubah
 

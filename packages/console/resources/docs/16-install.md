@@ -65,6 +65,19 @@ saat penyiapan pertama. Pilihannya tersimpan di `config/app.php` (`strict`), dan
 Tanpa mode ketat, `"12.5"` yang dikirim ke parameter `int` menjadi `12` dengan
 peringatan saja. **Selalu validasi isian** (`integer`, `numeric`) sebelum dipakai.
 
+## exora new
+
+`exora/installer` membuat proyek dari mana saja, seperti `laravel new`:
+
+```bash
+composer global require exora/installer   # sekali saja
+exora new toko-saya
+```
+
+Semua pertanyaan dijawab sebelum proyek diunduh; setelah itu `install` dijalankan
+dengan jawaban tersebut. Kalau `exora` tidak dikenali, masukkan folder
+`composer global config bin-dir --absolute` ke `PATH`.
+
 ## php exora doctor
 
 Memeriksa versi dan ekstensi PHP, `.env`, `APP_KEY`, folder `storage/`, koneksi
