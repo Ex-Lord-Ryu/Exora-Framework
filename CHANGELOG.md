@@ -17,6 +17,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   laporan keuangan, laporan stok dan penjualan, struk, sertifikat, dan surat.
 - Font TTF sendiri di PDF (`Pdf::font()`): hanya huruf terpakai yang ditanam,
   teks tetap bisa disalin.
+- `Excel::make()`: tema, judul, format angka/rupiah/persen/tanggal, total,
+  freeze, filter, format bersyarat, daftar pilihan, pengaturan cetak, dan
+  `Excel::formula()`.
 - `Exora\Image\Image`: perkecil, potong, dan simpan ulang gambar unggahan
   (butuh `gd`); data tersembunyi seperti GPS terbuang.
 - Pengunjung bisa memilih bahasa: config `app.locales` dan cookie

@@ -25,6 +25,23 @@ class Excel
     private const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
     /**
+     * A designed workbook: styles, formats, totals, and more. See Workbook.
+     */
+    public static function make(): Workbook
+    {
+        return new Workbook();
+    }
+
+    /**
+     * A formula for a cell of a designed workbook: Excel::formula('=B{row}*C{row}').
+     * Only your code can make one; text that starts with "=" stays text.
+     */
+    public static function formula(string $expression): Formula
+    {
+        return new Formula($expression);
+    }
+
+    /**
      * Write a file; a name ending in ".csv" gives CSV, anything else XLSX.
      *
      * @param iterable<array<array-key, mixed>> $rows
@@ -359,8 +376,10 @@ class Excel
 
     /**
      * Valid UTF-8 without characters XML forbids, cut to Excel's cell limit.
+     *
+     * @internal
      */
-    private static function text(mixed $value): string
+    public static function text(mixed $value): string
     {
         if ($value instanceof DateTimeInterface) {
             return $value->format('Y-m-d H:i:s');

@@ -1,0 +1,504 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Excel;
+
+use DateTimeInterface;
+use Exora\Core\Application;
+use Exora\Core\Support\Locale;
+
+/**
+ * One sheet of a Workbook: its data, its settings, and how it becomes XML.
+ *
+ * @internal
+ */
+final class Sheet
+{
+    private const MAX_ROWS = 1048576;
+
+    /** @var list<string> */
+    public array $title = [];
+
+    public bool $freeze = false;
+
+    public bool $filter = false;
+
+    /** @var array<string, string> column key => "sum", "average", "count", "min", or "max" */
+    public array $totals = [];
+
+    /** @var list<array{key: string, operator: string, value: mixed, second: mixed, fill: string, color: string}> */
+    public array $highlights = [];
+
+    /** @var array<string, list<string>> */
+    public array $dropdowns = [];
+
+    /** @var array<string, array{float, float}> */
+    public array $limits = [];
+
+    /** @var list<string> */
+    public array $merges = [];
+
+    public bool $landscape = false;
+
+    public string $paper = 'A4';
+
+    public bool $fitToWidth = false;
+
+    public ?float $rowHeight = null;
+
+    /** Set while writing: the header row's number. */
+    public int $headerRow = 0;
+
+    /**
+     * @param iterable<mixed>                 $rows
+     * @param array<array-key, Column|string> $columns
+     */
+    public function __construct(
+        public readonly string $name,
+        private readonly iterable $rows,
+        private array $columns,
+    ) {
+    }
+
+    /**
+     * Write the worksheet XML to a file, row by row.
+     */
+    public function write(string $path, Styles $styles, Theme $theme): void
+    {
+        $data = tmpfile();
+
+        if ($data === false) {
+            throw new ExcelException('Unable to create a temporary file.');
+        }
+
+        [$keys, $columns] = [[], []];
+        /** @var array<int, int> $widths */
+        $widths = [];
+        /** @var array<int, array{float, int, ?float, ?float}> $figures sum, count, min, max */
+        $figures = [];
+        $number = 0;
+        $written = 0;
+        $body = [];
+        /** @var array<int, true> $calculated columns holding formulas */
+        $calculated = [];
+
+        $prepare = function (array $first) use (&$keys, &$columns, &$widths, &$body, &$number, $data, $styles, $theme): void {
+            $definition = $this->columns;
+
+            if ($definition === []) {
+                foreach (array_keys($first) as $key) {
+                    $definition[$key] = is_int($key) ? Locale::choose('Kolom', 'Column') . ' ' . ($key + 1) : ucfirst(str_replace('_', ' ', $key));
+                }
+            }
+
+            $keys = array_keys($definition);
+            $columns = array_values(array_map(
+                static fn (Column|string $column): Column => is_string($column) ? Column::auto($column) : $column,
+                $definition,
+            ));
+
+            foreach ($this->title as $i => $line) {
+                $style = $styles->cell($i === 0 ? ['bold' => true, 'size' => $theme->titleSize] : []);
+                $this->row($data, ++$number, [self::cell('A' . $number, $line, $style)]);
+            }
+
+            if ($this->title !== []) {
+                $this->row($data, ++$number, []);
+            }
+
+            $this->headerRow = ++$number;
+            $cells = [];
+
+            foreach ($columns as $i => $column) {
+                $style = $column->style();
+                $head = $styles->cell([
+                    'bold' => true, 'fill' => $theme->headFill, 'color' => $theme->headText,
+                    'align' => $style['align'] ?? (in_array($column->type(), ['number', 'date'], true) ? ($this->filter ? 'center' : 'right') : null),
+                    'border' => $theme->borders === 'grid' ? 'all' : ($theme->borders === 'lines' ? 'bottom' : 'none'),
+                ]);
+                $cells[] = self::cell(self::letters($i) . $number, $column->label, $head);
+                // Room for the filter's button.
+                $widths[$i] = mb_strlen($column->label, 'UTF-8') + ($this->filter ? 3 : 0);
+                $body[$i] = $style + ['border' => $theme->borders === 'grid' ? 'all' : ($theme->borders === 'lines' ? 'bottom' : 'none')];
+            }
+
+            $this->row($data, $number, $cells);
+        };
+
+        foreach ($this->rows as $row) {
+            $values = self::values($row);
+
+            if ($keys === []) {
+                $prepare($values);
+            }
+
+            if (++$number > self::MAX_ROWS - 2) {
+                throw new ExcelException('A sheet holds at most ' . self::MAX_ROWS . ' rows.');
+            }
+
+            $striped = $theme->stripe !== '' && $written % 2 === 1;
+            $cells = [];
+
+            foreach ($keys as $i => $key) {
+                $column = $columns[$i];
+                $value = array_key_exists($key, $values) ? $values[$key] : (is_object($row) ? ($row->{$key} ?? null) : null);
+                [$value, $length] = self::convert($value, $column);
+                $style = $body[$i];
+
+                if ($striped && $style['fill'] === '') {
+                    $style['fill'] = $theme->stripe;
+                }
+
+                // A date in an "auto" column still needs to look like one.
+                if ($value instanceof DateTimeInterface) {
+                    $style['format'] = 'dd-mm-yyyy';
+                    $value = self::serial($value);
+                }
+
+                if ($value instanceof Formula) {
+                    // Its result is only known to the spreadsheet: leave room.
+                    $calculated[$i] = true;
+                    $length = 14;
+                }
+
+                $widths[$i] = max($widths[$i], $length);
+
+                if (isset($this->totals[$key]) && (is_int($value) || is_float($value))) {
+                    $figure = $figures[$i] ?? [0.0, 0, null, null];
+                    $figures[$i] = [$figure[0] + $value, $figure[1] + 1, min($figure[2] ?? $value, $value), max($figure[3] ?? $value, $value)];
+                }
+
+                $cells[] = self::cell(self::letters($i) . $number, $value, $styles->cell($style));
+            }
+
+            $this->row($data, $number, $cells);
+            $written++;
+        }
+
+        if ($keys === []) {
+            // No rows at all: the columns still make a header.
+            $prepare([]);
+        }
+
+        $first = $this->headerRow + 1;
+        $last = $this->headerRow + $written;
+        $this->checkKeys($keys);
+
+        if ($this->totals !== [] && $keys !== []) {
+            $number++;
+            $cells = [];
+            $labelled = false;
+
+            foreach ($keys as $i => $key) {
+                $style = ['bold' => true, 'border' => 'top'] + $body[$i];
+                $letter = self::letters($i);
+
+                if (isset($this->totals[$key])) {
+                    $function = $this->totals[$key];
+                    [$sum, $count, $min, $max] = $figures[$i] ?? [0.0, 0, null, null];
+                    $result = match ($function) {
+                        'sum' => $sum,
+                        'count' => $count,
+                        'average' => $count > 0 ? $sum / $count : null,
+                        'min' => $min,
+                        default => $max,
+                    };
+                    $name = ['sum' => 'SUM', 'average' => 'AVERAGE', 'count' => 'COUNT', 'min' => 'MIN', 'max' => 'MAX'][$function];
+                    $formula = $written > 0 ? "{$name}({$letter}{$first}:{$letter}{$last})" : '0';
+                    // A total over formulas cannot be stored in advance.
+                    $result = isset($calculated[$i]) ? null : $result;
+                    $cells[] = self::formulaCell($letter . $number, $formula, $result, $styles->cell($style));
+                    $widths[$i] = max($widths[$i], self::length($result, $columns[$i]));
+
+                    continue;
+                }
+
+                $word = Application::getInstance() !== null ? __('Total') : 'Total';
+                $cells[] = self::cell($letter . $number, $labelled ? null : $word, $styles->cell($style));
+                $labelled = true;
+            }
+
+            $this->row($data, $number, $cells);
+        }
+
+        $this->assemble($path, $data, $styles, $keys, $columns, $widths, $first, max($first, $last));
+        fclose($data);
+    }
+
+    /**
+     * @param resource        $data
+     * @param list<int|string> $keys
+     * @param list<Column>     $columns
+     * @param array<int, int>  $widths
+     */
+    private function assemble(string $path, $data, Styles $styles, array $keys, array $columns, array $widths, int $first, int $last): void
+    {
+        $file = fopen($path, 'wb');
+
+        if ($file === false) {
+            throw new ExcelException("Unable to write [{$path}].");
+        }
+
+        $head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . ($this->fitToWidth ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '')
+            . '<sheetViews><sheetView workbookViewId="0">';
+
+        if ($this->freeze && $keys !== []) {
+            $head .= '<pane ySplit="' . $this->headerRow . '" topLeftCell="A' . ($this->headerRow + 1) . '" activePane="bottomLeft" state="frozen"/>';
+        }
+
+        $head .= '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+
+        if ($columns !== []) {
+            $head .= '<cols>';
+
+            foreach ($columns as $i => $column) {
+                $width = $column->fixedWidth() ?? min(50, max(8, $widths[$i] + 3));
+                $head .= '<col min="' . ($i + 1) . '" max="' . ($i + 1) . '" width="' . $width . '" customWidth="1"/>';
+            }
+
+            $head .= '</cols>';
+        }
+
+        fwrite($file, $head . '<sheetData>');
+        rewind($data);
+        stream_copy_to_stream($data, $file);
+        $tail = '</sheetData>';
+
+        if ($this->filter && $keys !== []) {
+            $tail .= '<autoFilter ref="A' . $this->headerRow . ':' . self::letters(count($keys) - 1) . $last . '"/>';
+        }
+
+        $merges = $this->merges;
+
+        if (count($keys) > 1) {
+            foreach (array_keys($this->title) as $i) {
+                $merges[] = 'A' . ($i + 1) . ':' . self::letters(count($keys) - 1) . ($i + 1);
+            }
+        }
+
+        if ($merges !== []) {
+            $tail .= '<mergeCells count="' . count($merges) . '">'
+                . implode('', array_map(static fn (string $range): string => '<mergeCell ref="' . $range . '"/>', $merges))
+                . '</mergeCells>';
+        }
+
+        $range = function (string $key) use ($keys, $first, $last): string {
+            $letter = self::letters((int) array_search($key, $keys, true));
+
+            return "{$letter}{$first}:{$letter}{$last}";
+        };
+
+        foreach ($this->highlights as $priority => $rule) {
+            $operator = ['<' => 'lessThan', '<=' => 'lessThanOrEqual', '>' => 'greaterThan', '>=' => 'greaterThanOrEqual', '=' => 'equal', '!=' => 'notEqual', 'between' => 'between'][$rule['operator']];
+            $formula = static fn (mixed $value): string => '<formula>' . self::escape(
+                is_int($value) || is_float($value) ? (string) $value : '"' . str_replace('"', '""', (string) (is_scalar($value) ? $value : '')) . '"',
+            ) . '</formula>';
+            $tail .= '<conditionalFormatting sqref="' . $range($rule['key']) . '"><cfRule type="cellIs" dxfId="'
+                . $styles->difference($rule['fill'], $rule['color']) . '" priority="' . ($priority + 1) . '" operator="' . $operator . '">'
+                . $formula($rule['value']) . ($rule['operator'] === 'between' ? $formula($rule['second']) : '') . '</cfRule></conditionalFormatting>';
+        }
+
+        $validations = [];
+
+        foreach ($this->dropdowns as $key => $options) {
+            $validations[] = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="' . $range($key) . '">'
+                . '<formula1>' . self::escape('"' . implode(',', $options) . '"') . '</formula1></dataValidation>';
+        }
+
+        foreach ($this->limits as $key => [$min, $max]) {
+            $validations[] = '<dataValidation type="decimal" operator="between" allowBlank="1" showErrorMessage="1" sqref="' . $range($key) . '">'
+                . '<formula1>' . $min . '</formula1><formula2>' . $max . '</formula2></dataValidation>';
+        }
+
+        if ($validations !== []) {
+            $tail .= '<dataValidations count="' . count($validations) . '">' . implode('', $validations) . '</dataValidations>';
+        }
+
+        $papers = ['A3' => 8, 'A4' => 9, 'A5' => 11, 'LETTER' => 1, 'LEGAL' => 5, 'F4' => 14];
+        $tail .= '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
+            . '<pageSetup paperSize="' . ($papers[strtoupper($this->paper)] ?? 9) . '" orientation="' . ($this->landscape ? 'landscape' : 'portrait') . '"'
+            . ($this->fitToWidth ? ' fitToWidth="1" fitToHeight="0"' : '') . '/>';
+
+        // Codes kept as text are not a mistake to warn about.
+        $kept = [];
+
+        foreach ($columns as $i => $column) {
+            if ($column->type() === 'text') {
+                $kept[] = self::letters($i) . $first . ':' . self::letters($i) . $last;
+            }
+        }
+
+        if ($kept !== []) {
+            $tail .= '<ignoredErrors><ignoredError sqref="' . implode(' ', $kept) . '" numberStoredAsText="1"/></ignoredErrors>';
+        }
+
+        fwrite($file, $tail . '</worksheet>');
+        fclose($file);
+    }
+
+    /**
+     * @param list<int|string> $keys
+     */
+    private function checkKeys(array $keys): void
+    {
+        $used = [
+            ...array_keys($this->totals),
+            ...array_column($this->highlights, 'key'),
+            ...array_keys($this->dropdowns),
+            ...array_keys($this->limits),
+        ];
+
+        foreach ($used as $key) {
+            if ($keys !== [] && !in_array($key, $keys, true)) {
+                throw new ExcelException("Sheet \"{$this->name}\" has no column \"{$key}\".");
+            }
+        }
+    }
+
+    /**
+     * @param resource     $data
+     * @param list<string> $cells
+     */
+    private function row($data, int $number, array $cells): void
+    {
+        $height = $this->rowHeight !== null && $number >= max(1, $this->headerRow) ? ' ht="' . $this->rowHeight . '" customHeight="1"' : '';
+        fwrite($data, '<row r="' . $number . '"' . $height . '>' . implode('', $cells) . '</row>');
+    }
+
+    /**
+     * A value as the column wants it, and the characters it takes to show.
+     *
+     * @return array{mixed, int}
+     */
+    private static function convert(mixed $value, Column $column): array
+    {
+        if ($value instanceof \BackedEnum) {
+            $value = $value->value;
+        }
+
+        if ($value === null || $value instanceof Formula) {
+            return [$value, 0];
+        }
+
+        $type = $column->type();
+
+        if ($type === 'number' && is_string($value) && is_numeric($value)) {
+            $value += 0;
+        }
+
+        if ($type === 'date' && !$value instanceof DateTimeInterface && is_string($value)
+            && preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1 && strtotime($value) !== false) {
+            $value = new \DateTimeImmutable($value);
+        }
+
+        if ($type === 'date' && $value instanceof DateTimeInterface) {
+            return [self::serial($value), 16];
+        }
+
+        if ($type === 'text' && is_scalar($value)) {
+            $value = is_bool($value) ? ($value ? '1' : '0') : (string) $value;
+        }
+
+        return [$value, $value instanceof DateTimeInterface ? 12 : self::length($value, $column)];
+    }
+
+    private static function length(mixed $value, Column $column): int
+    {
+        if (is_int($value) || is_float($value)) {
+            $format = $column->style()['format'];
+            $symbol = preg_match('/^"([^"]*)"/', $format, $match) === 1 ? mb_strlen($match[1], 'UTF-8') + 1 : 0;
+
+            return strlen(number_format(str_ends_with($format, '%') ? $value * 100 : $value, str_contains($format, '.00') ? 2 : 0)) + $symbol;
+        }
+
+        if (!is_string($value) && !$value instanceof \Stringable) {
+            return 0;
+        }
+
+        return max(array_map(static fn (string $line): int => mb_strlen($line, 'UTF-8'), explode("\n", (string) $value)));
+    }
+
+    /**
+     * Excel counts days from 30 December 1899, in the value's own time zone.
+     */
+    private static function serial(DateTimeInterface $date): int|float
+    {
+        $days = (gmmktime(
+            (int) $date->format('H'),
+            (int) $date->format('i'),
+            (int) $date->format('s'),
+            (int) $date->format('n'),
+            (int) $date->format('j'),
+            (int) $date->format('Y'),
+        ) / 86400) + 25569;
+
+        return $days === floor($days) ? (int) $days : $days;
+    }
+
+    public static function cell(string $reference, mixed $value, int $style): string
+    {
+        $open = '<c r="' . $reference . '"' . ($style > 0 ? ' s="' . $style . '"' : '');
+
+        if ($value === null) {
+            return $open . '/>';
+        }
+
+        if ($value instanceof Formula) {
+            $row = (string) preg_replace('/^[A-Z]+/', '', $reference);
+            $expression = str_replace('{row}', $row, ltrim($value->expression, '='));
+
+            return self::formulaCell($reference, $expression, null, $style);
+        }
+
+        if (is_bool($value)) {
+            return $open . ' t="b"><v>' . (int) $value . '</v></c>';
+        }
+
+        if (is_int($value) || (is_float($value) && is_finite($value))) {
+            return $open . '><v>' . $value . '</v></c>';
+        }
+
+        return $open . ' t="inlineStr"><is><t xml:space="preserve">' . self::escape(Excel::text($value)) . '</t></is></c>';
+    }
+
+    private static function formulaCell(string $reference, string $expression, int|float|null $result, int $style): string
+    {
+        return '<c r="' . $reference . '"' . ($style > 0 ? ' s="' . $style . '"' : '') . '><f>' . self::escape($expression) . '</f>'
+            . ($result === null ? '' : '<v>' . $result . '</v>') . '</c>';
+    }
+
+    private static function escape(string $text): string
+    {
+        return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * 0 => A, 25 => Z, 26 => AA.
+     */
+    public static function letters(int $index): string
+    {
+        $letters = '';
+
+        for ($index++; $index > 0; $index = intdiv($index - 1, 26)) {
+            $letters = chr(65 + ($index - 1) % 26) . $letters;
+        }
+
+        return $letters;
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function values(mixed $row): array
+    {
+        return match (true) {
+            is_array($row) => $row,
+            is_object($row) && method_exists($row, 'toArray') => (array) $row->toArray(),
+            is_object($row) => get_object_vars($row),
+            default => [$row],
+        };
+    }
+}

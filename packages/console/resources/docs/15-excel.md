@@ -81,3 +81,55 @@ hak akses dari file yang diunggah sembarang orang.
 - Format lama `.xls` dan `.ods` tidak didukung.
 - Nomor telepon yang diketik sebagai angka di Excel sudah kehilangan nol depan
   sebelum sampai ke aplikasi; format kolomnya sebagai teks.
+
+## File yang didesain: `Excel::make()`
+
+```php
+use Exora\Excel\Column;
+use Exora\Excel\Excel;
+
+return Excel::make()
+    ->theme('clean')                         // clean, bold, compact
+    ->sheet('Penjualan', $rows, [
+        'date' => Column::date('Tanggal'),
+        'code' => Column::text('Kode'),
+        'qty' => Column::number('Jml'),
+        'price' => Column::money('Harga', 'IDR'),
+        'total' => Column::money('Total')->bold(),
+    ])
+    ->title('Laporan Penjualan', 'Desember 2026')
+    ->freezeHeader()->autoFilter()
+    ->totals(['qty' => 'sum', 'total' => 'sum'])
+    ->highlight('qty', '<', 3)
+    ->download('penjualan.xlsx');
+```
+
+Method sesudah `sheet()` berlaku untuk sheet terakhir; panggil `sheet()` lagi
+untuk sheet berikutnya.
+
+| Method | Fungsi |
+| --- | --- |
+| `title($judul, ...$baris)` | Judul di atas tabel |
+| `freezeHeader()`, `autoFilter()` | Kepala tetap terlihat, tombol filter |
+| `totals([...])` | `sum`, `average`, `count`, `min`, `max` |
+| `highlight($kolom, $operator, $nilai, $warna)` | Warnai sel yang cocok |
+| `dropdown($kolom, [...])`, `between($kolom, $min, $max)` | Batasi isian |
+| `merge('A1:C1')`, `rowHeight($pt)` | Gabung sel, tinggi baris |
+| `landscape()`, `paper('A4')`, `fitToWidth()` | Pengaturan cetak; kepala diulang tiap halaman |
+| `download()`, `save()`, `output()` | Hasilnya |
+
+Kolom: `text()`, `auto()`, `number()`, `money()`, `percent()` (0,11 = 11%),
+`date()`, `dateTime()`, lalu `width()`, `align()`, `wrap()`, `bold()`,
+`italic()`, `color()`, `background()`.
+
+**Rumus** hanya lewat `Excel::formula()`; `{row}` berarti nomor barisnya:
+
+```php
+$row['total'] = Excel::formula('=C{row}*D{row}');
+```
+
+Teks biasa yang diawali `=`, misalnya isian pengguna, tetap teks. Jangan
+menyusun isi `formula()` dari input pengguna.
+
+Hasil rumus dihitung oleh program spreadsheet saat file dibuka, jadi
+`Excel::read()` membaca sel rumus sebagai kosong.
