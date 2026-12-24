@@ -8,6 +8,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- `Pdf::make()`: membuat PDF tanpa Dompdf (teks, tabel dengan kepala berulang,
+  gambar, kolom, kop, kaki halaman, nomor halaman, tema clean/bold/compact).
 - `Exora\Image\Image`: perkecil, potong, dan simpan ulang gambar unggahan
   (butuh `gd`); data tersembunyi seperti GPS terbuang.
 - Pengunjung bisa memilih bahasa: config `app.locales` dan cookie

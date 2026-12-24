@@ -11,8 +11,10 @@ use Exora\Http\Response;
 use Exora\View\View;
 
 /**
- * PDF from HTML or a view, rendered by Dompdf (composer require dompdf/dompdf).
+ * make() builds a document in PHP and needs nothing extra. html() and view()
+ * turn HTML into a PDF with Dompdf (composer require dompdf/dompdf).
  *
+ * For HTML:
  * Nothing is loaded from the network and PHP or JavaScript in the document is
  * not run. Images come from data: URIs or from files under public/.
  * Escape user input in the template as you would for a page.
@@ -25,6 +27,16 @@ class Pdf
 
     protected function __construct(protected string $html)
     {
+    }
+
+    /**
+     * A document built in PHP: text, tables, images, letterhead.
+     *
+     * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", or [width, height] in mm
+     */
+    public static function make(string|array $paper = 'A4', string $orientation = 'portrait'): Document
+    {
+        return new Document($paper, $orientation);
     }
 
     public static function html(string $html): self

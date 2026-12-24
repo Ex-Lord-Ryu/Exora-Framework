@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Console\Lang;
 
+use Exora\Pdf\Document;
 use Exora\Validation\Validator;
 
 /**
@@ -19,7 +20,7 @@ class Catalog
 
     /**
      * Every literal line passed to __(), plus the framework's validation
-     * messages when it does not ship them in this language. Lines built from
+     * messages and PDF wording when it does not ship them in this language. Lines built from
      * variables cannot be found.
      *
      * @return list<string>
@@ -42,6 +43,10 @@ class Catalog
 
         if (class_exists(Validator::class) && !Validator::ships($locale)) {
             $keys = [...$keys, ...array_values(Validator::loadLanguage('en'))];
+
+            if (class_exists(Document::class)) {
+                $keys[] = Document::PAGE_OF;
+            }
         }
 
         return array_values(array_unique(array_filter($keys, static fn (string $key): bool => $key !== '')));
