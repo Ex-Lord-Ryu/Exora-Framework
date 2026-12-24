@@ -84,6 +84,14 @@ class Route
         return $this;
     }
 
+    /**
+     * @param array<string, mixed> $defaults
+     */
+    public function setDefaults(array $defaults): void
+    {
+        $this->defaults = $defaults;
+    }
+
     public function setCollection(RouteCollection $collection): void
     {
         $this->collection = $collection;

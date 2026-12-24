@@ -14,6 +14,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `--git`); nama database diambil dari nama folder proyek.
 - Paket terpisah `exora/installer`: `exora new nama-proyek`.
 
+- `route:cache` / `route:clear`, `db:backup`, dan `tinker`.
+- Pembantu tanggal `now()`, `today()`, dan `Date` berbahasa Indonesia/Inggris;
+  zona waktu lewat `app.timezone`.
 - Header keamanan bawaan, CORS untuk API (tertutup sampai `CORS_ORIGINS` diisi).
 - `php exora down` / `up` dengan jalan masuk rahasia.
 - `make:crud`: model sampai test untuk satu data, dengan validasi.

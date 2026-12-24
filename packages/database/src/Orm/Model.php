@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Exora\Database\Orm;
 
 use ArrayAccess;
-use DateTimeImmutable;
 use DateTimeInterface;
 use Exora\Core\Application;
+use Exora\Core\Support\Date;
 use Exora\Core\Support\Str;
 use Exora\Database\Connection;
 use Exora\Database\DatabaseManager;
@@ -474,8 +474,8 @@ abstract class Model implements ArrayAccess, JsonSerializable
             'string' => (string) $value,
             'array', 'json' => $this->decodeJson($value, true),
             'object' => $this->decodeJson($value, false),
-            'date' => new DateTimeImmutable((string) $value),
-            'datetime', 'immutable_datetime' => new DateTimeImmutable((string) $value),
+            'date' => new Date((string) $value),
+            'datetime', 'immutable_datetime' => new Date((string) $value),
             default => $value,
         };
     }

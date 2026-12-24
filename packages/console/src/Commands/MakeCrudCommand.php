@@ -14,6 +14,7 @@ use Exora\Console\Support\FileWriter;
 use Exora\Console\Support\StrictTypes;
 use Exora\Core\Support\Locale;
 use Exora\Core\Support\Str;
+use Exora\Http\Router\RouteCache;
 
 /**
  * php exora make:crud Product name:string price:integer note:text?
@@ -135,6 +136,11 @@ class MakeCrudCommand extends Command
 
         $this->routes($app->basePath($routes), $names, $api, $public);
         $output->writeln('  ' . $routes);
+
+        if (is_file(RouteCache::path($app->basePath()))) {
+            unlink(RouteCache::path($app->basePath()));
+            $output->writeln(Locale::choose('Cache route dihapus; jalankan route:cache lagi bila perlu.', 'Route cache removed; run route:cache again if you need it.'));
+        }
         $this->translate(array_keys($files), $fields, $names);
 
         if (!$api) {

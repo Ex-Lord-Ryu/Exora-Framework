@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Console;
 
 use Exora\Console\Commands\ConfigCacheCommand;
+use Exora\Console\Commands\DbBackupCommand;
 use Exora\Console\Commands\DbTableCommand;
 use Exora\Console\Commands\DocsCheckCommand;
 use Exora\Console\Commands\DoctorCommand;
@@ -32,10 +33,13 @@ use Exora\Console\Commands\MakeToolCommand;
 use Exora\Console\Commands\MigrateCommand;
 use Exora\Console\Commands\MigrateRollbackCommand;
 use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\RouteCacheCommand;
+use Exora\Console\Commands\RouteClearCommand;
 use Exora\Console\Commands\RouteListCommand;
 use Exora\Console\Commands\SeedCommand;
 use Exora\Console\Commands\ServeCommand;
 use Exora\Console\Commands\StorageLinkCommand;
+use Exora\Console\Commands\TinkerCommand;
 use Exora\Console\Commands\UpCommand;
 use Exora\Console\Commands\ViewClearCommand;
 use Exora\Core\Application as Container;
@@ -109,6 +113,10 @@ class Kernel
             new MigrateRollbackCommand(),
             new MigrateStatusCommand(),
             new DbTableCommand(),
+            new DbBackupCommand(),
+            new RouteCacheCommand(),
+            new RouteClearCommand(),
+            new TinkerCommand(),
             new RouteListCommand(),
             new ConfigCacheCommand(),
             new ViewClearCommand(),

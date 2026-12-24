@@ -49,6 +49,15 @@ php exora migrate
 php vendor/bin/phpunit
 php exora route:list
 
+php exora db:backup --keep=3 || [ "${DB:-sqlite}" != "sqlite" ]
+php exora tinker --execute="now()->translate()"
+
+# Before the closure below, which cannot be cached.
+php exora route:cache
+test -f bootstrap/cache/routes.php
+php vendor/bin/phpunit
+php exora route:clear
+
 printf "\n\$router->post('/api/e2e', fn (): array => ['ok' => true]);\n" >> routes/api.php
 
 php -S "127.0.0.1:$port" -t public >"$work/server.log" 2>&1 &

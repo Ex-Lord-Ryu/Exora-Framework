@@ -232,6 +232,22 @@ class Router
         return $this->globalMiddleware;
     }
 
+    /**
+     * Register the routes, or read them from the cache of "route:cache".
+     *
+     * @param callable(): void $register
+     */
+    public function load(string $cache, callable $register): void
+    {
+        if (is_file($cache)) {
+            RouteCache::load($cache, $this->routes);
+
+            return;
+        }
+
+        $register();
+    }
+
     public function setResponseFactory(ResponseFactory $factory): void
     {
         $this->responseFactory = $factory;

@@ -9,6 +9,9 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Diubah
 
+- Route health pindah ke `StatusController` dan `bootstrap/http.php` membaca
+  cache route, sehingga `route:cache` bisa dipakai.
+- Zona waktu diatur `APP_TIMEZONE`.
 - `config/cors.php`, `config/security.php`, dan halaman perbaikan (503).
 - Gaya untuk halaman `make:crud` (textarea, judul daftar, nomor halaman).
 - Folder `database/factories` ikut autoload, dan `TestCase::app()` bisa dipakai

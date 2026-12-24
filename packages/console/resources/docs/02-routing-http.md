@@ -114,3 +114,27 @@ CORS_ORIGINS=https://app.example.com,https://admin.example.com
 
 Pengaturan lengkap ada di `config/cors.php`. `*` berarti semua situs, dan tidak
 pernah disertai cookie.
+
+## route:cache
+
+```bash
+php exora route:cache   # setiap deploy, dan setiap route berubah
+php exora route:clear
+```
+
+Semua route ditulis ke `bootstrap/cache/routes.php`, lalu file route tidak
+dibaca lagi. **Route yang baru tidak terlihat sampai `route:cache` diulang**,
+jadi jangan dipakai saat mengembangkan.
+
+Syaratnya: setiap route menunjuk `[Controller::class, 'method']` (bukan
+closure), dan `bootstrap/http.php` mendaftarkan route lewat `load()`. Proyek yang
+dibuat sebelum 1.4 perlu mengubahnya:
+
+```php
+$router->load(__DIR__ . '/cache/routes.php', function () use ($router): void {
+    $router->group(['middleware' => ['web']], function () use ($router): void {
+        require __DIR__ . '/../routes/web.php';
+    });
+    require __DIR__ . '/../routes/api.php';
+});
+```

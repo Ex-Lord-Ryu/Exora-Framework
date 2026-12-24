@@ -70,10 +70,23 @@ class Application extends Container
 
         $this->loadEnvironment();
         $this->loadConfiguration();
+        $this->applyTimezone();
         $this->registerConfiguredProviders();
         $this->providerRepository->boot();
         $this->bootstrapped = true;
         $this->booted = true;
+    }
+
+    /**
+     * config "app.timezone"; without it PHP's own setting stays.
+     */
+    protected function applyTimezone(): void
+    {
+        $timezone = (string) $this->config('app.timezone', '');
+
+        if ($timezone !== '' && !@date_default_timezone_set($timezone)) {
+            throw new \RuntimeException("Unknown timezone [{$timezone}] in app.timezone.");
+        }
     }
 
     public function isBootstrapped(): bool

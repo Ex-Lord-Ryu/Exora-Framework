@@ -37,6 +37,59 @@ php exora up
 aplikasi seperti biasa selama 12 jam; yang lain tetap melihat halaman
 `resources/views/errors/503.exo.php`. Keadaannya disimpan di `storage/down.json`.
 
+## db:backup
+
+```bash
+php exora db:backup              # storage/backups/mysql-20261224-093000.sql
+php exora db:backup --keep=14    # simpan 14 terbaru
+php exora db:backup --path=D:/cadangan/toko.sql
+```
+
+SQLite disalin langsung. MySQL memakai `mysqldump` dan PostgreSQL memakai
+`pg_dump`; kalau tidak ada di `PATH`, beri `--binary=/jalur/lengkap`. Kata
+sandi tidak muncul di daftar proses.
+
+File cadangan berisi **seluruh data**: jangan ditaruh di `public/`, dan pindahkan
+salinannya ke komputer lain. Mengembalikannya (mengganti data yang ada):
+
+```bash
+mysql -u root -p toko < cadangan.sql
+psql -U postgres -d toko_baru -f cadangan.sql      # ke database kosong
+copy cadangan.sqlite storage\database.sqlite       # matikan aplikasi dulu
+```
+
+Terjadwal, di `routes/console.php`:
+
+```php
+$schedule->call(fn () => exec('php exora db:backup --keep=14'))->dailyAt('01:00');
+```
+
+## tinker
+
+```bash
+php exora tinker
+> User::count()
+= 3
+> $user = User::find(1)
+> exit
+php exora tinker --execute="now()->translate()"
+```
+
+Model di `App\Models` bisa disebut nama pendeknya. Di production harus memakai
+`--force`, karena perubahannya mengenai data asli.
+
+## Tanggal
+
+```php
+now()->translate('l, j F Y');              // Kamis, 24 Desember 2026
+today()->addMonths(1)->endOfMonth();
+Date::parse($order->created_at)->ago();    // 3 hari yang lalu
+```
+
+`Exora\Core\Support\Date` adalah `DateTimeImmutable`; kolom dengan cast `date`
+atau `datetime` sudah berupa `Date`. Zona waktu diatur `APP_TIMEZONE`
+(`config/app.php`, kunci `timezone`).
+
 ## make:crud
 
 ```bash
