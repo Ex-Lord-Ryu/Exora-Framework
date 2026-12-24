@@ -156,6 +156,13 @@ class InstallCommand extends DatabaseCommand
 
         // Before Git, so the first commit has it.
         if ($vibe) {
+            // The application may have started before there was an .env.
+            $config = $this->app()->make('config');
+
+            if ($config instanceof Repository) {
+                $config->set('app.env', 'local');
+            }
+
             (new VibeEnableCommand())->handle($input, $output);
         }
 
@@ -364,7 +371,12 @@ class InstallCommand extends DatabaseCommand
                 return [$driver, $env, $manager];
             } catch (\Throwable $e) {
                 $missing = $driver !== 'sqlite' && DatabaseCreator::isMissing($e->getMessage());
-                $this->explain($output, $driver, $e);
+                // About to be created: that is not worth an error.
+                if (!($missing && $createAsked)) {
+                    $this->explain($output, $driver, $e);
+                }
+
+                $failure = $e;
             }
 
             // --create-db is the consent when there is nobody to ask.
@@ -374,6 +386,8 @@ class InstallCommand extends DatabaseCommand
                 if ($this->create($output, $config)) {
                     continue;
                 }
+
+                $this->explain($output, $driver, $failure);
             }
 
             if (!$interactive) {

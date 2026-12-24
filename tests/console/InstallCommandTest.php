@@ -406,6 +406,16 @@ class InstallCommandTest extends TestCase
         $this->assertStringNotContainsString('?', $output);
     }
 
+    public function test_the_ai_setup_works_on_a_project_that_had_no_env_file_yet(): void
+    {
+        // The application started without .env, so its configuration still says "production".
+        [$code, $output] = $this->command(new InstallCommand(), '--preset=web', '--db=sqlite', '--vibe', '--no-interaction');
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('exora:vibe:start', (string) file_get_contents($this->base . '/AGENTS.md'));
+        $this->assertFileExists($this->base . '/.mcp.json');
+    }
+
     public function test_errors_have_advice(): void
     {
         foreach (['SQLSTATE[HY000] [1045] Access denied', 'SQLSTATE[HY000] [1049] Unknown database', 'FATAL:  database "x" does not exist', 'SQLSTATE[HY000]: General error: 1 no such table: users', 'could not find driver'] as $message) {

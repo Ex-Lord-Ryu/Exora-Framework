@@ -6,6 +6,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+Panduan pindah dari 1.3.x: `packages/console/resources/docs/17-upgrade.md`.
+
 ### Ditambah
 
 - `php exora install` menawarkan membuat database MySQL/PostgreSQL yang belum
@@ -13,7 +17,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `install` menanyakan bahasa, mode ketat, dan repo Git (`--lang`, `--strict`,
   `--git`); nama database diambil dari nama folder proyek.
 - Paket terpisah `exora/installer`: `exora new nama-proyek`.
-
 - Verifikasi email (mati sampai `AUTH_VERIFY_EMAIL=true`) dengan middleware
   `verified`.
 - Verifikasi dua langkah dengan aplikasi autentikator dan kode cadangan
@@ -44,14 +47,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Factory model, dan policy yang dikenali dari namanya.
 - Perintah di `app/Console/Commands` otomatis terdaftar.
 
-### Diperbaiki
-
-- AI: structured output Anthropic tidak pernah mengembalikan hasil, dan balasan
-  model yang berpikir tidak dikirim utuh saat memakai tool.
-- `Gate::authorize()` yang menolak menjadi 403, bukan error 500.
-- `findOrFail()` yang tidak menemukan data menjadi 404, bukan error 500.
-- `make:migration create_posts_table` memakai tabel `posts`, bukan `create_posts_tables`.
-
 ### Diubah
 
 - Aplikasi tidak bisa lagi dipasang dalam frame situs lain (`X-Frame-Options`);
@@ -61,6 +56,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Diperbaiki
 
+- AI: structured output Anthropic tidak pernah mengembalikan hasil, dan balasan
+  model yang berpikir tidak dikirim utuh saat memakai tool.
+- `Gate::authorize()` yang menolak menjadi 403, bukan error 500.
+- `findOrFail()` yang tidak menemukan data menjadi 404, bukan error 500.
+- `make:migration create_posts_table` memakai tabel `posts`, bukan `create_posts_tables`.
 - Saat koneksi gagal, `install` tidak lagi mengulang semua pertanyaan: pilih
   coba lagi, ganti nama, ubah akses, atau ganti jenis database. Petunjuk tidak
   lagi tercetak dua kali.

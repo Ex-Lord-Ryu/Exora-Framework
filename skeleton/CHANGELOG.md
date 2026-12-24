@@ -7,6 +7,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Ditambah
 
 - Siap untuk asisten AI lewat `php exora vibe:enable`.
@@ -17,10 +19,6 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 - Redis untuk cache, antrean, dan session (`config/redis.php`).
 - Verifikasi email, dinyalakan dengan `AUTH_VERIFY_EMAIL=true`.
 - Verifikasi dua langkah, dinyalakan dengan `AUTH_TWO_FACTOR=true`.
-
-### Diperbaiki
-
-- Test yang diulang dalam semenit tidak lagi tertahan batas percobaan.
 
 ### Diubah
 
@@ -33,6 +31,10 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
   di test.
 - File PHP tidak lagi memakai `declare(strict_types=1)`; pilih mode ketat saat
   `php exora install` bila diinginkan.
+
+### Diperbaiki
+
+- Test yang diulang dalam semenit tidak lagi tertahan batas percobaan.
 
 ## [1.3.0] - 2026-12-24
 
