@@ -41,6 +41,14 @@ final class Page
     }
 
     /**
+     * A rectangle's outline.
+     */
+    public function frame(float $x, float $y, float $width, float $height, string $color, float $thickness): void
+    {
+        $this->content .= sprintf("%s RG %.2F w %.2F %.2F %.2F %.2F re S\n", self::color($color), $thickness, $x, $this->height - $y - $height, $width, $height);
+    }
+
+    /**
      * Large faint text across the middle of the page, rising to the right.
      *
      * @param string $text encoded with Font::encode()
@@ -78,10 +86,10 @@ final class Page
         $this->content .= sprintf("%s rg %.2F %.2F %.2F %.2F re f\n", self::color($color), $x, $this->height - $y - $height, $width, $height);
     }
 
-    public function line(float $x1, float $y1, float $x2, float $y2, string $color, float $thickness = 0.6): void
+    public function line(float $x1, float $y1, float $x2, float $y2, string $color, float $thickness = 0.6, bool $dashed = false): void
     {
         $this->content .= sprintf(
-            "%s RG %.2F w %.2F %.2F m %.2F %.2F l S\n",
+            $dashed ? "%s RG %.2F w [3 2] 0 d %.2F %.2F m %.2F %.2F l S [] 0 d\n" : "%s RG %.2F w %.2F %.2F m %.2F %.2F l S\n",
             self::color($color),
             $thickness,
             $x1,

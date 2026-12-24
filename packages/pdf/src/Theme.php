@@ -69,13 +69,26 @@ final class Theme
         ]);
     }
 
+    /**
+     * For 58 and 80 mm rolls.
+     */
+    public static function receipt(): self
+    {
+        return self::clean()->with([
+            'size' => 8, 'titleSize' => 11, 'headingSize' => 9, 'lineHeight' => 1.25, 'margin' => 3, 'gap' => 1.5,
+            'cellPadding' => 0.6, 'muted' => '#000000', 'text' => '#000000', 'accent' => '#000000',
+            'border' => '#000000', 'headFill' => '#ffffff', 'borders' => 'none',
+        ]);
+    }
+
     public static function named(string $name): self
     {
         return match ($name) {
             'clean' => self::clean(),
             'bold' => self::bold(),
             'compact' => self::compact(),
-            default => throw new PdfException("Unknown theme [{$name}]. Use clean, bold, compact, or a Theme object."),
+            'receipt' => self::receipt(),
+            default => throw new PdfException("Unknown theme [{$name}]. Use clean, bold, compact, receipt, or a Theme object."),
         };
     }
 

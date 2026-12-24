@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Exora\Pdf;
 
 use Exora\Pdf\Blocks\Block;
+use Exora\Pdf\Blocks\CodeBlock;
 use Exora\Pdf\Blocks\ColumnsBlock;
 use Exora\Pdf\Blocks\GroupBlock;
 use Exora\Pdf\Blocks\ImageBlock;
 use Exora\Pdf\Blocks\InfoBlock;
 use Exora\Pdf\Blocks\LineBlock;
 use Exora\Pdf\Blocks\PageBreakBlock;
+use Exora\Pdf\Blocks\RowBlock;
 use Exora\Pdf\Blocks\SignaturesBlock;
 use Exora\Pdf\Blocks\SpaceBlock;
 use Exora\Pdf\Blocks\TableBlock;
@@ -190,8 +192,9 @@ class Content
      * Places to sign: ['Prepared by', 'Received by'], or role => name.
      *
      * @param array<array-key, string> $people
+     * @param string                   $align  "left", "center", or "right"
      */
-    public function signatures(array $people): static
+    public function signatures(array $people, string $align = 'right'): static
     {
         $list = [];
 
@@ -199,7 +202,7 @@ class Content
             $list[] = is_int($role) ? [$name, ''] : [$role, $name];
         }
 
-        return $this->add(static fn (): Block => new SignaturesBlock($list));
+        return $this->add(static fn (): Block => new SignaturesBlock($list, $align));
     }
 
     /**
@@ -241,6 +244,43 @@ class Content
     }
 
     /**
+     * Text at the left, a value at the right: "Total ...... Rp 50.000".
+     *
+     * @param ?float $size   points
+     * @param float  $indent millimetres before the left text
+     * @param bool   $rule   a line above
+     */
+    public function row(string $left, string $right = '', bool $bold = false, ?float $size = null, float $indent = 0, bool $rule = false): static
+    {
+        return $this->add(static fn (): Block => new RowBlock($left, $right, $bold, $size, $indent, $rule));
+    }
+
+    /**
+     * A QR code, with its white margin.
+     *
+     * @param float $size width in millimetres
+     */
+    public function qr(string $data, float $size = 30, string $align = 'left'): static
+    {
+        $block = CodeBlock::qr($data, $size, $align);
+
+        return $this->add(static fn (): Block => $block);
+    }
+
+    /**
+     * A Code 128 barcode of printable ASCII.
+     *
+     * @param float  $height millimetres
+     * @param ?float $width  millimetres; from the length of the text when null
+     */
+    public function barcode(string $text, float $height = 12, ?float $width = null, string $align = 'left', bool $showText = true): static
+    {
+        $block = CodeBlock::barcode($text, $height, $width, $align, $showText);
+
+        return $this->add(static fn (): Block => $block);
+    }
+
+    /**
      * Keep lines close together, such as a name and an address.
      *
      * @param \Closure(Content): mixed $build
@@ -265,9 +305,9 @@ class Content
     /**
      * A horizontal rule.
      */
-    public function line(?string $color = null, float $thickness = 0.6): static
+    public function line(?string $color = null, float $thickness = 0.6, bool $dashed = false): static
     {
-        return $this->add(static fn (): Block => new LineBlock($color, $thickness));
+        return $this->add(static fn (): Block => new LineBlock($color, $thickness, $dashed));
     }
 
     public function pageBreak(): static

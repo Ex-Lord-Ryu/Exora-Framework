@@ -11,8 +11,11 @@ use Exora\Pdf\Engine\Flow;
  */
 final class LineBlock implements Block
 {
-    public function __construct(private readonly ?string $color = null, private readonly float $thickness = 0.6)
-    {
+    public function __construct(
+        private readonly ?string $color = null,
+        private readonly float $thickness = 0.6,
+        private readonly bool $dashed = false,
+    ) {
     }
 
     public function draw(Flow $flow): void
@@ -20,7 +23,7 @@ final class LineBlock implements Block
         $gap = $flow->mm($flow->theme->gap) / 2;
         $flow->need($gap * 2 + $this->thickness);
         $y = $flow->y + $gap;
-        $flow->page?->line($flow->x, $y, $flow->x + $flow->width, $y, $this->color ?? $flow->theme->border, $this->thickness);
+        $flow->page?->line($flow->x, $y, $flow->x + $flow->width, $y, $this->color ?? $flow->theme->border, $this->thickness, $this->dashed);
         $flow->y += $gap * 2 + $this->thickness;
     }
 }

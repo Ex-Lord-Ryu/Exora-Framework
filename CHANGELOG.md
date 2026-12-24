@@ -13,6 +13,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Template PDF keuangan: faktur, penawaran, PO, surat jalan, nota kredit,
   kuitansi, bukti kas, pengingat bayar, slip gaji, rekap gaji, slip bonus;
   `make:pdf`, total, tanda tangan, cap, subtotal per kelompok, dan terbilang.
+- Kertas struk 58/80 mm, QR dan barcode Code 128 buatan sendiri; template
+  laporan keuangan, laporan stok dan penjualan, struk, sertifikat, dan surat.
 - `Exora\Image\Image`: perkecil, potong, dan simpan ulang gambar unggahan
   (butuh `gd`); data tersembunyi seperti GPS terbuang.
 - Pengunjung bisa memilih bahasa: config `app.locales` dan cookie

@@ -40,6 +40,21 @@ final class Format
     }
 
     /**
+     * The date, followed by the time when the value has one.
+     */
+    public static function dateTime(mixed $value): string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return self::date($value) . ' ' . $value->format('H:i');
+        }
+
+        $text = is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
+        $time = preg_match('/^\d{4}-\d{2}-\d{2}[ T](\d{2}:\d{2})/', $text, $match) === 1 ? ' ' . $match[1] : '';
+
+        return self::date($text) . $time;
+    }
+
+    /**
      * "Rp 1.500.000", "$1,500.00", "SGD 1,500.00". Rupiah and yen have no
      * cents unless asked for. The space does not break, so a table never
      * puts "Rp" on a line of its own.

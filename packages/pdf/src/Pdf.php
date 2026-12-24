@@ -32,7 +32,7 @@ class Pdf
     /**
      * A document built in PHP: text, tables, images, letterhead.
      *
-     * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", or [width, height] in mm
+     * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", "58mm", "80mm", or [width, height] in mm
      */
     public static function make(string|array $paper = 'A4', string $orientation = 'portrait'): Document
     {

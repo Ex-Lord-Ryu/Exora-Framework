@@ -16,9 +16,10 @@ use Exora\Pdf\Engine\Font;
 final class SignaturesBlock implements Block
 {
     /**
-     * @param list<array{string, string}> $people role and name (may be empty)
+     * @param list<array{string, string}> $people role and name (may be empty;
+     *                                            "\n" adds a line, as for a position)
      */
-    public function __construct(private readonly array $people)
+    public function __construct(private readonly array $people, private readonly string $align = 'right')
     {
     }
 
@@ -36,10 +37,12 @@ final class SignaturesBlock implements Block
         $room = $flow->mm(18);
         // One or two signatures keep to their side instead of stretching.
         $column = $flow->width / max(3, count($this->people));
-        $start = $flow->x + $flow->width - $column * count($this->people);
+        $used = $column * count($this->people);
+        $start = TextBlock::position($this->align, $flow->x, $flow->width, $used);
         $margin = $column * 0.1;
         $width = $column - 2 * $margin;
-        $height = 2 * $lineHeight + $room;
+        $extra = max(array_map(static fn (array $person): int => substr_count($person[1], "\n"), $this->people));
+        $height = (2 + $extra) * $lineHeight + $room;
         $flow->need($height + $flow->mm(4));
         $flow->y += $flow->mm(4);
 
@@ -48,7 +51,9 @@ final class SignaturesBlock implements Block
             $this->centred($flow, $font, Font::encode($role), $x, $width, $flow->y, $theme->muted);
             $line = $flow->y + $lineHeight + $room;
             $flow->page?->line($x, $line, $x + $width, $line, $theme->muted);
-            $this->centred($flow, $bold, Font::encode($name), $x, $width, $line + 1, $theme->text);
+            foreach (explode("\n", $name) as $n => $part) {
+                $this->centred($flow, $n === 0 ? $bold : $font, Font::encode($part), $x, $width, $line + 1 + $n * $lineHeight, $theme->text);
+            }
         }
 
         $flow->y += $height;

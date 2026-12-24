@@ -80,6 +80,12 @@ return Pdf::template(new Invoice([
 | `Payslip`, `BonusSlip` | `period`, `employee`, `earnings`, `deductions`, `net` |
 | `PayrollSummary` | `period`, `employees` |
 
+| `IncomeStatement`, `BalanceSheet`, `CashFlowStatement` | `period` dan bagian-bagiannya (`revenue`, `assets`, `operating`, ...) |
+| `GeneralLedger` | `account`, `period`, `opening_balance`, `entries` |
+| `TableReport`, `SalesReport`, `StockReport` | `rows`, `columns`, `period`, `group_by`, `sum` |
+| `SalesReceipt`, `ParkingTicket`, `QueueTicket`, `TransferReceipt` | struk; `paper` => `58mm` untuk kertas kecil |
+| `Certificate`, `Letter` | `name`, `description` / `recipient`, `body` |
+
 Semua juga menerima `title`, `labels` (ganti kata, `['Item' => 'Produk']`),
 `notes`, `signatures`, `stamp` (mis. `LUNAS`), `signer`, dan `currency`.
 Rincian bentuk datanya ada di komentar tiap class.
@@ -95,6 +101,22 @@ turunkan template yang ada.
 Komponen tambahan untuk `Pdf::make()`: `totals([...])`, `signatures([...])`,
 `stamp('LUNAS')`, `group()`, dan `table(..., groupBy: 'kategori', sum: ['jumlah'])`.
 `Words::amount(1500000)` mengeja angka.
+
+### Struk, QR, dan barcode
+
+```php
+Pdf::make('58mm')                       // atau '80mm'; tinggi mengikuti isi
+    ->text('Toko Maju', bold: true, align: 'center')
+    ->line(dashed: true)
+    ->row('Kopi', 'Rp 65.000')
+    ->row('Total', 'Rp 65.000', bold: true)
+    ->qr('https://toko.test/s/91', 28, 'center')   // ukuran dalam mm
+    ->barcode('TRX-0091', 10, align: 'center');    // Code 128, ASCII
+```
+
+Cetak struk dengan skala 100% ("ukuran asli"), bukan "sesuaikan halaman".
+`frame()` memberi bingkai halaman, `qr()` dan `barcode()` juga bisa dipakai di
+kertas biasa.
 
 ## Dari HTML: Dompdf
 

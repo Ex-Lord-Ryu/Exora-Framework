@@ -23,8 +23,11 @@ use Exora\Pdf\Engine\Writer;
  */
 class Document extends Content
 {
-    /** Paper in millimetres, portrait. */
-    private const PAPERS = ['a4' => [210, 297], 'a5' => [148, 210], 'f4' => [210, 330], 'letter' => [215.9, 279.4]];
+    /** Paper in millimetres, portrait. A roll has no height of its own. */
+    private const PAPERS = [
+        'a4' => [210, 297], 'a5' => [148, 210], 'f4' => [210, 330], 'letter' => [215.9, 279.4],
+        '58mm' => [58, 0], '80mm' => [80, 0],
+    ];
 
     private Theme $theme;
 
@@ -49,28 +52,39 @@ class Document extends Content
 
     private string $stampColor = '';
 
+    private readonly bool $roll;
+
+    private ?string $frame = null;
+
     /**
-     * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", or [width, height] in mm
+     * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", "58mm", "80mm",
+     *                                                  or [width, height] in mm
      */
     public function __construct(string|array $paper = 'A4', string $orientation = 'portrait')
     {
         $size = is_array($paper) ? $paper : (self::PAPERS[strtolower($paper)]
-            ?? throw new PdfException("Unknown paper [{$paper}]. Use A4, A5, F4, Letter, or [width, height] in mm."));
+            ?? throw new PdfException("Unknown paper [{$paper}]. Use A4, A5, F4, Letter, 58mm, 80mm, or [width, height] in mm."));
 
-        if ($size[0] < 20 || $size[1] < 20) {
+        $this->roll = !is_array($paper) && (float) $size[1] === 0.0;
+
+        if ($size[0] < 20 || ($size[1] < 20 && !$this->roll)) {
             throw new PdfException('Paper must be at least 20 x 20 mm.');
         }
 
-        $this->theme = Theme::clean();
+        $this->theme = $this->roll ? Theme::receipt() : Theme::clean();
         [$this->width, $this->height] = [(float) $size[0], (float) $size[1]];
 
-        if ($orientation === 'landscape') {
+        if ($orientation === 'landscape' && !$this->roll) {
             $this->landscape();
         }
     }
 
     public function landscape(): static
     {
+        if ($this->roll) {
+            return $this;
+        }
+
         [$this->width, $this->height] = [max($this->width, $this->height), min($this->width, $this->height)];
 
         return $this;
@@ -153,6 +167,16 @@ class Document extends Content
     }
 
     /**
+     * A border around every page, as on a certificate.
+     */
+    public function frame(string $color = ''): static
+    {
+        $this->frame = $color;
+
+        return $this;
+    }
+
+    /**
      * Properties shown by the PDF reader.
      */
     public function metadata(string $title, string $author = '', string $subject = ''): static
@@ -182,8 +206,19 @@ class Document extends Content
             $footerHeight += $measure->y;
         }
 
-        if ($this->numbered !== false) {
+        // A roll is one page as long as its content, without numbers.
+        $numbering = $this->roll ? false : $this->numbered;
+
+        if ($numbering !== false) {
             $footerHeight += $small * $theme->lineHeight;
+        }
+
+        if ($this->roll) {
+            $measure = new Flow($theme, 0, $inner);
+            $this->drawHeader($measure);
+            $this->drawOn($measure);
+            $tail = $footerHeight > 0 ? $footerHeight + $theme->gap * $mm : 0;
+            $height = max(20 * $mm, $measure->y + $tail + 2 * $margin + 1);
         }
 
         $bottom = $height - $margin - $footerHeight - ($footerHeight > 0 ? $theme->gap * $mm : 0);
@@ -195,16 +230,9 @@ class Document extends Content
 
         $writer = new Writer($width, $height);
         $flow = new Flow($theme, $margin, $inner, $writer, $margin, $bottom, function (Flow $flow) use ($writer): void {
-            if ($this->header === null || (!$this->headerEveryPage && count($writer->pages()) > 1)) {
-                return;
+            if ($this->headerEveryPage || count($writer->pages()) === 1) {
+                $this->drawHeader($flow);
             }
-
-            $part = $flow->column($flow->x, $flow->width);
-            $this->header->drawOn($part);
-            $flow->y = $part->y + $flow->mm($flow->theme->gap) / 2;
-            $rule = $flow->column($flow->x, $flow->width);
-            (new LineBlock())->draw($rule);
-            $flow->y = $rule->y + $flow->mm($flow->theme->gap) / 2;
         });
 
         $flow->newPage();
@@ -217,7 +245,7 @@ class Document extends Content
 
         // The total is known only now, so footers are written last.
         $pages = $writer->pages();
-        $numbered = $this->numbered ?? count($pages) > 1;
+        $numbered = $numbering ?? count($pages) > 1;
         $format = $this->numberFormat !== '' ? $this->numberFormat : Wording::get('Page :page of :pages');
 
         foreach ($pages as $i => $page) {
@@ -244,6 +272,15 @@ class Document extends Content
             }
         }
 
+        if ($this->frame !== null) {
+            $color = $this->frame ?: $theme->accent;
+
+            foreach ($pages as $page) {
+                $page->frame($margin / 2, $margin / 2, $width - $margin, $height - $margin, $color, 2);
+                $page->frame($margin / 2 + 4, $margin / 2 + 4, $width - $margin - 8, $height - $margin - 8, $color, 0.5);
+            }
+        }
+
         return $writer->build($this->information + ['Producer' => 'Exora']);
     }
 
@@ -267,6 +304,20 @@ class Document extends Content
         return Response::download($this->output(), $filename, 'application/pdf', inline: true);
     }
 
+    private function drawHeader(Flow $flow): void
+    {
+        if ($this->header === null) {
+            return;
+        }
+
+        $part = $flow->column($flow->x, $flow->width);
+        $this->header->drawOn($part);
+        $flow->y = $part->y + $flow->mm($flow->theme->gap) / 2;
+        $rule = $flow->column($flow->x, $flow->width);
+        (new LineBlock(dashed: $this->roll))->draw($rule);
+        $flow->y = $rule->y + $flow->mm($flow->theme->gap) / 2;
+    }
+
     /**
      * @param array{name?: string, address?: string|list<string>, phone?: string, email?: string, logo?: string} $company
      */
@@ -287,6 +338,17 @@ class Document extends Content
         };
 
         $logo = $company['logo'] ?? '';
+
+        // A roll is too narrow to put them side by side.
+        if ($this->roll) {
+            if ($logo !== '') {
+                $header->image($logo, height: 12, align: 'center');
+            }
+
+            $details($header, 'center');
+
+            return;
+        }
 
         if ($logo === '') {
             $details($header, 'left');
