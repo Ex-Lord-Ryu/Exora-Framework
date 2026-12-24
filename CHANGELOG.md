@@ -22,6 +22,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `Excel::formula()`.
 - Excel: `groupBy()` dengan subtotal yang bisa dilipat, dan `splitSheets()`.
 - Excel: `pivot()`, PivotTable asli Excel dari data sheet.
+- Excel: `Excel::open()` untuk memecah kolom gabungan, `unpivot()`, memeriksa
+  baris, pivot, dan impor bertahap; `Excel::sheets()`.
 - `Exora\Image\Image`: perkecil, potong, dan simpan ulang gambar unggahan
   (butuh `gd`); data tersembunyi seperti GPS terbuang.
 - Pengunjung bisa memilih bahasa: config `app.locales` dan cookie

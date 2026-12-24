@@ -171,3 +171,66 @@ menyusun isi `formula()` dari input pengguna.
 
 Hasil rumus dihitung oleh program spreadsheet saat file dibuka, jadi
 `Excel::read()` membaca sel rumus sebagai kosong.
+
+## Merapikan file yang dibuka: `Excel::open()`
+
+Untuk file yang belum rapi, misalnya semua data menumpuk di kolom A
+(`Kopi;Jan;10` per sel):
+
+```php
+$data = Excel::open($request->file('file'))
+    ->splitColumn('A', into: ['product', 'month', 'quantity']);
+
+$data->preview(10);   // 10 baris pertama
+$data->problems();    // [37 => ['Ada 2 bagian, seharusnya 3: "Teh;Mar"']]
+
+return $data->pivot(rows: 'product', columns: 'month', sum: 'quantity')
+    ->download('ringkasan.xlsx');
+```
+
+| Method | Fungsi |
+| --- | --- |
+| `splitColumn($kolom, by:, into:)` | Pecah kolom; pemisah `;`, tab, `\|`, `,` dikenali sendiri |
+| `unpivot(['Jan', 'Feb'], 'month', 'quantity')` | Kolom bulan menjadi baris |
+| `fields(['name' => ['Nama', 'Full name']])` | Cocokkan judul kolom ke nama field |
+| `preview()`, `rows()`, `count()`, `columns()` | Lihat hasilnya |
+| `problems()`, `skipProblems()` | Baris bermasalah |
+| `workbook()`, `pivot()` | File rapi, dengan atau tanpa PivotTable |
+| `validate($rules)`, `import($rules, $save)` | Periksa, lalu simpan |
+
+**Pembukaan:** `Excel::open($file, sheet: 'Data', skip: 2)` memilih sheet dan
+melewati baris judul di atas tabel. `Excel::sheets($file)` memberi nama-namanya.
+
+**Judul kolom** dikenali sendiri: baris pertama yang berisi angka atau tanggal
+dianggap data. Pada kolom yang dipecah, baris pertama yang seluruhnya teks
+dianggap judul bila sama dengan `into`, atau bila baris di bawahnya berisi
+angka. Kalau tebakannya tidak pas, tentukan dengan `headings: true` / `false`.
+
+**Angka dan tanggal** mengikuti locale aplikasi, atau `locale: 'id'`:
+
+| Locale | Angka | Tanggal |
+| --- | --- | --- |
+| `id` | `1.500.000` atau `1500000,5` | `24/12/2026` |
+| `en` | `1,500,000` atau `1500000.5` | `12/24/2026` |
+
+Angka berawalan nol (`0812`, `007`) tetap teks.
+
+**Baris bermasalah** (jumlah bagian salah, atau teks di kolom angka/tanggal)
+tidak digeser atau dibuang diam-diam: `workbook()`, `pivot()`, dan `import()`
+menolaknya sampai diperbaiki, atau sampai `skipProblems()` dipanggil.
+
+### Impor bertahap
+
+```php
+$data = Excel::open($file)->fields(['name' => 'Nama', 'price' => ['Harga', 'Harga Jual']]);
+$rules = ['name' => 'required', 'price' => 'required|numeric'];
+
+$errors = $data->validate($rules);                       // tanpa menyimpan
+$result = $data->import($rules, fn (array $rows) => Product::insert($rows), batch: 500);
+```
+
+Semua baris diperiksa dulu; bila ada yang gagal, tidak ada yang disimpan.
+`batch: 500` mengirim 500 baris sekali jalan ke `$save`. Aturan `unique` tidak
+melihat duplikat di dalam file itu sendiri; untuk itu pakai `Excel::import()`.
+Data dibaca ke memori, paling banyak 100.000 baris (`maxRows:`).
+

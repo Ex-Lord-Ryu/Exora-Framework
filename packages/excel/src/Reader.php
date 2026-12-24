@@ -32,9 +32,11 @@ class Reader
      * The format is taken from the content, not the name: an upload's temporary
      * file has no extension.
      *
+     * @param int|string|null $sheet XLSX only: its name, or its position from 1
+     *
      * @return \Generator<int, list<string|int|float|bool|null>> keyed by row number
      */
-    public static function rows(string $path): \Generator
+    public static function rows(string $path, int|string|null $sheet = null): \Generator
     {
         $head = is_file($path) ? file_get_contents($path, false, null, 0, 8192) : false;
 
@@ -43,11 +45,13 @@ class Reader
         }
 
         if (str_starts_with($head, "PK\x03\x04")) {
-            yield from self::xlsx($path);
+            yield from self::xlsx($path, $sheet);
         } elseif (str_starts_with($head, "\xD0\xCF\x11\xE0")) {
             throw new ExcelException('The old .xls format is not supported. Save the file as .xlsx or .csv.');
         } elseif (str_contains($head, "\0")) {
             throw new ExcelException('This is not an XLSX or CSV file.');
+        } elseif ($sheet !== null && $sheet !== 1) {
+            throw new ExcelException('A CSV file has only one sheet.');
         } else {
             yield from self::csv($path);
         }
@@ -110,7 +114,7 @@ class Reader
     /**
      * @return \Generator<int, list<string|int|float|bool|null>>
      */
-    private static function xlsx(string $path): \Generator
+    private static function xlsx(string $path, int|string|null $wanted): \Generator
     {
         if (!class_exists(ZipArchive::class) || !class_exists(XMLReader::class)) {
             throw new ExcelException('Reading XLSX needs the PHP zip and xmlreader extensions.');
@@ -126,7 +130,7 @@ class Reader
         $temporary = [];
 
         try {
-            [$sheet, $date1904] = self::workbook($zip, $temporary);
+            [$sheet, $date1904] = self::workbook($zip, $temporary, $wanted);
             $strings = self::strings($zip, $temporary);
             $dates = self::dateStyles($zip, $temporary);
             $xml = self::part($zip, $sheet, self::MAX_SHEET_BYTES, $temporary)
@@ -211,10 +215,47 @@ class Reader
     }
 
     /**
-     * @param list<string> $temporary
-     * @return array{0: string, 1: bool} the first sheet's entry, and whether dates count from 1904
+     * The names of an XLSX file's sheets.
+     *
+     * @return list<string>
      */
-    private static function workbook(ZipArchive $zip, array &$temporary): array
+    public static function sheetNames(string $path): array
+    {
+        $zip = new ZipArchive();
+
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            throw new ExcelException('This is not an XLSX file.');
+        }
+
+        /** @var list<string> $temporary */
+        $temporary = [];
+
+        try {
+            $workbook = self::part($zip, 'xl/workbook.xml', self::MAX_PART_BYTES, $temporary)
+                ?? throw new ExcelException('This is not an XLSX file.');
+            $names = [];
+
+            foreach (self::nodes($workbook) as $node) {
+                if ($node->nodeType === XMLReader::ELEMENT && $node->localName === 'sheet') {
+                    $names[] = (string) $node->getAttribute('name');
+                }
+            }
+
+            return $names;
+        } finally {
+            $zip->close();
+
+            foreach ($temporary as $file) {
+                @unlink($file);
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $temporary
+     * @return array{0: string, 1: bool} the wanted sheet's entry, and whether dates count from 1904
+     */
+    private static function workbook(ZipArchive $zip, array &$temporary, int|string|null $wanted): array
     {
         $workbook = self::part($zip, 'xl/workbook.xml', self::MAX_PART_BYTES, $temporary);
         $relations = self::part($zip, 'xl/_rels/workbook.xml.rels', self::MAX_PART_BYTES, $temporary);
@@ -225,6 +266,7 @@ class Reader
 
         $id = null;
         $date1904 = false;
+        $position = 0;
 
         foreach (self::nodes($workbook) as $node) {
             if ($node->nodeType !== XMLReader::ELEMENT) {
@@ -233,9 +275,22 @@ class Reader
 
             if ($node->localName === 'workbookPr') {
                 $date1904 = in_array($node->getAttribute('date1904'), ['1', 'true'], true);
-            } elseif ($node->localName === 'sheet' && $id === null) {
-                $id = $node->getAttributeNs('id', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
+            } elseif ($node->localName === 'sheet') {
+                $position++;
+                $matches = match (true) {
+                    $wanted === null => $position === 1,
+                    is_int($wanted) => $position === $wanted,
+                    default => mb_strtolower((string) $node->getAttribute('name'), 'UTF-8') === mb_strtolower($wanted, 'UTF-8'),
+                };
+
+                if ($matches) {
+                    $id = $node->getAttributeNs('id', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
+                }
             }
+        }
+
+        if ($id === null && $wanted !== null) {
+            throw new ExcelException("The file has no sheet [{$wanted}].");
         }
 
         foreach (self::nodes($relations) as $node) {
