@@ -6,6 +6,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+Panduan pindah dari 1.2.x: `packages/console/resources/docs/17-upgrade.md`.
+
 ### Ditambah
 
 - `Pdf::make()`: membuat PDF tanpa Dompdf (teks, tabel dengan kepala berulang,
@@ -34,6 +38,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 ### Diubah
 
 - Baris terjemahan yang kosong menampilkan teks aslinya.
+- Ekstensi `mbstring` kini wajib.
 
 ## [1.2.1] - 2026-12-24
 

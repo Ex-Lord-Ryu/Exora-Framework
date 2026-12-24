@@ -12,7 +12,7 @@ use Exora\Http\Exception\ValidationException;
 use Exora\Http\Request;
 
 /**
- * Yang dipakai bersama oleh halaman-halaman akun.
+ * What the account pages share.
  */
 abstract class AuthController
 {

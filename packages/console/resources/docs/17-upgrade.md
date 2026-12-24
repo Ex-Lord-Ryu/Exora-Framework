@@ -1,8 +1,36 @@
-# Upgrade dari 1.0.x ke 1.2.0
+# Upgrade
 
-Cadangkan database sebelum mulai.
+## Dari 1.2.x ke 1.3.0
 
-## 1. Wajib
+Aktifkan ekstensi PHP `mbstring` (kini wajib), lalu:
+
+```bash
+composer require "exora/exora:^1.3"
+php exora view:clear
+php exora doctor
+```
+
+Kode yang ada tetap berjalan: `Pdf::view()`, `Pdf::html()`, `Excel::save()`,
+`download()`, `read()`, dan `import()` tidak berubah. Dompdf hanya dibutuhkan
+untuk PDF dari view atau HTML.
+
+Perbedaan yang mungkin terlihat:
+
+- Baris terjemahan yang kosong kini menampilkan teks aslinya.
+- Pesan validasi untuk bahasa selain Indonesia dan Inggris diambil dari
+  `lang/{kode}.php` aplikasi.
+- Opsional: `ext-gd` untuk memproses gambar, `ext-zip` dan `ext-xmlreader`
+  untuk XLSX, `ext-zlib` untuk PDF yang lebih kecil.
+
+Halaman bawaan yang baru (tombol bahasa, foto profil yang diperkecil) ada di
+skeleton, jadi **tidak muncul** lewat `composer update`.
+
+## Dari 1.0.x
+
+Ikuti langkah di bawah dengan `"exora/exora": "^1.3"`. Cadangkan database
+sebelum mulai.
+
+### 1. Wajib
 
 **PHP 8.3 atau lebih baru.** Cek dengan `php -v`.
 
@@ -11,7 +39,7 @@ Di `composer.json` proyek:
 ```json
 "require": {
     "php": "^8.3",
-    "exora/exora": "^1.2"
+    "exora/exora": "^1.3"
 }
 ```
 
@@ -20,7 +48,7 @@ composer update exora/exora
 php exora view:clear
 ```
 
-## 2. Periksa sebelum dipakai di server
+### 2. Periksa sebelum dipakai di server
 
 **"Ingat saya".** Bila aplikasi memanggil `login()` atau `attempt()` dengan
 `remember = true`, buat tabel `remember_tokens` dulu, atau login gagal dengan
@@ -58,7 +86,7 @@ dijalankan lagi; periksa tabel `jobs` lebih dulu.
 **Halaman error.** Bila `resources/views/errors/{status}.exo.php` ada, file
 itu sekarang dipakai.
 
-## 3. Disarankan
+### 3. Disarankan
 
 Tanpa langkah ini aplikasi tetap jalan, tetapi `install`, `doctor`,
 `storage()`, dan `mailer()` belum tersedia.
@@ -109,7 +137,7 @@ Untuk file dan email, salin `config/filesystems.php` dan `config/mail.php` dari
 
 Lalu jalankan `php exora doctor`.
 
-## Halaman auth dan dasbor
+### Halaman auth dan dasbor
 
 Halaman bawaan 1.2.0 (daftar, masuk, dasbor, profil) ada di skeleton, bukan di
 framework, jadi **tidak muncul** lewat `composer update`. Cara termudah

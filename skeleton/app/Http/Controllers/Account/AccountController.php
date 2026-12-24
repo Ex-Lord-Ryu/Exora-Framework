@@ -12,7 +12,7 @@ use Exora\Http\Request;
 use Exora\Http\Response;
 
 /**
- * Dasar halaman pengaturan akun. Route-nya memakai middleware "auth".
+ * Base of the account settings pages. Their routes use the "auth" middleware.
  */
 abstract class AccountController extends AuthController
 {

@@ -7,10 +7,13 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
 ### Ditambah
 
 - Foto profil diperkecil di browser dan di server menjadi 512 x 512; batas
   unggahan naik menjadi 10 MB bila `gd` tersedia. Butuh `exora/exora` 1.3.
+- Contoh PDF dan Excel di `docs/04-fitur/pdf-dan-excel.md`.
 - Tombol ganti bahasa (Indonesia dan Inggris); daftar bahasa di `APP_LOCALES`.
 
 ### Diubah

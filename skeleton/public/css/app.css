@@ -104,14 +104,14 @@ code { background: var(--soft); border-radius: 4px; padding: 0.1em 0.35em; }
 .theme-toggle:hover { border-color: var(--ink); }
 .theme-toggle span { width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 50%; background: linear-gradient(90deg, transparent 50%, var(--ink) 50%); transition: transform 0.45s; }
 :root[data-theme="dark"] .theme-toggle span { transform: rotate(180deg); }
-/* Tema baru menyebar dari tombol; geraknya diatur app.js. */
+/* The new theme spreads from the button; app.js drives the motion. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 main { flex: 1; }
 .page { padding-block: 3rem; }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; padding-block: 1.5rem; }
 
-/* ---------- Tombol ---------- */
+/* ---------- Buttons ---------- */
 .button {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
     min-height: 2.9rem; padding: 0.4rem 1.35rem; font: inherit; font-weight: 600; text-decoration: none;
@@ -127,7 +127,7 @@ main { flex: 1; }
 .button--block { width: 100%; }
 .button--small { min-height: 2.25rem; padding: 0.2rem 1rem; font-size: 0.875rem; }
 
-/* ---------- Beranda ---------- */
+/* ---------- Home ---------- */
 .hero { border-bottom: 1px solid var(--line); }
 .hero .container { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 3.5rem; align-items: center; padding-block: 5rem; }
 .hero__lead { font-size: 1.15rem; max-width: 32rem; color: var(--muted); }
@@ -148,7 +148,7 @@ main { flex: 1; }
 .features > div:hover { background: var(--ink); color: var(--bg); }
 .features p { margin: 0; font-size: 0.95rem; opacity: 0.75; }
 
-/* ---------- Formulir ---------- */
+/* ---------- Forms ---------- */
 /* Pages with a single form: log in, register, and the like. */
 .narrow { max-width: 25rem; margin-inline: auto; }
 .field { margin-bottom: 1.1rem; }
@@ -226,7 +226,7 @@ a.stat:hover { border-color: var(--ink); transform: translateY(-2px); }
     .card { padding: 1.25rem; }
 }
 
-/* ---------- Area dasbor: menu samping terpisah dari situs umum ---------- */
+/* ---------- Dashboard area: its own side menu, apart from the public site ---------- */
 .panel { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
 .side { display: flex; flex-direction: column; gap: 2rem; position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; padding: 1.25rem; overflow-y: auto; }
 .side__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

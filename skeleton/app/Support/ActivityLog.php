@@ -33,7 +33,7 @@ class ActivityLog
     }
 
     /**
-     * @return list<list<string>> kejadian, perangkat, waktu
+     * @return list<list<string>> event, device, time
      */
     public static function latest(int|string $userId, int $limit = 5): array
     {
@@ -71,7 +71,7 @@ class ActivityLog
     }
 
     /**
-     * Ringkasan seperti "Chrome, Windows"; bukan seluruh user agent.
+     * A summary such as "Chrome, Windows", not the whole user agent.
      */
     private static function device(string $agent): string
     {
