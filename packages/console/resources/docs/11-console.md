@@ -25,6 +25,29 @@ Jalankan `php exora list` untuk melihat semua perintah.
 - `php exora docs:check` bisa dijalankan di CI.
 - Panduan framework ini disertakan dalam paket sesuai versinya sehingga update tidak menimpa `docs/` milik aplikasi.
 
+## make:crud
+
+```bash
+php exora make:crud Product name:string price:integer note:text? active:boolean
+php exora migrate
+```
+
+Membuat model, migration, form request, controller, halaman daftar dan form,
+route, menu dasbor, dan test. Semua isian divalidasi.
+
+Tipe field: `string`, `text`, `integer`, `decimal`, `boolean`, `date`,
+`datetime`, `email`. Akhiran `?` berarti boleh kosong. Tanpa field, dipakai
+`name:string description:text?`.
+
+| Opsi | Arti |
+|---|---|
+| `--api` | Controller JSON di `/api/...`, tanpa halaman (dengan login: perlu token) |
+| `--public` | Tanpa login: **siapa pun bisa mengubah datanya** |
+
+File yang sudah ada tidak pernah ditimpa. Dengan login, **semua pengguna
+melihat dan bisa mengubah semua data**; untuk membatasi per pemilik, tambahkan
+kolom `user_id` dan pakai `make:policy`.
+
 ## Perintah sendiri
 
 ```bash

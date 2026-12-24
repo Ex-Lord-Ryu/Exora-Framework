@@ -293,3 +293,9 @@ a.stat:hover { border-color: var(--ink); transform: translateY(-2px); }
 @media (min-width: 821px) {
     .side__close, .topbar__menu { display: none; }
 }
+
+/* ---------- make:crud ---------- */
+.field__control textarea { flex: 1; min-width: 0; padding: 0.55rem 0.9rem; font: inherit; color: inherit; background: transparent; border: 0; border-radius: var(--radius); outline: 0; resize: vertical; }
+.crud__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
+.card summary { cursor: pointer; font-weight: 600; }

@@ -40,6 +40,16 @@ abstract class FormRequest
     }
 
     /**
+     * Field names as the messages should write them.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [];
+    }
+
+    /**
      * @param array<string, string> $routeParameters
      */
     final public function resolve(Request $request, array $routeParameters = []): static
@@ -52,7 +62,7 @@ abstract class FormRequest
             throw new HttpException(403, 'This action is unauthorized.');
         }
 
-        $this->validated = $request->validate($this->rules(), $this->messages());
+        $this->validated = $request->validate($this->rules(), $this->messages(), $this->attributes());
 
         return $this;
     }

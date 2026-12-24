@@ -9,6 +9,7 @@ use Exora\Auth\Gate;
 use Exora\Auth\User;
 use Exora\Console\Command;
 use Exora\Console\Commands\MakeCommandCommand;
+use Exora\Console\Commands\MakeCrudCommand;
 use Exora\Console\Commands\MakeFactoryCommand;
 use Exora\Console\Commands\MakeMigrationCommand;
 use Exora\Console\Commands\MakeModelCommand;
@@ -18,11 +19,13 @@ use Exora\Console\Commands\MakeTestCommand;
 use Exora\Console\Input;
 use Exora\Console\Kernel;
 use Exora\Console\Output;
+use Exora\Console\Support\CrudField;
 use Exora\Core\Application;
 use Exora\Core\DefaultProviders;
 use Exora\Database\DB;
 use Exora\Database\Factory;
 use Exora\Database\Orm\Model;
+use Exora\Database\Orm\ModelNotFoundException;
 use Exora\Database\Schema;
 use Exora\Http\Exception\HttpException;
 use Exora\Http\HttpKernel;
@@ -166,6 +169,57 @@ class GeneratorTest extends TestCase
 
         $this->assertStringContainsString("Schema::create('blog_posts',", $code);
         $this->assertStringContainsString("Schema::create('comments',", $code);
+    }
+
+    public function test_crud_needs_known_field_types_and_usable_names(): void
+    {
+        $this->assertTrue(CrudField::parse('note:text?')->nullable);
+        $this->assertFalse(CrudField::parse('live:boolean?')->nullable);
+        $this->assertSame('required|string|max:255', CrudField::parse('title')->rules());
+
+        foreach (['id:integer', 'created_at:date', 'Name:string', 'a-b:string', "x':string", 'size:huge'] as $definition) {
+            try {
+                CrudField::parse($definition);
+                $this->fail("[{$definition}] was accepted.");
+            } catch (\InvalidArgumentException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_crud_without_a_login_must_be_asked_for_and_overwrites_nothing(): void
+    {
+        $this->boot();
+        mkdir($this->base . '/routes');
+        file_put_contents($this->base . '/routes/api.php', "<?php\n");
+
+        [$code, $output] = $this->make(new MakeCrudCommand(), 'Gadget');
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('--public', $output);
+        $this->assertFileDoesNotExist($this->base . '/app/Models/Gadget.php');
+
+        [$code, $output] = $this->make(new MakeCrudCommand(), 'Gadget', '--public');
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString("resource('api/gadgets'", (string) file_get_contents($this->base . '/routes/api.php'));
+        $model = (string) file_get_contents($this->base . '/app/Models/Gadget.php');
+        file_put_contents($this->base . '/app/Models/Gadget.php', $model . '// mine');
+
+        [$code, $output] = $this->make(new MakeCrudCommand(), 'Gadget', '--public');
+        $this->assertSame(1, $code, $output);
+        $this->assertStringEndsWith('// mine', (string) file_get_contents($this->base . '/app/Models/Gadget.php'));
+        $this->assertCount(1, glob($this->base . '/database/migrations/*.php') ?: []);
+    }
+
+    public function test_a_model_that_is_not_found_is_a_404(): void
+    {
+        $app = $this->boot();
+        $router = new Router();
+        $app->instance(Router::class, $router);
+        $router->get('/gone', fn () => throw new ModelNotFoundException('no'));
+
+        $response = (new HttpKernel($app, $router))->handle(Request::create('/gone', 'GET', [], [], [], ['HTTP_ACCEPT' => 'application/json']));
+
+        $this->assertSame(404, $response->getStatusCode(), (string) $response->getBody());
     }
 
     public function test_tests_go_to_their_folders(): void

@@ -16,6 +16,7 @@ use Exora\Console\Commands\LangTranslateCommand;
 use Exora\Console\Commands\MakeAgentCommand;
 use Exora\Console\Commands\MakeCommandCommand;
 use Exora\Console\Commands\MakeControllerCommand;
+use Exora\Console\Commands\MakeCrudCommand;
 use Exora\Console\Commands\MakeFactoryCommand;
 use Exora\Console\Commands\MakeJobCommand;
 use Exora\Console\Commands\MakeMiddlewareCommand;
@@ -94,6 +95,7 @@ class Kernel
             new MakeAgentCommand(),
             new MakeToolCommand(),
             new MakePdfCommand(),
+            new MakeCrudCommand(),
             new MakeRequestCommand(),
             new MakePolicyCommand(),
             new MakeFactoryCommand(),

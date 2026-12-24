@@ -62,6 +62,12 @@ class Handler
             $e = new HttpException(419, $e->getMessage(), $e);
         }
 
+        // findOrFail() that finds nothing is "not found", not a broken server.
+        if (class_exists(\Exora\Database\Orm\ModelNotFoundException::class) && $e instanceof \Exora\Database\Orm\ModelNotFoundException) {
+            $status = 404;
+            $e = new HttpException(404, 'Not Found', $e);
+        }
+
         if ($status >= 500) {
             $this->report($e);
         }

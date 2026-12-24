@@ -14,6 +14,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `--git`); nama database diambil dari nama folder proyek.
 - Paket terpisah `exora/installer`: `exora new nama-proyek`.
 
+- `make:crud`: model sampai test untuk satu data, dengan validasi.
 - `make:request`, `make:policy`, `make:factory`, `make:test`, dan `make:command`.
 - Form request: aturan dan izin satu form, diperiksa sebelum controller.
 - Factory model, dan policy yang dikenali dari namanya.
@@ -22,6 +23,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 ### Diperbaiki
 
 - `Gate::authorize()` yang menolak menjadi 403, bukan error 500.
+- `findOrFail()` yang tidak menemukan data menjadi 404, bukan error 500.
 - `make:migration create_posts_table` memakai tabel `posts`, bukan `create_posts_tables`.
 
 ### Diubah

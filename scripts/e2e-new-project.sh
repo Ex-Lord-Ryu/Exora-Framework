@@ -39,6 +39,14 @@ php exora doctor
 
 # The example tests that ship with a new project.
 php vendor/bin/phpunit
+
+# What make:crud writes must pass its own tests, with every field type.
+public=""
+if [ "$preset" != "auth" ]; then public="--public"; fi
+php exora make:crud Gadget name:string note:text? stock:integer price:decimal? live:boolean \
+    made:date? seen:datetime? contact:email? $public
+php exora migrate
+php vendor/bin/phpunit
 php exora route:list
 
 printf "\n\$router->post('/api/e2e', fn (): array => ['ok' => true]);\n" >> routes/api.php
