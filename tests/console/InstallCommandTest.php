@@ -396,6 +396,16 @@ class InstallCommandTest extends TestCase
         }
     }
 
+    public function test_answers_given_by_the_installer_are_not_asked_again(): void
+    {
+        $stream = fopen('php://memory', 'r+b');
+        $this->assertNotFalse($stream);
+        [$code, $output] = $this->command(new InstallCommand($stream, true), '--preset=web', '--lang=en', '--db=sqlite', '--no-strict', '--no-git', '--no-ask-db');
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringNotContainsString('?', $output);
+    }
+
     public function test_errors_have_advice(): void
     {
         foreach (['SQLSTATE[HY000] [1045] Access denied', 'SQLSTATE[HY000] [1049] Unknown database', 'FATAL:  database "x" does not exist', 'SQLSTATE[HY000]: General error: 1 no such table: users', 'could not find driver'] as $message) {

@@ -28,6 +28,9 @@ use Exora\Database\Schema;
  *   php exora install --db=mysql --create-db     create a missing database
  *   php exora install --lang=en --strict --git
  *
+ * For exora/installer, which asks first: --no-strict, --no-git, and
+ * --no-ask-db (take the database settings as given).
+ *
  * The kinds other than "auth" are made by removing files, as listed in the
  * project's install/presets.php. That list is deleted once a kind has been
  * chosen, so running install again never removes anything.
@@ -105,7 +108,7 @@ class InstallCommand extends DatabaseCommand
 
         $strictNow = $input->hasOption('strict');
 
-        if (!$strictNow && !$strict && $presets !== null && $interactive) {
+        if (!$strictNow && !$strict && $presets !== null && $interactive && !$input->hasOption('no-strict')) {
             $strictNow = $this->confirm($output, Locale::choose(
                 'Mode ketat? PHP menolak jenis data yang tidak pas',
                 'Strict mode? PHP refuses values of the wrong type',
@@ -113,7 +116,7 @@ class InstallCommand extends DatabaseCommand
         }
 
         $strict = $strict || $strictNow;
-        $git = Git::canStart($this->app()->basePath()) && ($input->hasOption('git') || ($interactive && $this->confirm(
+        $git = Git::canStart($this->app()->basePath()) && ($input->hasOption('git') || ($interactive && !$input->hasOption('no-git') && $this->confirm(
             $output,
             Locale::choose('Buat repo Git?', 'Create a Git repository?'),
             false,
@@ -318,6 +321,8 @@ class InstallCommand extends DatabaseCommand
         }
 
         $env = null;
+        // Settings already given are tried first, and asked only if they fail.
+        $ask = $interactive && !$input->hasOption('no-ask-db');
         $createAsked = $input->hasOption('create-db');
 
         // Bounded, so input that keeps failing can never loop for ever.
@@ -338,7 +343,7 @@ class InstallCommand extends DatabaseCommand
                 continue;
             }
 
-            $env ??= $this->settings($output, $driver, $current, $interactive);
+            $env ??= $this->settings($output, $driver, $current, $ask);
             $config = $this->connection($driver, $env);
             $manager = new DatabaseManager(['default' => $driver, 'connections' => [$driver => $config]]);
 
@@ -385,7 +390,7 @@ class InstallCommand extends DatabaseCommand
             } elseif ($action === 'credentials') {
                 $env = $this->askFor($output, ['DB_HOST', 'DB_PORT', 'DB_USERNAME', 'DB_PASSWORD'], $env);
             } elseif ($action === 'switch') {
-                [$driver, $env] = [$this->chooseDatabase($output, 'sqlite'), null];
+                [$driver, $env, $ask] = [$this->chooseDatabase($output, 'sqlite'), null, true];
             }
         }
 
