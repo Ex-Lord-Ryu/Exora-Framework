@@ -20,6 +20,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   (`AUTH_TWO_FACTOR=true`), `two-factor:disable`, dan `QrCode::svg`.
 - Redis untuk cache, antrean, dan session, tanpa ekstensi PHP (`redis()`,
   `config/redis.php`).
+- Disk S3 dan layanan sejenis, dengan `temporaryUrl()`, tanpa paket tambahan.
+  `storage()` sekarang bertipe `Exora\Storage\Disk`.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).

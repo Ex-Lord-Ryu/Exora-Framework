@@ -86,6 +86,7 @@ abstract class TestCase extends BaseTestCase
             'CACHE_DRIVER' => 'array',
             'SESSION_DRIVER' => 'file',
             'QUEUE_CONNECTION' => 'sync',
+            'FILESYSTEM_DISK' => 'local',
             'MAIL_DRIVER' => 'log',
             'RESET_RESPONSE_SECONDS' => '0',
             // Attempts counted in one run must not block the next.

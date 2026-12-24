@@ -66,7 +66,7 @@ class ProfileController extends AccountController
         if ($photo !== null) {
             // Random name, extension taken from the content, stored outside public/.
             try {
-                $changes['avatar'] = Image::from($photo)->cover(512, 512)->format('jpg')->store('avatars');
+                $changes['avatar'] = Image::from($photo)->cover(512, 512)->format('jpg')->store('avatars', storage());
             } catch (ImageException) {
                 $this->fail('avatar', __('This photo cannot be read. Try another one.'));
             }
@@ -76,7 +76,7 @@ class ProfileController extends AccountController
         $this->userRow()->update($changes);
 
         if ($photo !== null && is_string($old) && $old !== '') {
-            storage('local')->delete($old);
+            storage()->delete($old);
         }
 
         if ($emailChanged) {
@@ -100,14 +100,14 @@ class ProfileController extends AccountController
     public function photo(): Response
     {
         $path = $this->user()->avatar;
-        $contents = is_string($path) && $path !== '' ? storage('local')->get($path) : null;
+        $contents = is_string($path) && $path !== '' ? storage()->get($path) : null;
 
         if ($contents === null) {
             return Response::make('', 404);
         }
 
         return Response::make($contents, 200, [
-            'Content-Type' => (string) storage('local')->mimeType((string) $path),
+            'Content-Type' => (string) storage()->mimeType((string) $path),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

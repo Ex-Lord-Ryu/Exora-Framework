@@ -9,6 +9,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Disk `s3` di `config/filesystems.php`, dipilih lewat `FILESYSTEM_DISK`; foto
+  profil ikut disk bawaan.
 - Redis untuk cache, antrean, dan session (`config/redis.php`).
 - Verifikasi email, dinyalakan dengan `AUTH_VERIFY_EMAIL=true`.
 - Verifikasi dua langkah, dinyalakan dengan `AUTH_TWO_FACTOR=true`.

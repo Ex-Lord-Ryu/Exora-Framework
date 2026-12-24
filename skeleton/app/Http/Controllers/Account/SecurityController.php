@@ -69,7 +69,7 @@ class SecurityController extends AccountController
         $this->table((string) config('auth.table', 'users'))->where('id', '=', $id)->delete();
 
         if (is_string($avatar) && $avatar !== '') {
-            storage('local')->delete($avatar);
+            storage()->delete($avatar);
         }
 
         return $this->back('/login', __('Your account has been deleted.'));
