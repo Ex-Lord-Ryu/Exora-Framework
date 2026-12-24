@@ -90,7 +90,7 @@ class WorkbookTest extends TestCase
             }
         };
         $long = str_repeat('x', 40);
-        $parts = $this->parts(Excel::make()->sheet("A/B: [1]", [$model], ['name' => 'Name'])->sheet($long, [])->sheet($long, [], ['a' => 'A']));
+        $parts = $this->parts(Excel::make()->sheet('A/B: [1]', [$model], ['name' => 'Name'])->sheet($long, [])->sheet($long, [], ['a' => 'A']));
         $workbook = $parts['xl/workbook.xml'];
 
         $this->assertStringContainsString('name="A B 1"', $workbook);
