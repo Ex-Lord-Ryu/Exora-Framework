@@ -109,6 +109,7 @@ Di server, arahkan document root ke `public/`.
 
 | `php exora db:backup` | Cadangkan database |
 | `php exora vibe:enable` | Siapkan untuk asisten AI |
+| `php exora vibe:undo` | Kembalikan file ke checkpoint terakhir |
 | `php exora tinker` | Coba kode PHP di aplikasi |
 | `php exora route:cache` | Percepat route di server |
 | `php exora down` / `up` | Mode perbaikan |

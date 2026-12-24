@@ -26,6 +26,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   versi untuk asisten AI; installer menawarkannya.
 - Server MCP lokal (`vibe:mcp`), hanya membaca: route, skema database, config
   tanpa rahasia, dan error terbaru.
+- `vibe:checkpoint`, `vibe:checkpoints`, dan `vibe:undo`: mengembalikan file
+  proyek (bukan database), juga saat aplikasinya sedang rusak.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).

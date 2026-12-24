@@ -7,6 +7,7 @@ This is an [Exora](https://github.com/Ex-Lord-Ryu/Exora-Framework) application (
 - Talk to the developer in {{ language }}. Text shown to users goes through `__('English text')`, with the translation in `lang/`.
 - Code (names, comments, keys) is in English.
 - {{ strict }}
+- Before changing files run `php exora vibe:checkpoint "short name of the task"`, so the developer can go back.
 - After a change run `composer test`, and `php exora docs:check` when documentation changed.
 
 ### Never

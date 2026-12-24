@@ -14,6 +14,10 @@ The full documentation of this version is in `vendor/exora/exora/packages/consol
 
 An MCP server `exora` (in `.mcp.json`, started by `php exora vibe:mcp`) answers from the running project, read-only: `list_routes`, `database_schema`, `config` (secrets hidden), and `recent_errors`. Use these instead of guessing, and instead of opening `.env` or the database.
 
+## Checkpoints
+
+Before changing files for a task, run `php exora vibe:checkpoint "short name of the task"`. The developer can then take the files back with `php exora vibe:undo`. It restores files only, never the database. Do not run `vibe:undo` yourself unless the developer asks.
+
 ## Where things go
 
 | What | Where |

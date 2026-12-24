@@ -165,3 +165,27 @@ Untuk Cursor, salin isi `.mcp.json` ke `.cursor/mcp.json`. `php` harus ada di
 **Yang dibaca asisten dikirim ke penyedia AI-nya.** Rahasia di `.env`, alamat
 email, dan token panjang disamarkan, tetapi pesan error bisa memuat data lain
 yang tidak bisa dikenali. Jangan menyalakannya pada salinan data pelanggan.
+
+### Checkpoint dan undo
+
+```bash
+php exora vibe:checkpoint "tambah fitur produk"   # simpan keadaan sekarang
+php exora vibe:undo                                # kembali ke checkpoint terakhir
+php exora vibe:checkpoints                         # daftar
+php exora vibe:undo 20261224-101500-ab12           # kembali ke yang tertentu
+```
+
+`vibe:undo` menampilkan file yang akan dikembalikan dan **dihapus** (file yang
+dibuat sesudah checkpoint, termasuk buatanmu sendiri), lalu bertanya. Keadaan
+sebelum undo ikut disimpan, jadi undo bisa dibatalkan. `--force` melewati
+pertanyaan. Perintah ini tetap jalan saat kode aplikasi sedang rusak, dan tidak
+butuh git.
+
+- **Hanya file, bukan database.** Bila migrasi sudah dijalankan, jalankan
+  `migrate:rollback` sebelum undo.
+- Tidak disalin dan tidak disentuh: `.env`, `vendor/`, `node_modules/`,
+  `storage/`, database SQLite, kunci (`*.pem`, `*.key`), link folder, dan file di
+  atas 5 MB.
+- Disimpan di `storage/vibe/` (tidak masuk git), 30 checkpoint terakhir.
+- Proyek dari 1.3.0: salin file `exora` dari skeleton 1.4.0 agar undo tetap jalan
+  saat `bootstrap/app.php` atau sebuah provider rusak.

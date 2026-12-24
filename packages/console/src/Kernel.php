@@ -44,10 +44,13 @@ use Exora\Console\Commands\StorageLinkCommand;
 use Exora\Console\Commands\TinkerCommand;
 use Exora\Console\Commands\TwoFactorDisableCommand;
 use Exora\Console\Commands\UpCommand;
+use Exora\Console\Commands\VibeCheckpointCommand;
+use Exora\Console\Commands\VibeCheckpointsCommand;
 use Exora\Console\Commands\VibeDisableCommand;
 use Exora\Console\Commands\VibeEnableCommand;
 use Exora\Console\Commands\VibeMcpCommand;
 use Exora\Console\Commands\VibeStatusCommand;
+use Exora\Console\Commands\VibeUndoCommand;
 use Exora\Console\Commands\ViewClearCommand;
 use Exora\Core\Application as Container;
 use Exora\Http\Router\Router;
@@ -73,19 +76,19 @@ class Kernel
      */
     public function console(array $commands = []): Application
     {
-        $this->app->bootstrap();
-
-        // The MCP server only relays: it must start even while a file of the
-        // project is broken, so that the error can be reported.
         $argv = (array) ($_SERVER['argv'] ?? []);
+        $rescue = $this->rescue((string) ($argv[1] ?? ''), $argv);
 
-        if (($argv[1] ?? '') === 'vibe:mcp' && preg_grep('/^--tool=/', $argv) === []) {
+        // These must work while a file of the project is broken: the
+        // application is neither started nor its routes read.
+        if ($rescue !== null) {
             $console = new Application('Exora', Container::VERSION);
-            $console->add(new VibeMcpCommand());
+            $console->add($rescue);
 
             return $console;
         }
 
+        $this->app->bootstrap();
         $this->loadRoutes();
 
         $console = new Application('Exora', Container::VERSION);
@@ -95,6 +98,21 @@ class Kernel
         }
 
         return $console;
+    }
+
+    /**
+     * @param array<mixed> $argv
+     */
+    private function rescue(string $name, array $argv): ?Command
+    {
+        return match (true) {
+            $name === 'vibe:undo' => new VibeUndoCommand(),
+            $name === 'vibe:checkpoint' => new VibeCheckpointCommand(),
+            $name === 'vibe:checkpoints' => new VibeCheckpointsCommand(),
+            // The server only relays; each tool call starts the application.
+            $name === 'vibe:mcp' && preg_grep('/^--tool=/', $argv) === [] => new VibeMcpCommand(),
+            default => null,
+        };
     }
 
     /**
@@ -153,6 +171,9 @@ class Kernel
             new VibeDisableCommand(),
             new VibeStatusCommand(),
             new VibeMcpCommand(),
+            new VibeCheckpointCommand(),
+            new VibeCheckpointsCommand(),
+            new VibeUndoCommand(),
             new RouteListCommand(),
             new ConfigCacheCommand(),
             new ViewClearCommand(),
