@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'driver' => 'file',
+    'driver' => env('SESSION_DRIVER') ?: 'file', // file or redis
     'cookie' => 'exora_session',
     'path' => '/',
     'same_site' => 'Lax',

@@ -84,6 +84,8 @@ abstract class TestCase extends BaseTestCase
             'DB_CONNECTION' => 'sqlite',
             'DB_DATABASE' => $this->database,
             'CACHE_DRIVER' => 'array',
+            'SESSION_DRIVER' => 'file',
+            'QUEUE_CONNECTION' => 'sync',
             'MAIL_DRIVER' => 'log',
             'RESET_RESPONSE_SECONDS' => '0',
             // Attempts counted in one run must not block the next.

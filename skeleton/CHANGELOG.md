@@ -9,6 +9,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Redis untuk cache, antrean, dan session (`config/redis.php`).
 - Verifikasi email, dinyalakan dengan `AUTH_VERIFY_EMAIL=true`.
 - Verifikasi dua langkah, dinyalakan dengan `AUTH_TWO_FACTOR=true`.
 

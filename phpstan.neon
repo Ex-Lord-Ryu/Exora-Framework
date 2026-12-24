@@ -15,6 +15,7 @@ parameters:
         - packages/scheduler/src
         - packages/storage/src
         - packages/mail/src
+        - packages/redis/src
         - packages/notification/src
         - packages/pdf/src
         - packages/excel/src

@@ -52,6 +52,9 @@
         <testsuite name="Notification">
             <directory>tests/notification</directory>
         </testsuite>
+        <testsuite name="Redis">
+            <directory>tests/redis</directory>
+        </testsuite>
         <testsuite name="Mail">
             <directory>tests/mail</directory>
         </testsuite>
@@ -78,6 +81,7 @@
             <directory>packages/scheduler/src</directory>
             <directory>packages/storage/src</directory>
             <directory>packages/mail/src</directory>
+            <directory>packages/redis/src</directory>
             <directory>packages/notification/src</directory>
             <directory>packages/pdf/src</directory>
             <directory>packages/excel/src</directory>

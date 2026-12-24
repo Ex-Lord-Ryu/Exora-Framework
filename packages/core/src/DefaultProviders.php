@@ -17,6 +17,7 @@ final class DefaultProviders
     {
         return [
             \Exora\Database\DatabaseServiceProvider::class,
+            \Exora\Redis\RedisServiceProvider::class,
             \Exora\Session\SessionServiceProvider::class,
             \Exora\Validation\ValidationServiceProvider::class,
             \Exora\View\ViewServiceProvider::class,

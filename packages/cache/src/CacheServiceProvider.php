@@ -6,6 +6,7 @@ namespace Exora\Cache;
 
 use Exora\Core\Application;
 use Exora\Core\ServiceProvider;
+use Exora\Redis\Client;
 
 class CacheServiceProvider extends ServiceProvider
 {
@@ -16,6 +17,16 @@ class CacheServiceProvider extends ServiceProvider
 
             if ($driver === 'array') {
                 return new CacheManager(new ArrayStore());
+            }
+
+            if ($driver === 'redis') {
+                $redis = $app->make(Client::class);
+
+                if (!$redis instanceof Client) {
+                    throw new CacheException('Redis is not available. Register RedisServiceProvider.');
+                }
+
+                return new CacheManager(new RedisStore($redis));
             }
 
             $path = (string) $app->config('cache.stores.file.path', $app->basePath('storage' . DIRECTORY_SEPARATOR . 'cache'));

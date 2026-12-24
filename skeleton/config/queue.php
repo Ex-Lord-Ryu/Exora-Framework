@@ -8,6 +8,12 @@ return [
             'driver' => 'sync',
         ],
 
+        // Server settings are in config/redis.php.
+        'redis' => [
+            'driver' => 'redis',
+            'retry_after' => 90,
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => null,

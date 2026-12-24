@@ -53,3 +53,42 @@ return function (Schedule $schedule): void {
 ```
 
 Satu entri cron menjalankan `php exora schedule:run` tiap menit. `php exora schedule:list` menampilkan jadwal.
+
+## Redis
+
+Cache, antrean, dan session bisa disimpan di Redis, misalnya saat aplikasi
+berjalan di lebih dari satu server. Tidak perlu ekstensi PHP atau paket
+tambahan; yang perlu hanya server Redis 5 atau lebih baru.
+
+```
+CACHE_DRIVER=redis
+QUEUE_CONNECTION=redis
+SESSION_DRIVER=redis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=
+REDIS_PREFIX=toko:
+```
+
+Ketiganya bisa dipakai sendiri-sendiri. `php exora doctor` memeriksa
+sambungannya.
+
+- Beri `REDIS_PREFIX` yang berbeda untuk tiap aplikasi di server yang sama.
+- `cache()->flush()` hanya menghapus cache aplikasi ini, bukan session atau antrean.
+- Antrean di Redis hanya seaman servernya: **nyalakan persistence** (AOF), dan
+  jangan memakai `maxmemory-policy` yang membuang kunci, kalau tidak job bisa hilang.
+- Server di komputer lain harus memakai password dan jaringan tertutup; untuk
+  TLS tulis `REDIS_HOST=tls://alamat`.
+- Batas percobaan login tetap disimpan di file, per server.
+
+Perintah lain lewat `redis()`:
+
+```php
+redis()->command('INCR', 'pengunjung');
+redis()->script("return redis.call('GET', KEYS[1])", ['pengunjung']);
+```
+
+`redis()->command()` tidak menambahkan prefix.
+
+**Proyek yang dibuat sebelum 1.4** tidak punya `config/redis.php` dan pilihan
+`redis` di `config/cache.php`, `queue.php`, dan `session.php`: salin dari
+skeleton 1.4.
