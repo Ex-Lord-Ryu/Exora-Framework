@@ -344,7 +344,9 @@ class SkeletonAuthTest extends TestCase
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', 'bukan gambar')]);
         $this->assertStringContainsString('JPG, PNG, atau WebP', (string) $this->send('GET', '/profile')->getBody());
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', $png . str_repeat('0', 10 * 1024 * 1024))]);
-        $this->assertStringContainsString('paling besar 10 MB', (string) $this->send('GET', '/profile')->getBody());
+        // 10 MB with gd, but never more than php.ini allows: often only 2 MB.
+        $limit = min(extension_loaded('gd') ? 10 * 1024 * 1024 : 2 * 1024 * 1024, ini_parse_quantity((string) ini_get('upload_max_filesize')) ?: PHP_INT_MAX);
+        $this->assertStringContainsString('paling besar ' . intdiv($limit, 1024 * 1024) . ' MB', (string) $this->send('GET', '/profile')->getBody());
         $this->assertNull($this->userRow()['avatar'] ?? null);
 
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('../../nakal.png', $png)]);
