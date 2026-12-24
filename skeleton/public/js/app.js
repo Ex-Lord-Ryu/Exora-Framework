@@ -70,6 +70,41 @@
         });
     }
 
+    // Shrinks a chosen picture before it is sent: quicker, and a phone photo
+    // no longer hits the server's upload limit. The server checks it anyway.
+    function shrink(input) {
+        input.addEventListener('change', function () {
+            var file = input.files[0];
+            var limit = Number(input.dataset.resize);
+            if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || !window.createImageBitmap || !window.DataTransfer) { return; }
+
+            var buttons = input.form.querySelectorAll('[type=submit]');
+            function busy(state) { buttons.forEach(function (button) { button.disabled = state; }); }
+            busy(true);
+
+            createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bitmap) {
+                var scale = Math.min(1, limit / Math.max(bitmap.width, bitmap.height));
+                if (scale === 1) { return null; }
+
+                var canvas = document.createElement('canvas');
+                canvas.width = Math.round(bitmap.width * scale);
+                canvas.height = Math.round(bitmap.height * scale);
+                canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+                // PNG and WebP keep their transparency.
+                var type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+                return new Promise(function (done) { canvas.toBlob(done, type, 0.9); });
+            }).then(function (blob) {
+                if (!blob || blob.size >= file.size || input.files[0] !== file) { return; }
+
+                var list = new DataTransfer();
+                var name = file.name.replace(/\.[^.]*$/, '') + (blob.type === 'image/jpeg' ? '.jpg' : '.png');
+                list.items.add(new File([blob], name, { type: blob.type }));
+                input.files = list.files;
+            }).catch(function () { /* send the original */ }).then(function () { busy(false); });
+        });
+    }
+
     // Side menu drawer on narrow screens.
     function sideMenu(open) {
         var panel = open.closest('.panel');
@@ -140,5 +175,6 @@
         document.querySelectorAll('dialog.modal').forEach(modal);
         document.querySelectorAll('[data-theme-toggle]').forEach(themeButton);
         document.querySelectorAll('[data-reveal]').forEach(revealButton);
+        document.querySelectorAll('input[data-resize]').forEach(shrink);
     });
 })();

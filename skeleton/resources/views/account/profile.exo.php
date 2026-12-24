@@ -18,7 +18,7 @@
                             <span aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
                         @endif
                     </div>
-                    @include('components.field', ['name' => 'avatar', 'label' => __('Photo'), 'type' => 'file', 'required' => false, 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => __('JPG, PNG, or WebP, 2 MB at most.')])
+                    @include('components.field', ['name' => 'avatar', 'label' => __('Photo'), 'type' => 'file', 'required' => false, 'accept' => 'image/jpeg,image/png,image/webp', 'resize' => 1024, 'hint' => __('JPG, PNG, or WebP, :size MB at most.', ['size' => $photoMegabytes])])
                     @include('components.field', ['name' => 'name', 'label' => __('Name'), 'value' => $user->name, 'autocomplete' => 'name'])
                     @include('components.field', ['name' => 'email', 'label' => __('Email'), 'type' => 'email', 'value' => $user->email, 'autocomplete' => 'email'])
                     @include('components.field', ['name' => 'profile_password', 'label' => __('Password'), 'type' => 'password', 'required' => false, 'autocomplete' => 'current-password', 'hint' => __('Only needed when you change the email.')])

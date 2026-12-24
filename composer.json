@@ -20,6 +20,7 @@
     },
     "suggest": {
         "dompdf/dompdf": "Required for PDF export (^3.1)",
+        "ext-gd": "Required to process images",
         "ext-zip": "Required for XLSX export and import",
         "ext-xmlreader": "Required for XLSX import"
     },
@@ -32,6 +33,7 @@
     "replace": {
         "exora/core": "self.version",
         "exora/http": "self.version",
+        "exora/image": "self.version",
         "exora/database": "self.version",
         "exora/console": "self.version",
         "exora/view": "self.version",
@@ -49,6 +51,7 @@
         "psr-4": {
             "Exora\\Core\\": "packages/core/src/",
             "Exora\\Http\\": "packages/http/src/",
+            "Exora\\Image\\": "packages/image/src/",
             "Exora\\Database\\": "packages/database/src/",
             "Exora\\Console\\": "packages/console/src/",
             "Exora\\View\\": "packages/view/src/",
@@ -84,6 +87,7 @@
         "psr-4": {
             "Exora\\Tests\\Core\\": "tests/core/",
             "Exora\\Tests\\Http\\": "tests/http/",
+            "Exora\\Tests\\Image\\": "tests/image/",
             "Exora\\Tests\\Database\\": "tests/database/",
             "Exora\\Tests\\Console\\": "tests/console/",
             "Exora\\Tests\\View\\": "tests/view/",
@@ -112,5 +116,5 @@
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
-    "version": "1.2.1"
+    "version": "1.3.0"
 }

@@ -46,7 +46,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, gd
           tools: composer:v2
 
       - name: Install dependencies

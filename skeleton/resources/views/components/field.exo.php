@@ -1,6 +1,7 @@
 {{--
     One form field: label, input, and error message.
-    Required: $name, $label. Optional: $type, $value, $hint, $autocomplete, $required, $accept.
+    Required: $name, $label. Optional: $type, $value, $hint, $autocomplete, $required, $accept,
+    $resize (shrink a picture to this many pixels before it is sent).
 --}}
 @php
     $fieldType = $type ?? 'text';
@@ -15,6 +16,7 @@
             @if(!empty($autocomplete)) autocomplete="{{ $autocomplete }}" @endif
             @if($required ?? true) required @endif
             @if(!empty($accept)) accept="{{ $accept }}" @endif
+            @if(!empty($resize)) data-resize="{{ $resize }}" @endif
             @if($errors->has($name)) aria-invalid="true" @endif
             @if($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
         @if($fieldType === 'password')

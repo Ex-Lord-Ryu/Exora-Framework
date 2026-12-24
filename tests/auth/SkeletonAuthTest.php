@@ -343,22 +343,27 @@ class SkeletonAuthTest extends TestCase
         // Text with an image name, and an image that is too large.
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', 'bukan gambar')]);
         $this->assertStringContainsString('JPG, PNG, atau WebP', (string) $this->send('GET', '/profile')->getBody());
-        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', $png . str_repeat('0', 2 * 1024 * 1024))]);
-        $this->assertStringContainsString('paling besar 2 MB', (string) $this->send('GET', '/profile')->getBody());
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('foto.png', $png . str_repeat('0', 10 * 1024 * 1024))]);
+        $this->assertStringContainsString('paling besar 10 MB', (string) $this->send('GET', '/profile')->getBody());
         $this->assertNull($this->userRow()['avatar'] ?? null);
 
         $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('../../nakal.png', $png)]);
         $first = (string) ($this->userRow()['avatar'] ?? '');
-        $this->assertMatchesRegularExpression('#^avatars/[a-f0-9]{40}\.png$#', $first);
+        $this->assertMatchesRegularExpression('#^avatars/[a-f0-9]{40}\.jpg$#', $first);
         $this->assertFileExists($this->base . '/storage/app/private/' . $first);
 
         $photo = $this->send('GET', '/profile/photo');
-        $this->assertSame('image/png', $photo->getHeaderLine('Content-Type'));
-        $this->assertSame($png, (string) $photo->getBody());
+        $this->assertSame('image/jpeg', $photo->getHeaderLine('Content-Type'));
 
+        // A large photo is stored small and square.
+        $large = imagecreatetruecolor(1200, 900);
+        ob_start();
+        imagepng($large);
         $this->send('GET', '/profile');
-        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('baru.png', $png)]);
+        $this->post('/profile', $form, '/profile', ['avatar' => $this->upload('baru.png', (string) ob_get_clean())]);
         $this->assertFileDoesNotExist($this->base . '/storage/app/private/' . $first);
+        $size = getimagesizefromstring((string) $this->send('GET', '/profile/photo')->getBody());
+        $this->assertSame([512, 512], [$size[0] ?? 0, $size[1] ?? 0]);
     }
 
     public function test_changing_the_password_ends_other_sessions_but_not_this_one(): void

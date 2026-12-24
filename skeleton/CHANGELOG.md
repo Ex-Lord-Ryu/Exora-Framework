@@ -9,6 +9,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Foto profil diperkecil di browser dan di server menjadi 512 x 512; batas
+  unggahan naik menjadi 10 MB bila `gd` tersedia. Butuh `exora/exora` 1.3.
 - Tombol ganti bahasa (Indonesia dan Inggris); daftar bahasa di `APP_LOCALES`.
 
 ### Diubah

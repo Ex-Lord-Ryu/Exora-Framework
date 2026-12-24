@@ -51,6 +51,10 @@ class DoctorCommand extends DatabaseCommand
             $this->check($output, 'APP_DEBUG', false, Locale::choose('Matikan di produksi: APP_DEBUG=false', 'Turn it off in production: APP_DEBUG=false'));
         }
 
+        if (!extension_loaded('gd')) {
+            $this->warn($output, 'ext-gd', Locale::choose('Tanpa ini foto yang diunggah tidak diperkecil.', 'Without it uploaded pictures are not shrunk.'));
+        }
+
         $upload = $this->bytes((string) ini_get('upload_max_filesize'));
 
         if ($upload > 0 && $upload < 2 * 1024 * 1024) {

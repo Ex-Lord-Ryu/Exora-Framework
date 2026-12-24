@@ -22,6 +22,7 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [Instalasi dan pemeriksaan](16-install.md) — `install`, `doctor`, `storage:link`, `db:seed`
 - [Upgrade dari 1.0.x](17-upgrade.md)
 - [Bahasa](18-languages.md) — pilihan bahasa dan `lang:add`, `lang:check`, `lang:translate`
+- [Gambar](19-images.md) — perkecil dan simpan ulang unggahan
 
 ## Prinsip
 

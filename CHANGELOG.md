@@ -8,6 +8,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- `Exora\Image\Image`: perkecil, potong, dan simpan ulang gambar unggahan
+  (butuh `gd`); data tersembunyi seperti GPS terbuang.
 - Pengunjung bisa memilih bahasa: config `app.locales` dan cookie
   `exora_locale`.
 - `php exora lang:add`, `lang:check`, dan `lang:translate` (opsional, memakai AI).
