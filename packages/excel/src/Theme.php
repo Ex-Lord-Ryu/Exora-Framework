@@ -29,6 +29,9 @@ final class Theme
     /** "lines" under rows, a full "grid", or "none". */
     public string $borders = 'lines';
 
+    /** One of Excel's PivotTable styles. */
+    public string $pivotStyle = 'PivotStyleLight1';
+
     public static function clean(): self
     {
         return new self();
@@ -36,12 +39,12 @@ final class Theme
 
     public static function bold(): self
     {
-        return self::clean()->with(['titleSize' => 20, 'headFill' => '#111111', 'headText' => '#ffffff', 'stripe' => '#f5f5f5', 'borders' => 'none']);
+        return self::clean()->with(['titleSize' => 20, 'headFill' => '#111111', 'headText' => '#ffffff', 'stripe' => '#f5f5f5', 'borders' => 'none', 'pivotStyle' => 'PivotStyleMedium1']);
     }
 
     public static function compact(): self
     {
-        return self::clean()->with(['size' => 9, 'titleSize' => 12, 'borders' => 'grid']);
+        return self::clean()->with(['size' => 9, 'titleSize' => 12, 'borders' => 'grid', 'pivotStyle' => 'PivotStyleLight15']);
     }
 
     public static function named(string $name): self

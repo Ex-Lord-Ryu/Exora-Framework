@@ -46,11 +46,7 @@ final class Styles
      */
     public function cell(array $style): int
     {
-        $format = 0;
-
-        if (($code = $style['format'] ?? '') !== '') {
-            $format = $this->formats[$code] ??= 164 + count($this->formats);
-        }
+        $format = $this->format($style['format'] ?? '');
 
         $font = $this->font($style['bold'] ?? false, $style['italic'] ?? false, $style['color'] ?? '', $style['size'] ?? $this->theme->size);
         $fill = 0;
@@ -68,6 +64,14 @@ final class Styles
             . ' applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' . $alignment . '</xf>';
 
         return $this->index($this->cells, $xml);
+    }
+
+    /**
+     * The id of a number format, 0 for none.
+     */
+    public function format(string $code): int
+    {
+        return $code === '' ? 0 : ($this->formats[$code] ??= 164 + count($this->formats));
     }
 
     /**

@@ -52,6 +52,23 @@ final class Sheet
 
     public string|\Closure|null $splitBy = null;
 
+    /** @var list<Pivot> */
+    public array $pivots = [];
+
+    /** @var list<int|string> set while writing: the columns' keys */
+    public array $keys = [];
+
+    /** @var list<string> */
+    public array $labels = [];
+
+    /** @var array<int, array<string, int|float|string|bool|\DateTimeImmutable|null>> column => distinct values a pivot needs */
+    public array $items = [];
+
+    /** @var list<int> */
+    public array $formats = [];
+
+    public int $lastRow = 0;
+
     /** Set while writing: the header row's number. */
     public int $headerRow = 0;
 
@@ -207,6 +224,11 @@ final class Sheet
         /** @var list<string> $banners rows holding a group's name */
         $banners = [];
         $this->blocks = [];
+        $this->items = [];
+
+        if ($this->pivots !== [] && ($this->groupBy !== null || $this->splitBy !== null)) {
+            throw new ExcelException('A pivot table needs a plain table: leave out groupBy() and splitSheets() on this sheet.');
+        }
 
         foreach ($groups as $name => $rows) {
             $subtotals = [];
@@ -245,6 +267,10 @@ final class Sheet
 
                     if ($striped && $style['fill'] === '') {
                         $style['fill'] = $theme->stripe;
+                    }
+
+                    if ($this->pivots !== [] && $this->isAxis($key)) {
+                        $this->remember($i, $value, $column);
                     }
 
                     // A date in an "auto" column still needs to look like one.
@@ -294,6 +320,22 @@ final class Sheet
         $first = $this->headerRow + 1;
         $last = max($first, $number);
         $this->checkKeys($keys);
+        [$this->keys, $this->lastRow] = [$keys, $number];
+        $this->labels = array_map(static fn (Column $column): string => $column->label, $columns);
+        $this->formats = array_map(static fn (Column $column): int => $styles->format($column->style()['format']), $columns);
+
+        if ($this->pivots !== []) {
+            if ($written === 0) {
+                throw new ExcelException("Sheet \"{$this->name}\" has no rows to make a pivot table from.");
+            }
+
+            // A pivot table names its fields after the headings.
+            $names = array_map(static fn (string $label): string => mb_strtolower($label, 'UTF-8'), $this->labels);
+
+            if (in_array('', $names, true) || count(array_unique($names)) !== count($names)) {
+                throw new ExcelException("For a pivot table every column of \"{$this->name}\" needs its own heading.");
+            }
+        }
 
         if ($this->totals !== [] && $keys !== []) {
             $number++;
@@ -487,12 +529,61 @@ final class Sheet
         fclose($file);
     }
 
+    private function isAxis(int|string $key): bool
+    {
+        foreach ($this->pivots as $pivot) {
+            if (in_array($key, $pivot->rows, true) || in_array($key, $pivot->columns, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Note a value of a pivot axis. Like Excel, "Kopi" and "kopi" are one.
+     */
+    private function remember(int $column, mixed $value, Column $definition): void
+    {
+        if ($value instanceof Formula) {
+            throw new ExcelException("Column \"{$definition->label}\" holds formulas, so it cannot label a pivot table.");
+        }
+
+        // Dates reach here as Excel's day number.
+        if ($definition->type() === 'date' && (is_int($value) || is_float($value))) {
+            $value = (new \DateTimeImmutable('1899-12-30 00:00:00', new \DateTimeZone('UTC')))->modify('+' . (int) round($value * 86400) . ' seconds');
+        } elseif ($value instanceof DateTimeInterface) {
+            $value = new \DateTimeImmutable($value->format('Y-m-d H:i:s'));
+        } elseif ($value !== null && !is_scalar($value)) {
+            $value = Excel::text($value);
+        } elseif (is_string($value)) {
+            $value = Excel::text($value);
+        }
+
+        $id = match (true) {
+            $value === null || $value === '' => 'blank',
+            $value instanceof \DateTimeImmutable => 'd' . $value->format('Y-m-d H:i:s'),
+            is_int($value) || is_float($value) => 'n' . $value,
+            is_bool($value) => 'b' . (int) $value,
+            default => 's' . mb_strtolower($value, 'UTF-8'),
+        };
+
+        if (!array_key_exists($id, $this->items[$column] ?? [])) {
+            $this->items[$column][$id] = $id === 'blank' ? null : $value;
+
+            if (count($this->items[$column]) > 10000) {
+                throw new ExcelException("Column \"{$definition->label}\" has too many different values for a pivot table.");
+            }
+        }
+    }
+
     /**
      * @param list<int|string> $keys
      */
     private function checkKeys(array $keys): void
     {
         $used = [
+            ...array_merge([], ...array_map(static fn (Pivot $pivot): array => [...$pivot->rows, ...$pivot->columns, ...array_column($pivot->values, 0)], $this->pivots)),
             ...array_keys($this->totals),
             ...array_column($this->highlights, 'key'),
             ...array_keys($this->dropdowns),

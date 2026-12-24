@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Excel;
 
+use Exora\Core\Support\Locale;
 use Exora\Http\Response;
 use ZipArchive;
 
@@ -75,6 +76,30 @@ class Workbook
     public function splitSheets(string|\Closure $by): static
     {
         $this->current()->splitBy = $by;
+
+        return $this;
+    }
+
+    /**
+     * Add a sheet with a real PivotTable over the sheet added last; the person
+     * opening the file can rearrange and filter it.
+     *
+     *   ->pivot(rows: 'branch', columns: 'month', sum: 'total')
+     *
+     * @param string|list<string>   $rows    keys down the side
+     * @param string|list<string>   $columns keys across the top
+     * @param string|list<string>   $sum     keys to add up
+     * @param array<string, string> $values  other figures: key => "count", "average", "min", or "max"
+     */
+    public function pivot(string|array $rows, string|array $columns = [], string|array $sum = [], array $values = [], string $name = 'Pivot'): static
+    {
+        $figures = array_map(static fn (string $key): array => [$key, 'sum'], array_values((array) $sum));
+
+        foreach ($values as $key => $function) {
+            $figures[] = [(string) $key, $function];
+        }
+
+        $this->current()->pivots[] = new Pivot(array_values((array) $rows), array_values((array) $columns), $figures, $name);
 
         return $this;
     }
@@ -298,22 +323,72 @@ class Workbook
         $office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
         $package = 'http://schemas.openxmlformats.org/package/2006';
         $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
-        [$types, $relations, $sheets, $names] = ['', '', '', ''];
+        [$types, $relations, $sheets, $names, $caches] = ['', '', '', '', ''];
+        // Pivot sheets follow their source sheet.
+        $order = [];
+        $taken = array_map(static fn (Sheet $sheet): string => $sheet->name, $all);
 
         foreach ($all as $i => $sheet) {
-            $number = $i + 1;
+            $order[] = [$sheet->name, null];
+
+            foreach ($sheet->pivots as $pivot) {
+                $pivot->sheet = $this->sheetName($pivot->name, $taken);
+                $taken[] = $pivot->sheet;
+                $order[] = [$pivot->sheet, [$pivot, $sheet]];
+            }
+        }
+
+        $style = $this->theme->pivotStyle;
+        $tables = 0;
+        // Relationship numbers: the sheets, then styles, then pivot caches.
+        $next = count($order) + 1;
+
+        foreach ($order as $position => [$sheetName, $pivotOf]) {
+            $number = $position + 1;
             $types .= '<Override PartName="/xl/worksheets/sheet' . $number . '.xml" ContentType="' . $type . '.worksheet+xml"/>';
             $relations .= '<Relationship Id="rId' . $number . '" Type="' . $office . '/worksheet" Target="worksheets/sheet' . $number . '.xml"/>';
-            $name = htmlspecialchars($sheet->name, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-            $sheets .= '<sheet name="' . $name . '" sheetId="' . $number . '" r:id="rId' . $number . '"/>';
+            $sheets .= '<sheet name="' . htmlspecialchars($sheetName, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '" sheetId="' . $number . '" r:id="rId' . $number . '"/>';
+
+            if ($pivotOf === null) {
+                continue;
+            }
+
+            [$pivot, $source] = $pivotOf;
+            $tables++;
+            $next++;
+            $related = static fn (string $kind, string $target): string => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<Relationships xmlns="' . $package . '/relationships"><Relationship Id="rId1" Type="' . $office . '/' . $kind . '" Target="' . $target . '"/></Relationships>';
+            $head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+            // The program fills the table in; until editing is allowed it cannot.
+            $hint = Locale::choose(
+                'Tabel kosong? Klik "Enable Editing" (Aktifkan Pengeditan) di bagian atas.',
+                'Empty table? Click "Enable Editing" at the top.',
+            );
+            $note = Sheet::cell('A1', $hint, $styles->cell(['italic' => true, 'color' => '#808080']));
+            $zip->addFromString("xl/worksheets/sheet{$number}.xml", $head . '<worksheet xmlns="' . $main . '"><sheetData><row r="1">' . $note . '</row></sheetData>'
+                . '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/></worksheet>');
+            $zip->addFromString("xl/worksheets/_rels/sheet{$number}.xml.rels", $related('pivotTable', "../pivotTables/pivotTable{$tables}.xml"));
+            $zip->addFromString("xl/pivotTables/pivotTable{$tables}.xml", $head . $pivot->table($source, $tables, $source->formats, $style));
+            $zip->addFromString("xl/pivotTables/_rels/pivotTable{$tables}.xml.rels", $related('pivotCacheDefinition', "../pivotCache/pivotCacheDefinition{$tables}.xml"));
+            $zip->addFromString("xl/pivotCache/pivotCacheDefinition{$tables}.xml", $head . $pivot->cache($source));
+
+            $types .= '<Override PartName="/xl/pivotTables/pivotTable' . $tables . '.xml" ContentType="' . $type . '.pivotTable+xml"/>'
+                . '<Override PartName="/xl/pivotCache/pivotCacheDefinition' . $tables . '.xml" ContentType="' . $type . '.pivotCacheDefinition+xml"/>';
+            $relations .= '<Relationship Id="rId' . $next . '" Type="' . $office . '/pivotCacheDefinition" Target="pivotCache/pivotCacheDefinition' . $tables . '.xml"/>';
+            $caches .= '<pivotCache cacheId="' . $tables . '" r:id="rId' . $next . '"/>';
+        }
+
+        foreach ($all as $i => $sheet) {
+            $position = (int) array_search([$sheet->name, null], $order, true);
 
             // Repeat the header on every printed page.
             if ($sheet->headerRow > 0) {
                 $quoted = htmlspecialchars("'" . str_replace("'", "''", $sheet->name) . "'", ENT_XML1 | ENT_QUOTES, 'UTF-8');
-                $names .= '<definedName name="_xlnm.Print_Titles" localSheetId="' . $i . '">' . $quoted . '!$' . $sheet->headerRow . ':$' . $sheet->headerRow . '</definedName>';
+                $names .= '<definedName name="_xlnm.Print_Titles" localSheetId="' . $position . '">' . $quoted . '!$' . $sheet->headerRow . ':$' . $sheet->headerRow . '</definedName>';
             }
 
-            $zip->addFile($files[$i], 'xl/worksheets/sheet' . $number . '.xml');
+            $zip->addFile($files[$i], 'xl/worksheets/sheet' . ($position + 1) . '.xml');
         }
 
         $parts = [
@@ -328,9 +403,9 @@ class Workbook
             'xl/workbook.xml' => '<workbook xmlns="' . $main . '" xmlns:r="' . $office . '"><sheets>' . $sheets . '</sheets>'
                 . ($names === '' ? '' : '<definedNames>' . $names . '</definedNames>')
                 // Formulas without a stored result are calculated on opening.
-                . '<calcPr fullCalcOnLoad="1"/></workbook>',
+                . '<calcPr fullCalcOnLoad="1"/>' . ($caches === '' ? '' : '<pivotCaches>' . $caches . '</pivotCaches>') . '</workbook>',
             'xl/_rels/workbook.xml.rels' => '<Relationships xmlns="' . $package . '/relationships">' . $relations
-                . '<Relationship Id="rId' . (count($all) + 1) . '" Type="' . $office . '/styles" Target="styles.xml"/></Relationships>',
+                . '<Relationship Id="rId' . (count($order) + 1) . '" Type="' . $office . '/styles" Target="styles.xml"/></Relationships>',
             'xl/styles.xml' => $styles->xml(),
         ];
 

@@ -137,6 +137,29 @@ Kolom: `text()`, `auto()`, `number()`, `money()`, `percent()` (0,11 = 11%),
   jadi tidak terhitung dua kali dan mengikuti filter.
 - Keduanya membaca semua baris ke memori. `splitSheets()` paling banyak 200 sheet.
 
+### PivotTable
+
+```php
+->sheet('Data', $rows, $columns)
+->pivot(rows: 'branch', columns: 'month', sum: 'total')
+```
+
+PivotTable asli Excel di sheet tersendiri: penerima file bisa menggeser,
+memfilter, dan me-refresh-nya. Sumbernya sheet yang ditambahkan terakhir.
+
+```php
+->pivot(rows: ['branch', 'item'], sum: ['qty', 'total'], values: ['total' => 'average'], name: 'Ringkasan')
+```
+
+- `sum` menjumlahkan; `values` untuk `count`, `average`, `min`, `max`.
+- Tiap kolom sumber perlu judul yang berbeda. Kolom bernilai rumus tidak bisa
+  dipakai di `rows` atau `columns`.
+- Tidak bisa digabung dengan `groupBy()` atau `splitSheets()` pada sheet yang sama.
+- **Angkanya dihitung oleh Excel saat file dibuka.** File unduhan terbuka dalam
+  *Protected View*, sehingga tabelnya kosong sampai penerima menekan
+  *Enable Editing*; petunjuknya sudah ditulis di atas tabel. Pratinjau di ponsel
+  atau email juga menampilkannya kosong.
+
 **Rumus** hanya lewat `Excel::formula()`; `{row}` berarti nomor barisnya:
 
 ```php

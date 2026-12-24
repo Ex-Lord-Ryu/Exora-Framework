@@ -147,6 +147,50 @@ class WorkbookTest extends TestCase
         Excel::make()->sheet('S', array_map(static fn (int $i): array => ['a' => $i], range(1, 201)))->splitSheets('a')->output();
     }
 
+    public function test_a_pivot_table_gets_its_own_sheet_and_cache(): void
+    {
+        $rows = [['branch' => 'A', 'month' => 'Nov', 'n' => 1], ['branch' => 'a', 'month' => 'Dec', 'n' => 2], ['branch' => null, 'month' => 'Nov', 'n' => 3]];
+        $parts = $this->parts(Excel::make()->sheet('Data', $rows, ['branch' => 'Branch', 'month' => 'Month', 'n' => Column::number('N')])
+            ->title('T')->totals(['n' => 'sum'])
+            ->pivot(rows: 'branch', columns: 'month', sum: 'n', values: ['month' => 'count'], name: 'Data')
+            ->sheet('Next', [['x' => 1]]));
+        $cache = $parts['xl/pivotCache/pivotCacheDefinition1.xml'];
+        $table = $parts['xl/pivotTables/pivotTable1.xml'];
+
+        // Without the title and the totals row; "a" and "A" are one.
+        $this->assertStringContainsString('<worksheetSource ref="A3:C6" sheet="Data"/>', $cache);
+        $this->assertStringContainsString('<sharedItems containsBlank="1" count="2"><s v="A"/><m/></sharedItems>', $cache);
+        $this->assertStringContainsString('<rowFields count="1"><field x="0"/></rowFields>', $table);
+        $this->assertStringContainsString('<colFields count="2"><field x="1"/><field x="-2"/></colFields>', $table);
+        $this->assertStringContainsString('subtotal="count"', $table);
+        $this->assertMatchesRegularExpression('/name="Data".*name="Data \(2\)".*name="Next"/', $parts['xl/workbook.xml']);
+        $this->assertStringContainsString('<pivotCache cacheId="1"', $parts['xl/workbook.xml']);
+        $this->assertStringContainsString('Enable Editing', $parts['xl/worksheets/sheet2.xml']);
+        $this->assertStringContainsString('>X</t>', $parts['xl/worksheets/sheet3.xml']);
+    }
+
+    public function test_pivot_tables_that_cannot_work_are_refused(): void
+    {
+        $rows = [['a' => 'x', 'b' => 1]];
+
+        foreach ([
+            static fn (): Workbook => Excel::make()->sheet('S', $rows)->pivot(rows: 'a'),
+            static fn (): Workbook => Excel::make()->sheet('S', $rows)->pivot(rows: 'a', columns: 'a', sum: 'b'),
+            static fn (): Workbook => Excel::make()->sheet('S', $rows)->pivot(rows: 'a', values: ['b' => 'median']),
+            static fn (): Workbook => Excel::make()->sheet('S', $rows)->pivot(rows: 'c', sum: 'b'),
+            static fn (): Workbook => Excel::make()->sheet('S', [])->pivot(rows: 'a', sum: 'b'),
+            static fn (): Workbook => Excel::make()->sheet('S', $rows, ['a' => 'Same', 'b' => 'same'])->pivot(rows: 'a', sum: 'b'),
+            static fn (): Workbook => Excel::make()->sheet('S', $rows)->groupBy('a')->pivot(rows: 'a', sum: 'b'),
+        ] as $number => $mistake) {
+            try {
+                $mistake()->output();
+                $this->fail("Mistake {$number} was accepted.");
+            } catch (ExcelException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_the_file_can_be_read_back(): void
     {
         $path = sys_get_temp_dir() . '/exora-' . uniqid() . '.xlsx';
