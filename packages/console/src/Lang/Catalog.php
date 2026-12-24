@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Console\Lang;
 
-use Exora\Pdf\Document;
+use Exora\Pdf\Wording;
 use Exora\Validation\Validator;
 
 /**
@@ -44,9 +44,11 @@ class Catalog
         if (class_exists(Validator::class) && !Validator::ships($locale)) {
             $keys = [...$keys, ...array_values(Validator::loadLanguage('en'))];
 
-            if (class_exists(Document::class)) {
-                $keys[] = Document::PAGE_OF;
-            }
+        }
+
+        // Documents have their own Indonesian and English.
+        if (class_exists(Wording::class) && preg_match('/^(id|en)([_-]|$)/i', $locale) !== 1) {
+            $keys = [...$keys, ...array_keys(Wording::INDONESIAN)];
         }
 
         return array_values(array_unique(array_filter($keys, static fn (string $key): bool => $key !== '')));

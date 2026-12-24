@@ -19,6 +19,7 @@ use Exora\Console\Commands\MakeJobCommand;
 use Exora\Console\Commands\MakeMiddlewareCommand;
 use Exora\Console\Commands\MakeMigrationCommand;
 use Exora\Console\Commands\MakeModelCommand;
+use Exora\Console\Commands\MakePdfCommand;
 use Exora\Console\Commands\MakeSeederCommand;
 use Exora\Console\Commands\MakeToolCommand;
 use Exora\Console\Commands\MigrateCommand;
@@ -87,6 +88,7 @@ class Kernel
             new MakeJobCommand(),
             new MakeAgentCommand(),
             new MakeToolCommand(),
+            new MakePdfCommand(),
             new MigrateCommand(),
             new MigrateRollbackCommand(),
             new MigrateStatusCommand(),

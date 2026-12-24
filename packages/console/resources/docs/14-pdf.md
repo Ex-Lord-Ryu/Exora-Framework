@@ -54,6 +54,48 @@ Batasan:
   [`Image`](19-images.md).
 - Jangan berikan path gambar dari input pengguna apa adanya.
 
+## Template siap pakai
+
+```php
+use Exora\Pdf\Pdf;
+use Exora\Pdf\Templates\Invoice;
+
+return Pdf::template(new Invoice([
+    'company' => ['name' => 'Toko Maju', 'address' => 'Jl. Melati 1'],
+    'number' => 'INV-001',
+    'date' => '2026-12-24',
+    'party' => ['name' => 'PT Sumber', 'address' => 'Jakarta'],
+    'items' => [['name' => 'Kopi', 'quantity' => 2, 'price' => 65000]],
+    'signer' => 'Sari',
+]))->download('invoice.pdf');
+```
+
+| Template | Data selain `company` |
+| --- | --- |
+| `Invoice`, `Quotation`, `CreditNote` | `number`, `date`, `party`, `items`; `due_date`, `valid_until`, `reference` |
+| `PurchaseOrder`, `DeliveryNote` | sama; `delivery_date`, `reference` |
+| `PaymentReceipt` | `number`, `date`, `received_from`, `amount`, `description`, `method` |
+| `CashReceiptVoucher`, `CashPaymentVoucher` | `number`, `date`, `party`, `lines` |
+| `PaymentReminder` | `date`, `party`, `invoices`, `message` |
+| `Payslip`, `BonusSlip` | `period`, `employee`, `earnings`, `deductions`, `net` |
+| `PayrollSummary` | `period`, `employees` |
+
+Semua juga menerima `title`, `labels` (ganti kata, `['Item' => 'Produk']`),
+`notes`, `signatures`, `stamp` (mis. `LUNAS`), `signer`, dan `currency`.
+Rincian bentuk datanya ada di komentar tiap class.
+
+- Template hanya menampilkan. **Pajak, diskon, dan potongan dihitung aplikasi**
+  (`totals`, `deductions`, `net`). Tanpa itu, template hanya menjumlahkan baris.
+- Terbilang muncul untuk bahasa `id` dan `en`.
+- Judul dan label mengikuti bahasa aplikasi; bahasa lain lewat `lang:add`.
+
+Buat sendiri dengan `php exora make:pdf MonthlyStatement` (ke `app/Pdf/`), atau
+turunkan template yang ada.
+
+Komponen tambahan untuk `Pdf::make()`: `totals([...])`, `signatures([...])`,
+`stamp('LUNAS')`, `group()`, dan `table(..., groupBy: 'kategori', sum: ['jumlah'])`.
+`Words::amount(1500000)` mengeja angka.
+
 ## Dari HTML: Dompdf
 
 PDF bersifat opsional. Pasang pustakanya sekali di proyek Anda:

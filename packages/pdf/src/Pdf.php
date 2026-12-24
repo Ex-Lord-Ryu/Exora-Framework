@@ -39,6 +39,18 @@ class Pdf
         return new Document($paper, $orientation);
     }
 
+    /**
+     * A ready-made document: Pdf::template(new Invoice($data))->download(...).
+     * Keep adding to it or change its theme before using it.
+     */
+    public static function template(Template $template): Document
+    {
+        $document = new Document($template->paper(), $template->orientation());
+        $template->build($document);
+
+        return $document;
+    }
+
     public static function html(string $html): self
     {
         return new self($html);

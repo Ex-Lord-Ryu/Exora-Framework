@@ -6,13 +6,16 @@ namespace Exora\Pdf;
 
 use Exora\Pdf\Blocks\Block;
 use Exora\Pdf\Blocks\ColumnsBlock;
+use Exora\Pdf\Blocks\GroupBlock;
 use Exora\Pdf\Blocks\ImageBlock;
 use Exora\Pdf\Blocks\InfoBlock;
 use Exora\Pdf\Blocks\LineBlock;
 use Exora\Pdf\Blocks\PageBreakBlock;
+use Exora\Pdf\Blocks\SignaturesBlock;
 use Exora\Pdf\Blocks\SpaceBlock;
 use Exora\Pdf\Blocks\TableBlock;
 use Exora\Pdf\Blocks\TextBlock;
+use Exora\Pdf\Blocks\TotalsBlock;
 use Exora\Pdf\Engine\Flow;
 use Exora\Pdf\Engine\Font;
 use Exora\Pdf\Engine\Picture;
@@ -80,8 +83,11 @@ class Content
      * @param iterable<mixed>                $rows    arrays or objects, such as models
      * @param array<array-key, Column|string> $columns key => heading or Column;
      *                                                empty takes the keys of the first row
+     * @param ?string                         $groupBy key to group the rows by, each
+     *                                                group under its own heading
+     * @param list<string>                    $sum     keys added up, per group and in total
      */
-    public function table(iterable $rows, array $columns = []): static
+    public function table(iterable $rows, array $columns = [], ?string $groupBy = null, array $sum = []): static
     {
         $rows = is_array($rows) ? array_values($rows) : iterator_to_array($rows, false);
 
@@ -101,22 +107,99 @@ class Content
             static fn (Column|string $column): Column => is_string($column) ? Column::text($column) : clone $column,
             $columns,
         ));
-        $cells = [];
+        $groups = [];
 
         foreach ($rows as $row) {
-            $values = self::values($row);
-            $line = [];
-
-            foreach ($keys as $i => $key) {
-                // Model attributes are only reachable as properties.
-                $value = array_key_exists($key, $values) ? $values[$key] : (is_object($row) ? ($row->{$key} ?? null) : null);
-                $line[] = Font::encode($columns[$i]->render($value, $row));
-            }
-
-            $cells[] = $line;
+            $groups[$groupBy === null ? '' : Column::text('')->render(self::value($row, $groupBy), $row)][] = $row;
         }
 
-        return $this->add(static fn (): Block => new TableBlock($cells, $columns));
+        [$cells, $kinds, $totals] = [[], [], array_fill_keys($sum, 0.0)];
+        $sumLine = static function (array $amounts, string $label) use ($keys, $columns): array {
+            $line = [];
+            $labelled = false;
+
+            foreach ($keys as $i => $key) {
+                if (array_key_exists($key, $amounts)) {
+                    $line[] = Font::encode($columns[$i]->render($amounts[$key], null));
+
+                    continue;
+                }
+
+                $line[] = $labelled ? '' : Font::encode($label);
+                $labelled = true;
+            }
+
+            return $line;
+        };
+
+        foreach ($groups as $name => $members) {
+            $subtotals = array_fill_keys($sum, 0.0);
+
+            if ($groupBy !== null) {
+                $kinds[count($cells)] = 'group';
+                $cells[] = array_replace(array_fill(0, count($keys), ''), [Font::encode((string) $name)]);
+            }
+
+            foreach ($members as $row) {
+                $line = [];
+
+                foreach ($keys as $i => $key) {
+                    $line[] = Font::encode($columns[$i]->render(self::value($row, $key), $row));
+                }
+
+                foreach ($sum as $key) {
+                    $value = self::value($row, $key);
+                    $subtotals[$key] += is_numeric($value) ? (float) $value : 0.0;
+                    $totals[$key] += is_numeric($value) ? (float) $value : 0.0;
+                }
+
+                $cells[] = $line;
+            }
+
+            if ($groupBy !== null && $sum !== []) {
+                $kinds[count($cells)] = 'sum';
+                $cells[] = $sumLine($subtotals, Wording::get('Subtotal'));
+            }
+        }
+
+        if ($sum !== [] && $rows !== []) {
+            $kinds[count($cells)] = 'sum';
+            $cells[] = $sumLine($totals, Wording::get('Total'));
+        }
+
+        return $this->add(static fn (): Block => new TableBlock($cells, $columns, $kinds));
+    }
+
+    /**
+     * Sums at the right, such as ['Subtotal' => 100000, 'Total' => 111000].
+     * Numbers become money; the last line stands out.
+     *
+     * @param array<string, scalar|\Stringable|null> $lines
+     */
+    public function totals(array $lines, string $currency = 'IDR'): static
+    {
+        $lines = array_map(
+            static fn (mixed $value): string => is_numeric($value) ? Format::money($value, $currency) : (string) $value,
+            $lines,
+        );
+
+        return $lines === [] ? $this : $this->add(static fn (): Block => new TotalsBlock($lines));
+    }
+
+    /**
+     * Places to sign: ['Prepared by', 'Received by'], or role => name.
+     *
+     * @param array<array-key, string> $people
+     */
+    public function signatures(array $people): static
+    {
+        $list = [];
+
+        foreach ($people as $role => $name) {
+            $list[] = is_int($role) ? [$name, ''] : [$role, $name];
+        }
+
+        return $this->add(static fn (): Block => new SignaturesBlock($list));
     }
 
     /**
@@ -155,6 +238,20 @@ class Content
         $widths = array_map('floatval', $widths);
 
         return $this->add(static fn (): Block => new ColumnsBlock($contents, $widths));
+    }
+
+    /**
+     * Keep lines close together, such as a name and an address.
+     *
+     * @param \Closure(Content): mixed $build
+     */
+    public function group(\Closure $build): static
+    {
+        $content = new self();
+        $content->spaced = false;
+        $build($content);
+
+        return $this->add(static fn (): Block => new GroupBlock($content));
     }
 
     /**
@@ -207,6 +304,18 @@ class Content
         $this->blocks[] = $block;
 
         return $this;
+    }
+
+    private static function value(mixed $row, int|string $key): mixed
+    {
+        $values = self::values($row);
+
+        if (array_key_exists($key, $values)) {
+            return $values[$key];
+        }
+
+        // Model attributes may only be reachable as properties.
+        return is_object($row) ? ($row->{$key} ?? null) : null;
     }
 
     /**

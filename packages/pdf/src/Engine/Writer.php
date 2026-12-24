@@ -91,7 +91,7 @@ final class Writer
             $pictures .= '/I' . ($i + 1) . ' ' . $add(self::stream("{$image} {$picture->dictionary}{$mask}", $picture->data)) . ' 0 R ';
         }
 
-        $objects[3] = "<< /Font << {$fonts}>> /XObject << {$pictures}>> >>";
+        $objects[3] = "<< /Font << {$fonts}>> /XObject << {$pictures}>> /ExtGState << /Faint << /Type /ExtGState /ca 0.12 >> >> >>";
         $kids = '';
 
         foreach ($this->pages as $page) {

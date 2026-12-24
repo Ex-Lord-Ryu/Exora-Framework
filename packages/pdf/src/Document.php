@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Exora\Pdf;
 
-use Exora\Core\Application;
-use Exora\Core\Support\Locale;
 use Exora\Http\Response;
 use Exora\Pdf\Blocks\LineBlock;
 use Exora\Pdf\Blocks\TextBlock;
 use Exora\Pdf\Engine\Flow;
+use Exora\Pdf\Engine\Font;
 use Exora\Pdf\Engine\Writer;
 
 /**
@@ -24,9 +23,6 @@ use Exora\Pdf\Engine\Writer;
  */
 class Document extends Content
 {
-    /** The English wording, and the key for translating it. */
-    public const PAGE_OF = 'Page :page of :pages';
-
     /** Paper in millimetres, portrait. */
     private const PAPERS = ['a4' => [210, 297], 'a5' => [148, 210], 'f4' => [210, 330], 'letter' => [215.9, 279.4]];
 
@@ -48,6 +44,10 @@ class Document extends Content
 
     /** @var array<string, string> */
     private array $information = [];
+
+    private string $stamp = '';
+
+    private string $stampColor = '';
 
     /**
      * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", or [width, height] in mm
@@ -142,6 +142,17 @@ class Document extends Content
     }
 
     /**
+     * A word such as "PAID" or "DRAFT", large and faint across every page.
+     */
+    public function stamp(string $text, string $color = ''): static
+    {
+        $this->stamp = $text;
+        $this->stampColor = $color;
+
+        return $this;
+    }
+
+    /**
      * Properties shown by the PDF reader.
      */
     public function metadata(string $title, string $author = '', string $subject = ''): static
@@ -207,7 +218,7 @@ class Document extends Content
         // The total is known only now, so footers are written last.
         $pages = $writer->pages();
         $numbered = $this->numbered ?? count($pages) > 1;
-        $format = $this->numberFormat !== '' ? $this->numberFormat : self::pageWording();
+        $format = $this->numberFormat !== '' ? $this->numberFormat : Wording::get('Page :page of :pages');
 
         foreach ($pages as $i => $page) {
             $end = (new Flow($theme, $margin, $inner))->column($margin, $inner);
@@ -222,6 +233,14 @@ class Document extends Content
                 (new Content())
                     ->text(strtr($format, [':page' => (string) ($i + 1), ':pages' => (string) count($pages)]), $small, color: 'muted', align: 'right')
                     ->drawOn($end);
+            }
+        }
+
+        if ($this->stamp !== '') {
+            $font = Font::of($theme->font, true);
+
+            foreach ($pages as $page) {
+                $page->stamp(Font::encode($this->stamp), $font, $width, $this->stampColor ?: $theme->accent);
             }
         }
 
@@ -246,19 +265,6 @@ class Document extends Content
     public function inline(string $filename): Response
     {
         return Response::download($this->output(), $filename, 'application/pdf', inline: true);
-    }
-
-    /**
-     * Indonesian and English come with the framework; other languages take
-     * the line from the application's lang file.
-     */
-    private static function pageWording(): string
-    {
-        if (preg_match('/^(id|en)([_-]|$)/i', Locale::current()) !== 1 && Application::getInstance() !== null) {
-            return __(self::PAGE_OF);
-        }
-
-        return Locale::choose('Halaman :page dari :pages', self::PAGE_OF);
     }
 
     /**

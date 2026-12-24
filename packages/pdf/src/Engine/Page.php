@@ -40,6 +40,39 @@ final class Page
         );
     }
 
+    /**
+     * Large faint text across the middle of the page, rising to the right.
+     *
+     * @param string $text encoded with Font::encode()
+     */
+    public function stamp(string $text, Font $font, float $pageWidth, string $color): void
+    {
+        $unit = $font->width($text, 1);
+
+        if ($unit <= 0) {
+            return;
+        }
+
+        $angle = atan2($this->height, $pageWidth);
+        $size = min(150.0, 0.7 * hypot($pageWidth, $this->height) / $unit);
+        [$cos, $sin] = [cos($angle), sin($angle)];
+        $x = $pageWidth / 2 - $cos * $unit * $size / 2 + $sin * $size * 0.35;
+        $y = $this->height / 2 - $sin * $unit * $size / 2 - $cos * $size * 0.35;
+        $this->content .= sprintf(
+            "q /Faint gs BT /%s %.2F Tf %s rg %.4F %.4F %.4F %.4F %.2F %.2F Tm (%s) Tj ET Q\n",
+            $this->writer->font($font),
+            $size,
+            self::color($color),
+            $cos,
+            $sin,
+            -$sin,
+            $cos,
+            $x,
+            $y,
+            Writer::escape($text),
+        );
+    }
+
     public function fill(float $x, float $y, float $width, float $height, string $color): void
     {
         $this->content .= sprintf("%s rg %.2F %.2F %.2F %.2F re f\n", self::color($color), $x, $this->height - $y - $height, $width, $height);

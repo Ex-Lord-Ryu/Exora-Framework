@@ -20,6 +20,26 @@ final class Format
     }
 
     /**
+     * "24 Desember 2026" or "24 December 2026". Text that is not a date is
+     * returned as it is.
+     */
+    public static function date(mixed $value): string
+    {
+        if (!$value instanceof \DateTimeInterface) {
+            $text = is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
+            $time = preg_match('/^\d{4}-\d{2}-\d{2}/', $text) === 1 ? strtotime($text) : false;
+
+            if ($time === false) {
+                return $text;
+            }
+
+            $value = (new \DateTimeImmutable())->setTimestamp($time);
+        }
+
+        return $value->format('j') . ' ' . Wording::get($value->format('F')) . ' ' . $value->format('Y');
+    }
+
+    /**
      * "Rp 1.500.000", "$1,500.00", "SGD 1,500.00". Rupiah and yen have no
      * cents unless asked for. The space does not break, so a table never
      * puts "Rp" on a line of its own.

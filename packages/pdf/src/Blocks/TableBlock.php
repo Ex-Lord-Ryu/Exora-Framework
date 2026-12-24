@@ -19,8 +19,10 @@ final class TableBlock implements Block
     /**
      * @param list<list<string>> $rows    encoded cell texts
      * @param list<Column>       $columns
+     * @param array<int, string> $kinds   row number => "group" (one text across
+     *                                    the table) or "sum"
      */
-    public function __construct(private readonly array $rows, private readonly array $columns)
+    public function __construct(private readonly array $rows, private readonly array $columns, private readonly array $kinds = [])
     {
     }
 
@@ -53,10 +55,16 @@ final class TableBlock implements Block
         $header();
 
         foreach ($this->rows as $number => $row) {
+            $kind = $this->kinds[$number] ?? '';
+            $face = $kind === '' ? $font : $bold;
             $cells = [];
 
             foreach ($this->columns as $i => $column) {
-                $cells[$i] = $font->wrap($row[$i], $size, $widths[$i] - 2 * $padding);
+                $cells[$i] = match (true) {
+                    $kind !== 'group' => $face->wrap($row[$i], $size, $widths[$i] - 2 * $padding),
+                    $i === 0 => $face->wrap($row[0], $size, array_sum($widths) - 2 * $padding),
+                    default => [],
+                };
             }
 
             $lines = max(1, ...array_map('count', $cells));
@@ -85,7 +93,7 @@ final class TableBlock implements Block
                     $this->fillRow($flow, $widths, $partHeight, $theme->stripe);
                 }
 
-                $this->write($flow, $part, $widths, $font, $theme->text, $padding, $lineHeight);
+                $this->write($flow, $part, $widths, $face, $theme->text, $padding, $lineHeight, $kind === 'group');
                 $this->rules($flow, $widths, $partHeight, false);
                 $flow->y += $partHeight;
 
@@ -120,8 +128,10 @@ final class TableBlock implements Block
             [$natural, $word] = [0.0, 0.0];
             $texts = [[$bold, Font::encode($column->label)]];
 
-            foreach ($this->rows as $row) {
-                $texts[] = [$font, $row[$i]];
+            foreach ($this->rows as $number => $row) {
+                if (($this->kinds[$number] ?? '') !== 'group') {
+                    $texts[] = [isset($this->kinds[$number]) ? $bold : $font, $row[$i]];
+                }
             }
 
             foreach ($texts as [$face, $text]) {
@@ -178,7 +188,7 @@ final class TableBlock implements Block
      * @param array<int, list<string>> $cells
      * @param list<float>              $widths
      */
-    private function write(Flow $flow, array $cells, array $widths, Font $font, string $color, float $padding, float $lineHeight): void
+    private function write(Flow $flow, array $cells, array $widths, Font $font, string $color, float $padding, float $lineHeight, bool $spanning = false): void
     {
         $x = $flow->x;
         $size = $flow->theme->size;
@@ -186,7 +196,7 @@ final class TableBlock implements Block
         foreach ($this->columns as $i => $column) {
             foreach ($cells[$i] as $n => $line) {
                 $flow->page?->text(
-                    TextBlock::position($column->alignment(), $x + $padding, $widths[$i] - 2 * $padding, $font->width($line, $size)),
+                    $spanning ? $x + $padding : TextBlock::position($column->alignment(), $x + $padding, $widths[$i] - 2 * $padding, $font->width($line, $size)),
                     TextBlock::baseline($flow->y + $padding + $n * $lineHeight, $size, $lineHeight),
                     $line,
                     $font,
