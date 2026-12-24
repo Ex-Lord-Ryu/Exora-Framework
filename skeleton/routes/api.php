@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+use App\Http\Controllers\StatusController;
 use Exora\Http\Route;
 
-Route::get('/api/health', fn (): array => ['status' => 'ok'])->name('api.health');
+Route::get('/api/health', [StatusController::class, 'health'])->name('api.health');

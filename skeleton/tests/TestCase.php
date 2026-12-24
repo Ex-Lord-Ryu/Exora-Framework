@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Tests;
 
 use Exora\Core\Application;
@@ -44,6 +42,12 @@ abstract class TestCase extends BaseTestCase
 
     protected function tearDown(): void
     {
+        foreach (glob($this->database . '-limits/*') ?: [] as $file) {
+            @unlink($file);
+        }
+
+        @rmdir($this->database . '-limits');
+
         foreach (array_keys($this->environment()) as $key) {
             unset($_ENV[$key]);
             putenv($key);
@@ -80,12 +84,17 @@ abstract class TestCase extends BaseTestCase
             'DB_CONNECTION' => 'sqlite',
             'DB_DATABASE' => $this->database,
             'CACHE_DRIVER' => 'array',
+            'SESSION_DRIVER' => 'file',
+            'QUEUE_CONNECTION' => 'sync',
+            'FILESYSTEM_DISK' => 'local',
             'MAIL_DRIVER' => 'log',
             'RESET_RESPONSE_SECONDS' => '0',
+            // Attempts counted in one run must not block the next.
+            'RATE_LIMIT_PATH' => $this->database . '-limits',
         ];
     }
 
-    private function app(): Application
+    protected function app(): Application
     {
         return require dirname(__DIR__) . '/bootstrap/app.php';
     }

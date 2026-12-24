@@ -33,7 +33,14 @@ jobs:
         options: >-
           --health-cmd=pg_isready --health-interval=10s --health-timeout=5s --health-retries=10
 
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=10
+
     env:
+      EXORA_TEST_REDIS: '{"host":"127.0.0.1","port":6379}'
       EXORA_TEST_MYSQL: '{"host":"127.0.0.1","port":3306,"database":"exora_test","username":"root","password":"exora"}'
       EXORA_TEST_PGSQL: '{"host":"127.0.0.1","port":5432,"database":"exora_test","username":"postgres","password":"exora"}'
 
@@ -70,6 +77,7 @@ jobs:
           PGPASSWORD=exora psql -h 127.0.0.1 -U postgres -c 'create database exora_e2e'
           PRESET=web bash scripts/e2e-new-project.sh
           PRESET=api bash scripts/e2e-new-project.sh
+          REDIS=1 bash scripts/e2e-new-project.sh
           DB=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=exora_e2e DB_USERNAME=root DB_PASSWORD=exora \
             bash scripts/e2e-new-project.sh
           DB=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=exora_e2e DB_USERNAME=postgres DB_PASSWORD=exora \

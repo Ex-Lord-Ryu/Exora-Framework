@@ -1,11 +1,14 @@
 #!/usr/bin/env php
 <?php
 
-declare(strict_types=1);
-
 use Exora\Console\Kernel;
 
-$app = require __DIR__ . '/bootstrap/app.php';
+require_once __DIR__ . '/vendor/autoload.php';
+
+// Going back to a checkpoint must work even when the application cannot start.
+$app = preg_match('/^vibe:(undo|checkpoint|checkpoints)$/', $argv[1] ?? '') === 1
+    ? new Exora\Core\Application(__DIR__)
+    : require __DIR__ . '/bootstrap/app.php';
 
 // Pass your own commands to console([...]) to add them.
 exit((new Kernel($app))->console()->run());

@@ -6,6 +6,7 @@
 # Without them, "php exora install" runs as after "composer create-project".
 # For mysql and pgsql set DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, and
 # DB_PASSWORD; the database must be empty.
+# REDIS=1 keeps the cache, sessions, and queue in Redis (REDIS_HOST, REDIS_PORT).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,9 +40,37 @@ php exora doctor
 
 # The example tests that ship with a new project.
 php vendor/bin/phpunit
+
+# What make:crud writes must pass its own tests, with every field type.
+public=""
+if [ "$preset" != "auth" ]; then public="--public"; fi
+php exora make:crud Gadget name:string note:text? stock:integer price:decimal? live:boolean \
+    made:date? seen:datetime? contact:email? $public
+php exora migrate
+php vendor/bin/phpunit
 php exora route:list
 
+php exora db:backup --keep=3 || [ "${DB:-sqlite}" != "sqlite" ]
+php exora tinker --execute="now()->translate()"
+
+# Before the closure below, which cannot be cached.
+php exora route:cache
+test -f bootstrap/cache/routes.php
+php vendor/bin/phpunit
+php exora route:clear
+
 printf "\n\$router->post('/api/e2e', fn (): array => ['ok' => true]);\n" >> routes/api.php
+
+if [ -n "${REDIS:-}" ]; then
+    sed -i -e 's/^CACHE_DRIVER=.*/CACHE_DRIVER=redis/' -e 's/^QUEUE_CONNECTION=.*/QUEUE_CONNECTION=redis/' \
+        -e 's/^SESSION_DRIVER=.*/SESSION_DRIVER=redis/' .env
+    printf '\nREDIS_HOST=%s\nREDIS_PORT=%s\nREDIS_PREFIX=exora-e2e-%s:\n' "${REDIS_HOST:-127.0.0.1}" "${REDIS_PORT:-6379}" "$RANDOM" >> .env
+    php exora doctor
+    php exora queue:work --once
+    # Two processes: what one stores the other must find.
+    php exora tinker --execute="cache()->put('e2e', 'from-redis')"
+    php exora tinker --execute="cache()->get('e2e')" | grep from-redis
+fi
 
 php -S "127.0.0.1:$port" -t public >"$work/server.log" 2>&1 &
 server=$!
@@ -82,5 +111,18 @@ if [ "$preset" = "auth" ]; then
 else
     check 404 GET /login
 fi
+
+# Headers, CORS, and maintenance mode on a real server.
+curl -s -D "$work/headers" -o /dev/null "http://127.0.0.1:$port/"
+grep -qi "^X-Content-Type-Options: nosniff" "$work/headers"
+curl -s -D "$work/headers" -o /dev/null -H "Origin: https://other.test" "http://127.0.0.1:$port/api/health"
+if grep -qi "^Access-Control-Allow-Origin" "$work/headers"; then echo "CORS is open"; exit 1; fi
+
+php exora down --secret=e2e-secret-pass
+check 503 GET /
+check 302 GET /e2e-secret-pass
+check 200 GET /
+php exora up
+check 200 GET /
 
 echo "New project works ($preset, ${DB:-sqlite})."

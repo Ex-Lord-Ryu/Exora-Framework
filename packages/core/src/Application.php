@@ -13,7 +13,7 @@ use Exora\Core\Log\LogManager;
 
 class Application extends Container
 {
-    public const VERSION = '1.3.0';
+    public const VERSION = '1.4.0';
 
     public const ENV_LOCAL = 'local';
     public const ENV_PRODUCTION = 'production';
@@ -70,10 +70,23 @@ class Application extends Container
 
         $this->loadEnvironment();
         $this->loadConfiguration();
+        $this->applyTimezone();
         $this->registerConfiguredProviders();
         $this->providerRepository->boot();
         $this->bootstrapped = true;
         $this->booted = true;
+    }
+
+    /**
+     * config "app.timezone"; without it PHP's own setting stays.
+     */
+    protected function applyTimezone(): void
+    {
+        $timezone = (string) $this->config('app.timezone', '');
+
+        if ($timezone !== '' && !@date_default_timezone_set($timezone)) {
+            throw new \RuntimeException("Unknown timezone [{$timezone}] in app.timezone.");
+        }
     }
 
     public function isBootstrapped(): bool

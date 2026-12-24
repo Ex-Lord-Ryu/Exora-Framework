@@ -10,9 +10,16 @@ use Exora\Console\Commands\SeedCommand;
 use Exora\Console\Commands\StorageLinkCommand;
 use Exora\Console\Input;
 use Exora\Console\Output;
+use Exora\Console\Support\Git;
+use Exora\Console\Support\StrictTypes;
+use Exora\Console\Support\Stub;
+use Exora\Console\Support\Stubs;
 use Exora\Core\Application;
 use Exora\Core\DefaultProviders;
 use Exora\Core\Env\Dotenv;
+use Exora\Database\Connection;
+use Exora\Database\DatabaseCreator;
+use Exora\Database\DatabaseException;
 use Exora\Database\DatabaseHint;
 use Exora\Database\DB;
 use Exora\Database\Orm\Model;
@@ -124,8 +131,8 @@ class InstallCommandTest extends TestCase
     {
         $answers = fopen('php://memory', 'r+b');
         $this->assertNotFalse($answers);
-        // Kind: the second; database: the default; no sample account question for "web".
-        fwrite($answers, "2\n\n");
+        // Language: the default; kind: the second; database: the default.
+        fwrite($answers, "\n2\n\n");
         rewind($answers);
 
         [$code, $output] = $this->command(new InstallCommand($answers, true));
@@ -193,6 +200,220 @@ class InstallCommandTest extends TestCase
 
         $link = $this->base . '/public/storage';
         PHP_OS_FAMILY === 'Windows' ? rmdir($link) : unlink($link);
+    }
+
+    public function test_a_failed_connection_offers_another_database(): void
+    {
+        $this->unreachable();
+        // Language, kind, MySQL, host, port, name, user, password; then "another database", SQLite.
+        [$code, $output] = $this->answer("\n2\n2\n127.0.0.1\n1\ntoko\nroot\n\n4\n1\n");
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('(web, sqlite)', $output);
+        $this->assertSame(1, substr_count($output, 'Server database tidak bisa dihubungi'), 'advice once');
+        $this->assertStringContainsString('DB_CONNECTION=sqlite', (string) file_get_contents($this->base . '/.env'));
+    }
+
+    public function test_running_out_of_answers_quits_without_changing_anything(): void
+    {
+        $this->unreachable();
+        [$code, $output] = $this->answer("\n2\n2\n127.0.0.1\n1\ntoko\nroot\n\n");
+
+        $this->assertSame(1, $code, $output);
+        $this->assertStringContainsString('Tidak ada yang diubah', $output);
+        $this->assertFileExists($this->base . '/routes/auth.php');
+        $this->assertStringNotContainsString('toko', (string) file_get_contents($this->base . '/.env'));
+    }
+
+    /**
+     * @return iterable<string, array{string, int}> driver, its number in the menu
+     */
+    public static function servers(): iterable
+    {
+        yield 'mysql' => ['mysql', 2];
+        yield 'pgsql' => ['pgsql', 3];
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_missing_database_is_created_only_when_asked(string $driver, int $number): void
+    {
+        $server = json_decode((string) getenv('EXORA_TEST_' . strtoupper($driver)), true);
+
+        if (!is_array($server)) {
+            $this->markTestSkipped('EXORA_TEST_' . strtoupper($driver) . ' is not set.');
+        }
+
+        $name = 'exora_new_' . bin2hex(random_bytes(4));
+        $server['driver'] = $driver;
+        $env = "APP_KEY=\nDB_CONNECTION={$driver}\nDB_HOST={$server['host']}\nDB_PORT={$server['port']}\n"
+            . "DB_DATABASE={$name}\nDB_USERNAME={$server['username']}\nDB_PASSWORD={$server['password']}\n";
+        file_put_contents($this->base . '/.env', $env);
+
+        try {
+            [$code, $output] = $this->command(new InstallCommand(interactive: false));
+            $this->assertSame(1, $code, $output);
+            $this->assertStringContainsString('--create-db', $output);
+
+            // Language, kind, database, the five settings as they are, then Enter: create.
+            Dotenv::clear();
+            [$code, $output] = $this->answer("\n2\n{$number}\n\n\n\n\n\n\n");
+            $this->assertSame(0, $code, $output);
+            $this->assertStringContainsString("Database \"{$name}\" dibuat", $output);
+
+            // Existing: connects, creates nothing.
+            [$code, $output] = $this->command(new InstallCommand(interactive: false), '--create-db');
+            $this->assertSame(0, $code, $output);
+            $this->assertStringNotContainsString('dibuat.', $output);
+
+            try {
+                DatabaseCreator::create(['database' => $name] + $server);
+                $this->fail('An existing database was created again.');
+            } catch (\PDOException | DatabaseException) {
+                $this->addToAssertionCount(1);
+            }
+        } finally {
+            $this->forget();
+            $admin = ['database' => $driver === 'pgsql' ? 'postgres' : ''] + $server;
+            (new Connection($admin, 'drop'))->pdo()->exec("DROP DATABASE IF EXISTS {$name}");
+        }
+    }
+
+    public function test_only_plain_database_names_are_created(): void
+    {
+        $this->assertTrue(DatabaseCreator::isSafeName('toko-saya_2'));
+
+        foreach (['', 'a b', 'x`; DROP DATABASE y', '../x', str_repeat('a', 64)] as $name) {
+            $this->assertFalse(DatabaseCreator::isSafeName($name), $name);
+        }
+
+        $this->expectException(DatabaseException::class);
+        DatabaseCreator::create(['driver' => 'mysql', 'database' => 'a"b']);
+    }
+
+    private function unreachable(): void
+    {
+        if (!extension_loaded('pdo_mysql')) {
+            $this->markTestSkipped('ext-pdo_mysql is not enabled.');
+        }
+    }
+
+    /**
+     * @return array{int, string}
+     */
+    private function answer(string $answers): array
+    {
+        $stream = fopen('php://memory', 'r+b');
+        $this->assertNotFalse($stream);
+        fwrite($stream, $answers);
+        rewind($stream);
+
+        return $this->command(new InstallCommand($stream, true));
+    }
+
+    public function test_new_projects_have_no_strict_types_unless_asked(): void
+    {
+        $files = ['routes/web.php', 'app/Http/Controllers/HomeController.php', 'public/index.php', 'exora', 'lang/id.php'];
+
+        foreach ($files as $file) {
+            $this->assertStringNotContainsString('strict_types', (string) file_get_contents($this->base . '/' . $file), $file);
+        }
+
+        [$code, $output] = $this->command(new InstallCommand(interactive: false), '--preset=web', '--strict');
+        $this->assertSame(0, $code, $output);
+
+        foreach ($files as $file) {
+            $this->assertSame(1, substr_count((string) file_get_contents($this->base . '/' . $file), "\ndeclare(strict_types=1);\n"), $file);
+        }
+
+        $this->assertStringContainsString("'strict' => true", (string) file_get_contents($this->base . '/config/app.php'));
+        $this->assertStringNotContainsString('strict_types', (string) file_get_contents($this->base . '/resources/views/home.exo.php'));
+
+        // A second run changes nothing.
+        [$code, $output] = $this->command(new InstallCommand(interactive: false), '--strict');
+        $this->assertSame(0, $code, $output);
+    }
+
+    public function test_generators_follow_the_project(): void
+    {
+        $this->boot();
+        $this->assertStringNotContainsString('strict_types', Stub::render(Stubs::get('model'), []));
+        file_put_contents($this->base . '/config/app.php', "<?php\n\nreturn ['strict' => true];\n");
+        $this->boot();
+        $this->assertStringContainsString("<?php\n\ndeclare(strict_types=1);", str_replace("\r", '', Stub::render(Stubs::get('model'), [])));
+        // Projects from before the setting keep it.
+        file_put_contents($this->base . '/config/app.php', "<?php\n\nreturn [];\n");
+        $this->boot();
+        $this->assertTrue(StrictTypes::enabled());
+    }
+
+    public function test_strict_mode_is_not_applied_to_a_project_already_set_up(): void
+    {
+        $this->command(new InstallCommand(interactive: false), '--preset=web');
+
+        [$code, $output] = $this->command(new InstallCommand(interactive: false), '--strict');
+        $this->assertNotSame(0, $code, $output);
+        $this->assertStringNotContainsString('strict_types', (string) file_get_contents($this->base . '/routes/web.php'));
+    }
+
+    public function test_language_database_name_and_strict_mode_are_asked(): void
+    {
+        // English, pages only, SQLite, strict; no more answers: no repository.
+        [$code, $output] = $this->answer("2\n2\n1\ny\n");
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('Strict mode?', $output);
+        $this->assertStringContainsString('The project is ready (web, sqlite)', $output);
+        $this->assertStringContainsString('APP_LOCALE=en', (string) file_get_contents($this->base . '/.env'));
+        $this->assertStringContainsString('strict_types', (string) file_get_contents($this->base . '/routes/web.php'));
+        $this->assertDirectoryDoesNotExist($this->base . '/.git');
+
+        $command = new InstallCommand(interactive: false);
+        $this->boot();
+        $this->assertMatchesRegularExpression('/^exora_install_[a-z0-9]+$/', (string) (new \ReflectionMethod($command, 'databaseName'))->invoke($command));
+    }
+
+    public function test_a_git_repository_is_started_when_asked_and_leaves_secrets_out(): void
+    {
+        if (!Git::canStart($this->base)) {
+            $this->markTestSkipped('git is not available.');
+        }
+
+        foreach (['GIT_AUTHOR_NAME' => 'Test', 'GIT_AUTHOR_EMAIL' => 'test@example.test', 'GIT_COMMITTER_NAME' => 'Test', 'GIT_COMMITTER_EMAIL' => 'test@example.test'] as $key => $value) {
+            putenv("{$key}={$value}");
+        }
+
+        try {
+            [$code, $output] = $this->command(new InstallCommand(interactive: false), '--preset=web', '--git');
+            $this->assertSame(0, $code, $output);
+            $this->assertStringContainsString('commit pertama', $output);
+            $tracked = (string) shell_exec('git -C ' . escapeshellarg($this->base) . ' ls-files');
+            $this->assertStringContainsString('composer.json', $tracked);
+            $this->assertDoesNotMatchRegularExpression('/^(\.env|storage\/database\.sqlite|vendor\/.*)$/m', $tracked);
+        } finally {
+            foreach (['GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL'] as $key) {
+                putenv($key);
+            }
+        }
+    }
+
+    public function test_answers_given_by_the_installer_are_not_asked_again(): void
+    {
+        $stream = fopen('php://memory', 'r+b');
+        $this->assertNotFalse($stream);
+        [$code, $output] = $this->command(new InstallCommand($stream, true), '--preset=web', '--lang=en', '--db=sqlite', '--no-strict', '--no-git', '--no-vibe', '--no-ask-db');
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringNotContainsString('?', $output);
+    }
+
+    public function test_the_ai_setup_works_on_a_project_that_had_no_env_file_yet(): void
+    {
+        // The application started without .env, so its configuration still says "production".
+        [$code, $output] = $this->command(new InstallCommand(), '--preset=web', '--db=sqlite', '--vibe', '--no-interaction');
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('exora:vibe:start', (string) file_get_contents($this->base . '/AGENTS.md'));
+        $this->assertFileExists($this->base . '/.mcp.json');
     }
 
     public function test_errors_have_advice(): void
@@ -279,7 +500,13 @@ class InstallCommandTest extends TestCase
                 continue;
             }
 
-            is_dir("$path/$item") ? $this->delete("$path/$item") : unlink("$path/$item");
+            if (is_dir("$path/$item")) {
+                $this->delete("$path/$item");
+            } else {
+                // Git's object files are read-only, which Windows enforces.
+                @chmod("$path/$item", 0666);
+                unlink("$path/$item");
+            }
         }
 
         rmdir($path);

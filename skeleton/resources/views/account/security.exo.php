@@ -28,6 +28,40 @@
                 </form>
             </section>
 
+            @if($showTwoFactor)
+                <section class="card">
+                    <h3>{{ __('Two-factor authentication') }}</h3>
+                    @if($backupCodes !== [])
+                        <p><strong>{{ __('Save these backup codes now. They are shown only once, and each works once.') }}</strong></p>
+                        <ul class="codes">
+                            @foreach($backupCodes as $backupCode)
+                                <li><code>{{ $backupCode }}</code></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if($twoFactor)
+                        <p class="muted">{{ __('On. Logging in asks for a code from your app.') }}</p>
+                        <form method="post" action="/account/two-factor/codes">
+                            {!! csrf_field() !!}
+                            @include('components.field', ['name' => 'codes_password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
+                            <button type="submit" class="button button--secondary">{{ __('Make new backup codes') }}</button>
+                        </form>
+                        <form method="post" action="/account/two-factor/disable">
+                            {!! csrf_field() !!}
+                            @include('components.field', ['name' => 'disable_password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
+                            <button type="submit" class="button button--danger">{{ __('Turn off') }}</button>
+                        </form>
+                    @else
+                        <p class="muted">{{ __('Ask for a code from your phone at login, so a stolen password is not enough. Other devices will be signed out.') }}</p>
+                        <form method="post" action="/account/two-factor">
+                            {!! csrf_field() !!}
+                            @include('components.field', ['name' => 'two_factor_password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
+                            <button type="submit" class="button">{{ __('Set up') }}</button>
+                        </form>
+                    @endif
+                </section>
+            @endif
+
             <section class="card card--danger">
                 <h3>{{ __('Delete account') }}</h3>
                 <p class="muted">{{ __('You will be asked for your password before the account is deleted.') }}</p>

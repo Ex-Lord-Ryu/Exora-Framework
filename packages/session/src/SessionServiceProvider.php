@@ -6,6 +6,7 @@ namespace Exora\Session;
 
 use Exora\Core\Application;
 use Exora\Core\ServiceProvider;
+use Exora\Redis\Client;
 
 class SessionServiceProvider extends ServiceProvider
 {
@@ -32,6 +33,16 @@ class SessionServiceProvider extends ServiceProvider
 
             if ($config->driver === 'array') {
                 return new ArraySessionStore();
+            }
+
+            if ($config->driver === 'redis') {
+                $redis = $app->make(Client::class);
+
+                if (!$redis instanceof Client) {
+                    throw new \RuntimeException('Redis is not available. Register RedisServiceProvider.');
+                }
+
+                return new RedisSessionStore($redis, $config->lifetime);
             }
 
             $path = $config->files !== '' ? $config->files : $app->basePath('storage' . DIRECTORY_SEPARATOR . 'framework' . DIRECTORY_SEPARATOR . 'sessions');

@@ -28,9 +28,12 @@ php exora install --preset=web --db=mysql     # atau langsung
 
 | `--preset` | Isi |
 | --- | --- |
-| `auth` | Daftar, masuk, lupa password, dasbor, profil |
+| `auth` | Daftar, masuk, lupa password, dasbor, profil; verifikasi email (`AUTH_VERIFY_EMAIL`) dan 2FA (`AUTH_TWO_FACTOR`) opsional |
 | `web` | Beranda dan Tentang, tanpa akun dan tabel `users` |
 | `api` | Satu route web dan `/api/health` |
+
+`install` juga menanyakan bahasa, mode ketat (`--strict`), dan repo Git
+(`--git`). Mode ketat menambahkan `declare(strict_types=1)` ke file proyek.
 
 Jenis proyek dipilih sekali: `web` dan `api` **menghapus file** yang tidak
 dipakai. Database (`--db=sqlite|mysql|pgsql`) bisa diganti kapan saja; untuk
@@ -103,6 +106,20 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:model Product` | Buat model |
 | `php exora make:controller ProductController` | Buat controller |
 | `php exora make:migration create_products_table` | Buat migration |
+
+| `php exora db:backup` | Cadangkan database |
+| `php exora vibe:enable` | Siapkan untuk asisten AI |
+| `php exora vibe:undo` | Kembalikan file ke checkpoint terakhir |
+| `php exora vibe "..."` | AI mengubah proyek setelah kamu setujui |
+| `php exora tinker` | Coba kode PHP di aplikasi |
+| `php exora route:cache` | Percepat route di server |
+| `php exora down` / `up` | Mode perbaikan |
+| `php exora make:crud Product name:string price:integer` | Halaman tambah, ubah, hapus beserta test |
+| `php exora make:request StoreProduct` | Aturan satu form |
+| `php exora make:policy Product` | Izin per data |
+| `php exora make:factory Product` | Data contoh untuk test dan seeder |
+| `php exora make:test Product` | Buat test |
+| `php exora make:command SendReport` | Perintah console sendiri |
 | `php exora install` | Siapkan proyek dan database |
 | `php exora doctor` | Cek PHP, pengaturan, folder, dan database |
 | `php exora lang:add ja` | Siapkan bahasa baru di `lang/` |

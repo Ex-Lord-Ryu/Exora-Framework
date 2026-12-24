@@ -9,7 +9,7 @@ use Psr\Http\Message\UploadedFileInterface;
 /**
  * Files under one directory. Paths are relative to it and cannot leave it.
  */
-class LocalDisk
+class LocalDisk implements Disk
 {
     /** Extensions for uploads, by the type detected in their content. */
     protected const EXTENSIONS = [

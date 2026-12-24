@@ -6,6 +6,65 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+Panduan pindah dari 1.3.x: `packages/console/resources/docs/17-upgrade.md`.
+
+### Ditambah
+
+- `php exora install` menawarkan membuat database MySQL/PostgreSQL yang belum
+  ada, juga lewat `--create-db`.
+- `install` menanyakan bahasa, mode ketat, dan repo Git (`--lang`, `--strict`,
+  `--git`); nama database diambil dari nama folder proyek.
+- Paket terpisah `exora/installer`: `exora new nama-proyek`.
+- Verifikasi email (mati sampai `AUTH_VERIFY_EMAIL=true`) dengan middleware
+  `verified`.
+- Verifikasi dua langkah dengan aplikasi autentikator dan kode cadangan
+  (`AUTH_TWO_FACTOR=true`), `two-factor:disable`, dan `QrCode::svg`.
+- Redis untuk cache, antrean, dan session, tanpa ekstensi PHP (`redis()`,
+  `config/redis.php`).
+- Disk S3 dan layanan sejenis, dengan `temporaryUrl()`, tanpa paket tambahan.
+  `storage()` sekarang bertipe `Exora\Storage\Disk`.
+- `vibe:enable`, `vibe:status`, `vibe:disable`: `AGENTS.md` dan panduan sesuai
+  versi untuk asisten AI; installer menawarkannya.
+- Server MCP lokal (`vibe:mcp`), hanya membaca: route, skema database, config
+  tanpa rahasia, dan error terbaru.
+- `vibe:checkpoint`, `vibe:checkpoints`, dan `vibe:undo`: mengembalikan file
+  proyek (bukan database), juga saat aplikasinya sedang rusak.
+- `php exora vibe "..."`: AI mengusulkan perubahan, ditulis hanya setelah
+  disetujui, dengan checkpoint dan test.
+- HTTP client (`Http::get`, `post`, `retry`, `fake`).
+- Notifikasi lewat email, database, dan webhook, bisa lewat antrean
+  (`make:notification`, `notification:table`).
+- `route:cache` / `route:clear`, `db:backup`, dan `tinker`.
+- Pembantu tanggal `now()`, `today()`, dan `Date` berbahasa Indonesia/Inggris;
+  zona waktu lewat `app.timezone`.
+- Header keamanan bawaan, CORS untuk API (tertutup sampai `CORS_ORIGINS` diisi).
+- `php exora down` / `up` dengan jalan masuk rahasia.
+- `make:crud`: model sampai test untuk satu data, dengan validasi.
+- `make:request`, `make:policy`, `make:factory`, `make:test`, dan `make:command`.
+- Form request: aturan dan izin satu form, diperiksa sebelum controller.
+- Factory model, dan policy yang dikenali dari namanya.
+- Perintah di `app/Console/Commands` otomatis terdaftar.
+
+### Diubah
+
+- Aplikasi tidak bisa lagi dipasang dalam frame situs lain (`X-Frame-Options`);
+  matikan di `config/security.php` bila perlu.
+- Proyek baru tidak lagi memakai `declare(strict_types=1)` kecuali dipilih.
+  Proyek lama tidak berubah.
+
+### Diperbaiki
+
+- AI: structured output Anthropic tidak pernah mengembalikan hasil, dan balasan
+  model yang berpikir tidak dikirim utuh saat memakai tool.
+- `Gate::authorize()` yang menolak menjadi 403, bukan error 500.
+- `findOrFail()` yang tidak menemukan data menjadi 404, bukan error 500.
+- `make:migration create_posts_table` memakai tabel `posts`, bukan `create_posts_tables`.
+- Saat koneksi gagal, `install` tidak lagi mengulang semua pertanyaan: pilih
+  coba lagi, ganti nama, ubah akses, atau ganti jenis database. Petunjuk tidak
+  lagi tercetak dua kali.
+
 ## [1.3.0] - 2026-12-24
 
 Panduan pindah dari 1.2.x: `packages/console/resources/docs/17-upgrade.md`.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Image;
 
-use Exora\Storage\LocalDisk;
+use Exora\Storage\Disk;
 use Psr\Http\Message\UploadedFileInterface;
 
 /**
@@ -156,7 +156,7 @@ class Image
      *
      * @return string the path on the disk (the private "local" disk by default)
      */
-    public function store(string $directory, ?LocalDisk $disk = null): string
+    public function store(string $directory, ?Disk $disk = null): string
     {
         $disk ??= storage('local');
         [$contents, $extension] = self::available() ? $this->process() : [$this->contents, $this->type];

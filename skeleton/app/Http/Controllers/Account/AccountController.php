@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Auth\AuthController;
@@ -49,5 +47,16 @@ abstract class AccountController extends AuthController
         session()->flash('status', $status);
 
         return Response::redirect($to);
+    }
+
+    /**
+     * Store the new hash and log in again, so this device stays signed in.
+     */
+    protected function replaceHash(Request $request, string $password): void
+    {
+        $this->users()->updatePassword($this->user(), $password);
+        $fresh = $this->users()->retrieveById($this->user()->getAuthIdentifier()) ?? $this->user();
+
+        $this->guard()->login($fresh, isset($request->getCookieParams()['exora_remember']));
     }
 }

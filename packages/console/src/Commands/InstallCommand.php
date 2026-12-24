@@ -6,9 +6,13 @@ namespace Exora\Console\Commands;
 
 use Exora\Console\Input;
 use Exora\Console\Output;
+use Exora\Console\Support\Git;
+use Exora\Console\Support\StrictTypes;
+use Exora\Core\Config\Repository;
 use Exora\Core\Crypto\Encrypter;
 use Exora\Core\Env\Dotenv;
 use Exora\Core\Support\Locale;
+use Exora\Database\DatabaseCreator;
 use Exora\Database\DatabaseHint;
 use Exora\Database\DatabaseManager;
 use Exora\Database\DB;
@@ -21,6 +25,11 @@ use Exora\Database\Schema;
  *
  *   php exora install
  *   php exora install --preset=auth|web|api --db=sqlite|mysql|pgsql
+ *   php exora install --db=mysql --create-db     create a missing database
+ *   php exora install --lang=en --strict --git --vibe
+ *
+ * For exora/installer, which asks first: --no-strict, --no-git, and
+ * --no-ask-db (take the database settings as given).
  *
  * The kinds other than "auth" are made by removing files, as listed in the
  * project's install/presets.php. That list is deleted once a kind has been
@@ -30,7 +39,7 @@ class InstallCommand extends DatabaseCommand
 {
     protected string $name = 'install';
 
-    protected string $description = 'Set up a project (--preset=auth|web|api, --db=sqlite|mysql|pgsql)';
+    protected string $description = 'Set up a project (--preset, --db, --create-db, --lang, --strict, --git, --vibe)';
 
     private const DATABASES = ['sqlite', 'mysql', 'pgsql'];
 
@@ -64,6 +73,18 @@ class InstallCommand extends DatabaseCommand
         }
 
         $chosen = $preset !== null;
+        $strict = $this->configuredStrict();
+
+        // Files already edited are not rewritten on a later run.
+        if ($input->hasOption('strict') && $presets === null && !$strict) {
+            throw new \RuntimeException(Locale::choose(
+                'Mode ketat hanya dipilih saat proyek pertama kali disiapkan.',
+                'Strict mode is only chosen when a project is first set up.',
+            ));
+        }
+
+        // Asked first, so the other questions come in that language.
+        $language = $this->language($input, $output, $interactive);
 
         if ($preset === null && $presets !== null && $interactive) {
             $preset = $this->choose($output, Locale::choose('Jenis proyek', 'Project kind'), [
@@ -84,7 +105,31 @@ class InstallCommand extends DatabaseCommand
         }
 
         [$driver, $env, $manager] = $settings;
-        $this->writeEnv($env);
+
+        $strictNow = $input->hasOption('strict');
+
+        if (!$strictNow && !$strict && $presets !== null && $interactive && !$input->hasOption('no-strict')) {
+            $strictNow = $this->confirm($output, Locale::choose(
+                'Mode ketat? PHP menolak jenis data yang tidak pas',
+                'Strict mode? PHP refuses values of the wrong type',
+            ), false);
+        }
+
+        $strict = $strict || $strictNow;
+        $git = Git::canStart($this->app()->basePath()) && ($input->hasOption('git') || ($interactive && !$input->hasOption('no-git') && $this->confirm(
+            $output,
+            Locale::choose('Buat repo Git?', 'Create a Git repository?'),
+            false,
+        )));
+
+        $vibe = $this->isLocal() && ($input->hasOption('vibe') || ($interactive && $presets !== null && !$input->hasOption('no-vibe') && $this->confirm(
+            $output,
+            Locale::choose('Siapkan untuk asisten AI (AGENTS.md dan panduan)?', 'Prepare for AI assistants (AGENTS.md and a guide)?'),
+            false,
+        )));
+
+        // Every question is answered; only now are files changed.
+        $this->writeEnv($env + ($language === null ? [] : ['APP_LOCALE' => $language]));
 
         if ($presets !== null) {
             if ($preset !== 'auth') {
@@ -97,12 +142,32 @@ class InstallCommand extends DatabaseCommand
             }
         }
 
+        if ($strict) {
+            $this->makeStrict();
+        }
+
         $this->migrate($output, $manager);
 
         if ($interactive && $preset === 'auth' && $this->isLocal() && class_exists('Database\\Seeders\\DatabaseSeeder')) {
             if ($this->ask($output, Locale::choose('Buat akun contoh? (y/t)', 'Create a sample account? (y/n)'), Locale::choose('t', 'n')) === 'y') {
                 (new SeedCommand())->handle($input, $output);
             }
+        }
+
+        // Before Git, so the first commit has it.
+        if ($vibe) {
+            // The application may have started before there was an .env.
+            $config = $this->app()->make('config');
+
+            if ($config instanceof Repository) {
+                $config->set('app.env', 'local');
+            }
+
+            (new VibeEnableCommand())->handle($input, $output);
+        }
+
+        if ($git) {
+            $this->startRepository($output);
         }
 
         $output->newLine();
@@ -122,6 +187,140 @@ class InstallCommand extends DatabaseCommand
     }
 
     /**
+     * The language of --lang or the answer, or null to leave .env as it is.
+     * Messages from here on use it.
+     */
+    private function language(Input $input, Output $output, bool $interactive): ?string
+    {
+        $names = ['id' => 'Indonesia', 'en' => 'English'];
+
+        foreach (glob($this->app()->basePath('lang' . DIRECTORY_SEPARATOR . '*.php')) ?: [] as $file) {
+            $code = basename($file, '.php');
+
+            if (Locale::isValid($code)) {
+                $names[$code] ??= $code;
+            }
+        }
+
+        $language = $this->option($input, 'lang', array_map('strval', array_keys($names)));
+        $current = (string) Dotenv::get('APP_LOCALE', 'id');
+
+        if ($language === null && $interactive) {
+            $language = $this->choose($output, 'Bahasa / Language', $names, isset($names[$current]) ? $current : 'id');
+        }
+
+        if ($language !== null) {
+            $config = $this->app()->make('config');
+
+            if ($config instanceof Repository) {
+                $config->set('app.locale', $language);
+            }
+        }
+
+        return $language;
+    }
+
+    private function confirm(Output $output, string $question, bool $default): bool
+    {
+        $yes = Locale::choose('y', 'y');
+        $no = Locale::choose('t', 'n');
+        $answer = strtolower($this->ask($output, "{$question} ({$yes}/{$no})", $default ? $yes : $no));
+
+        return $answer === 'y' || $answer === 'ya' || $answer === 'yes';
+    }
+
+    private function configuredStrict(): bool
+    {
+        $config = $this->app()->basePath('config' . DIRECTORY_SEPARATOR . 'app.php');
+
+        return is_file($config) && preg_match("/'strict'\\s*=>\\s*true/", (string) file_get_contents($config)) === 1;
+    }
+
+    /**
+     * Declare strict types in the project's PHP files, and remember it for
+     * "make:".
+     */
+    private function makeStrict(): void
+    {
+        $files = [$this->app()->basePath('exora')];
+
+        foreach (['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'routes', 'tests'] as $directory) {
+            $path = $this->app()->basePath($directory);
+
+            if (!is_dir($path)) {
+                continue;
+            }
+
+            $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS));
+
+            foreach ($items as $item) {
+                $name = (string) $item;
+
+                // Not the templates, not cached config, and not through links.
+                if (str_ends_with($name, '.php') && !str_ends_with($name, '.exo.php') && !is_link($name)
+                    && !str_contains(str_replace('\\', '/', $name), '/bootstrap/cache/')) {
+                    $files[] = $name;
+                }
+            }
+        }
+
+        foreach ($files as $file) {
+            if (!is_file($file)) {
+                continue;
+            }
+
+            $code = (string) file_get_contents($file);
+
+            if (str_ends_with(str_replace('\\', '/', $file), '/config/app.php')) {
+                $code = (string) preg_replace("/('strict'\\s*=>\\s*)false/", '${1}true', $code);
+            }
+
+            file_put_contents($file, StrictTypes::add($code));
+        }
+
+        $config = $this->app()->make('config');
+
+        if ($config instanceof Repository) {
+            $config->set('app.strict', true);
+        }
+    }
+
+    private function startRepository(Output $output): void
+    {
+        $path = $this->app()->basePath();
+
+        if (!Git::init($path)) {
+            $output->error(Locale::choose('Repo Git tidak bisa dibuat.', 'The Git repository could not be created.'));
+
+            return;
+        }
+
+        if (Git::commit($path, 'Initial commit')) {
+            $output->success(Locale::choose('Repo Git dibuat dengan commit pertama.', 'Git repository created with a first commit.'));
+
+            return;
+        }
+
+        $output->writeln(Locale::choose(
+            'Repo Git dibuat, tetapi belum di-commit. Atur user.name dan user.email Git, lalu commit sendiri.',
+            'Git repository created, but nothing is committed. Set your Git user.name and user.email, then commit.',
+        ));
+    }
+
+    /**
+     * A database name made from the project's folder.
+     */
+    private function databaseName(): string
+    {
+        $name = (string) preg_replace('/[^a-z0-9]+/', '_', strtolower(basename($this->app()->basePath())));
+        $name = trim(substr($name, 0, 63), '_');
+
+        return $name !== '' ? $name : 'exora';
+    }
+
+    /**
+     * Find a database that works. Nothing is written until one does.
+     *
      * @return array{0: string, 1: array<string, string>, 2: DatabaseManager}|null
      */
     private function database(Input $input, Output $output, bool $interactive): ?array
@@ -130,11 +329,7 @@ class InstallCommand extends DatabaseCommand
         $driver = $this->option($input, 'db', self::DATABASES);
 
         if ($driver === null && $interactive) {
-            $driver = $this->choose($output, 'Database', [
-                'sqlite' => Locale::choose('SQLite: satu file, langsung jalan', 'SQLite: a single file, works right away'),
-                'mysql' => 'MySQL / MariaDB',
-                'pgsql' => 'PostgreSQL',
-            ], in_array($current, self::DATABASES, true) ? $current : 'sqlite');
+            $driver = $this->chooseDatabase($output, $current);
         }
 
         $driver ??= $current;
@@ -143,14 +338,31 @@ class InstallCommand extends DatabaseCommand
             throw new \RuntimeException("Unknown database [{$driver}].");
         }
 
-        if (!extension_loaded('pdo_' . $driver)) {
-            $output->error((string) DatabaseHint::for('could not find driver', $driver));
+        $env = null;
+        // Settings already given are tried first, and asked only if they fail.
+        $ask = $interactive && !$input->hasOption('no-ask-db');
+        $createAsked = $input->hasOption('create-db');
 
-            return null;
-        }
+        // Bounded, so input that keeps failing can never loop for ever.
+        for ($attempt = 1; $attempt <= 30; $attempt++) {
+            if (!extension_loaded('pdo_' . $driver)) {
+                $output->error((string) DatabaseHint::for('could not find driver', $driver));
 
-        for ($attempt = 1; ; $attempt++) {
-            [$env, $config] = $this->settings($output, $driver, $current, $interactive);
+                if (!$interactive) {
+                    break;
+                }
+
+                [$driver, $env] = [$this->chooseDatabase($output, 'sqlite'), null];
+
+                if (feof($this->input())) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $env ??= $this->settings($output, $driver, $current, $ask);
+            $config = $this->connection($driver, $env);
             $manager = new DatabaseManager(['default' => $driver, 'connections' => [$driver => $config]]);
 
             try {
@@ -158,46 +370,159 @@ class InstallCommand extends DatabaseCommand
 
                 return [$driver, $env, $manager];
             } catch (\Throwable $e) {
-                $output->error($e->getMessage());
-                $hint = DatabaseHint::for($e->getMessage(), $driver);
-
-                if ($hint !== null) {
-                    $output->writeln($hint);
+                $missing = $driver !== 'sqlite' && DatabaseCreator::isMissing($e->getMessage());
+                // About to be created: that is not worth an error.
+                if (!($missing && $createAsked)) {
+                    $this->explain($output, $driver, $e);
                 }
 
-                if (!$interactive || $attempt >= 3) {
-                    $output->writeln(Locale::choose('Tidak ada yang diubah.', 'Nothing was changed.'));
-
-                    return null;
-                }
+                $failure = $e;
             }
+
+            // --create-db is the consent when there is nobody to ask.
+            if ($missing && $createAsked) {
+                $createAsked = false;
+
+                if ($this->create($output, $config)) {
+                    continue;
+                }
+
+                $this->explain($output, $driver, $failure);
+            }
+
+            if (!$interactive) {
+                if ($missing && !$input->hasOption('create-db')) {
+                    $output->writeln(Locale::choose(
+                        'Untuk membuatkannya: tambahkan --create-db',
+                        'To have it created, add --create-db',
+                    ));
+                }
+
+                break;
+            }
+
+            $action = $this->recover($output, $driver, $env, $missing, $e->getMessage());
+
+            // No more input: never go on by a default.
+            if ($action === 'quit' || feof($this->input())) {
+                break;
+            }
+
+            if ($action === 'create') {
+                $this->create($output, $config);
+            } elseif ($action === 'rename') {
+                $env['DB_DATABASE'] = $this->ask($output, 'DB_DATABASE', $env['DB_DATABASE'] ?? '');
+            } elseif ($action === 'credentials') {
+                $env = $this->askFor($output, ['DB_HOST', 'DB_PORT', 'DB_USERNAME', 'DB_PASSWORD'], $env);
+            } elseif ($action === 'switch') {
+                [$driver, $env, $ask] = [$this->chooseDatabase($output, 'sqlite'), null, true];
+            }
+        }
+
+        $output->writeln(Locale::choose(
+            'Tidak ada yang diubah. Lanjutkan nanti dengan: php exora install',
+            'Nothing was changed. Continue later with: php exora install',
+        ));
+
+        return null;
+    }
+
+    private function chooseDatabase(Output $output, string $default): string
+    {
+        return $this->choose($output, 'Database', [
+            'sqlite' => Locale::choose('SQLite: satu file, langsung jalan', 'SQLite: a single file, works right away'),
+            'mysql' => 'MySQL / MariaDB',
+            'pgsql' => 'PostgreSQL',
+        ], in_array($default, self::DATABASES, true) ? $default : 'sqlite');
+    }
+
+    /**
+     * Advice first, the server's own words under it.
+     */
+    private function explain(Output $output, string $driver, \Throwable $e): void
+    {
+        $reason = ($e->getPrevious() ?? $e)->getMessage();
+        $hint = DatabaseHint::for($reason, $driver);
+
+        $output->newLine();
+        $output->error($hint ?? $reason);
+
+        if ($hint !== null) {
+            $output->writeln('  ' . $reason);
         }
     }
 
     /**
-     * @return array{0: array<string, string>, 1: array<string, mixed>} .env lines and connection config
+     * What to do about a connection that failed.
+     *
+     * @param array<string, string> $env
+     */
+    private function recover(Output $output, string $driver, array $env, bool $missing, string $reason): string
+    {
+        $name = $env['DB_DATABASE'] ?? '';
+        $choices = [];
+
+        if ($missing && DatabaseCreator::isSafeName($name)) {
+            $choices['create'] = Locale::choose("Buat database \"{$name}\" (disarankan)", "Create the database \"{$name}\" (recommended)");
+        }
+
+        $choices['retry'] = Locale::choose('Coba lagi', 'Try again');
+
+        if ($driver !== 'sqlite') {
+            $choices['rename'] = Locale::choose('Ganti nama database', 'Change the database name');
+            $choices['credentials'] = Locale::choose('Ubah host, port, user, atau password', 'Change host, port, user, or password');
+        }
+
+        $choices['switch'] = Locale::choose('Ganti jenis database (mis. SQLite)', 'Choose another database (such as SQLite)');
+        $choices['quit'] = Locale::choose('Keluar, lanjutkan nanti', 'Quit and continue later');
+
+        $default = match (true) {
+            isset($choices['create']) => 'create',
+            isset($choices['credentials']) && (str_contains($reason, '[1045]') || str_contains($reason, 'password')) => 'credentials',
+            default => 'retry',
+        };
+
+        return $this->choose($output, Locale::choose('Apa yang dilakukan?', 'What now?'), $choices, $default);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function create(Output $output, array $config): bool
+    {
+        try {
+            DatabaseCreator::create($config);
+        } catch (\Throwable $e) {
+            $output->error(($e->getPrevious() ?? $e)->getMessage());
+            $output->writeln(Locale::choose(
+                'Database tidak bisa dibuat. Mungkin user ini tidak diizinkan.',
+                'The database could not be created. This user may not be allowed to.',
+            ));
+
+            return false;
+        }
+
+        $name = (string) $config['database'];
+        $output->success(Locale::choose("Database \"{$name}\" dibuat.", "Created the database \"{$name}\"."));
+
+        return true;
+    }
+
+    /**
+     * @return array<string, string> the .env lines for this database
      */
     private function settings(Output $output, string $driver, string $current, bool $interactive): array
     {
         if ($driver === 'sqlite') {
             // A DB_DATABASE left from a server database is not a file name.
-            $file = $current === 'sqlite' ? (string) Dotenv::get('DB_DATABASE', '') : '';
-            $path = $file !== '' ? $file : $this->app()->basePath('storage' . DIRECTORY_SEPARATOR . 'database.sqlite');
-
-            if (!is_file($path) && $path !== ':memory:') {
-                @touch($path);
-            }
-
-            $env = ['DB_CONNECTION' => 'sqlite'] + ($current === 'sqlite' ? [] : ['DB_DATABASE' => '']);
-
-            return [$env, ['driver' => 'sqlite', 'database' => $path]];
+            return ['DB_CONNECTION' => 'sqlite'] + ($current === 'sqlite' ? [] : ['DB_DATABASE' => '']);
         }
 
         $same = $current === $driver;
         $defaults = [
             'DB_HOST' => '127.0.0.1',
             'DB_PORT' => self::PORTS[$driver],
-            'DB_DATABASE' => 'exora',
+            'DB_DATABASE' => $this->databaseName(),
             'DB_USERNAME' => $driver === 'mysql' ? 'root' : 'postgres',
             'DB_PASSWORD' => '',
         ];
@@ -206,25 +531,55 @@ class InstallCommand extends DatabaseCommand
         foreach ($defaults as $key => $default) {
             // Values meant for another kind of server are not offered again.
             $value = (string) Dotenv::get($key, '');
-            $value = $value !== '' && ($same || $current === 'sqlite') ? $value : $default;
-
-            if ($interactive) {
-                $value = $key === 'DB_PASSWORD'
-                    ? $this->secret($output, $key, $value)
-                    : $this->ask($output, $key, $value);
-            }
-
-            $env[$key] = $value;
+            $env[$key] = $value !== '' && ($same || $current === 'sqlite') ? $value : $default;
         }
 
-        return [$env, [
+        return $interactive ? $this->askFor($output, array_keys($defaults), $env) : $env;
+    }
+
+    /**
+     * @param list<string>          $keys
+     * @param array<string, string> $env
+     *
+     * @return array<string, string>
+     */
+    private function askFor(Output $output, array $keys, array $env): array
+    {
+        foreach ($keys as $key) {
+            $env[$key] = $key === 'DB_PASSWORD'
+                ? $this->secret($output, $key, $env[$key] ?? '')
+                : $this->ask($output, $key, $env[$key] ?? '');
+        }
+
+        return $env;
+    }
+
+    /**
+     * @param array<string, string> $env
+     *
+     * @return array<string, mixed> connection config
+     */
+    private function connection(string $driver, array $env): array
+    {
+        if ($driver === 'sqlite') {
+            $file = (string) ($env['DB_DATABASE'] ?? Dotenv::get('DB_DATABASE', ''));
+            $path = $file !== '' ? $file : $this->app()->basePath('storage' . DIRECTORY_SEPARATOR . 'database.sqlite');
+
+            if (!is_file($path) && $path !== ':memory:') {
+                @touch($path);
+            }
+
+            return ['driver' => 'sqlite', 'database' => $path];
+        }
+
+        return [
             'driver' => $driver,
             'host' => $env['DB_HOST'],
             'port' => $env['DB_PORT'],
             'database' => $env['DB_DATABASE'],
             'username' => $env['DB_USERNAME'],
             'password' => $env['DB_PASSWORD'],
-        ] + ($driver === 'mysql' ? ['charset' => 'utf8mb4'] : [])];
+        ] + ($driver === 'mysql' ? ['charset' => 'utf8mb4'] : []);
     }
 
     private function migrate(Output $output, DatabaseManager $manager): void

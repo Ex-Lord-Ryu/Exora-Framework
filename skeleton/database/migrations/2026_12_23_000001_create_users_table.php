@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 use Exora\Database\Migrations\Migration;
 use Exora\Database\Schema;
 use Exora\Database\Schema\Blueprint;
@@ -13,6 +11,7 @@ return new class () extends Migration {
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->string('avatar')->nullable();
             $table->string('remember_token')->nullable();

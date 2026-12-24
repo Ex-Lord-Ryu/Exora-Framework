@@ -1,7 +1,6 @@
 <?php
 
-declare(strict_types=1);
-
+use App\Http\Controllers\StatusController;
 use Exora\Http\Route;
 
-Route::get('/', fn (): array => ['name' => config('app.name')])->name('home');
+Route::get('/', [StatusController::class, 'index'])->name('home');

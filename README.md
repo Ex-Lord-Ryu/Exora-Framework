@@ -2,7 +2,7 @@
 
 Framework PHP yang ringan dan modular, dengan rasa API seperti Laravel dan siap untuk aplikasi berbasis AI.
 
-Versi 1.3.0 · PHP 8.3+ · Lisensi [MIT](LICENSE)
+Versi 1.4.0 · PHP 8.3+ · Lisensi [MIT](LICENSE)
 
 ## Daftar isi
 
@@ -20,9 +20,12 @@ Versi 1.3.0 · PHP 8.3+ · Lisensi [MIT](LICENSE)
 - **Web:** router, middleware, controller dengan dependency injection, template `.exo.php`, validasi.
 - **Data:** query builder, ORM, migration, dan seeder untuk SQLite, MySQL, dan PostgreSQL.
 - **Keamanan:** session, CSRF, guard session dan token, Gate, Policy, rate limiter.
-- **Latar belakang:** cache, antrian, dan scheduler.
+- **Latar belakang:** cache, antrian, dan scheduler, juga dengan Redis.
+- **Akun:** verifikasi email dan verifikasi dua langkah.
+- **Alat:** `make:crud` dan generator lain, mode perbaikan, cadangan database, `tinker`.
+- **Vibe coding:** panduan dan server MCP untuk asisten AI, `php exora vibe` dengan persetujuan, dan `vibe:undo`. Mati sampai dinyalakan.
 - **Dokumen:** PDF (faktur, slip gaji, laporan, struk, QR, barcode) dan Excel (desain, PivotTable, merapikan dan mengimpor file), tanpa pustaka tambahan.
-- **File:** penyimpanan, email, dan pengolahan gambar unggahan.
+- **File:** penyimpanan (lokal dan S3), email, notifikasi, dan pengolahan gambar unggahan.
 - **Bahasa:** Indonesia dan Inggris bawaan, bahasa lain bisa ditambahkan.
 - **AI:** provider Anthropic dan OpenAI-compatible, agent, tool, structured output, percakapan.
 - **Frontend:** HTTP client TypeScript dan adapter React, Vue, serta Svelte.
@@ -46,7 +49,14 @@ php exora serve
 
 Buka `http://127.0.0.1:8000`.
 
-Selama paket belum terbit di Packagist, buat proyek dari checkout repositori ini:
+Atau pasang perintah `exora new`, yang menanyakan preset, database, bahasa, dan Git:
+
+```bash
+composer global require exora/installer
+exora new my-app
+```
+
+Untuk mengembangkan framework, buat proyek dari checkout repositori ini:
 
 ```bash
 composer install

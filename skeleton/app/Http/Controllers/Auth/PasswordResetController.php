@@ -1,11 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers\Auth;
 
 use App\Support\ActivityLog;
 use Exora\Auth\AuthManager;
+use Exora\Auth\EmailVerification;
 use Exora\Auth\PasswordResetTokens;
 use Exora\Auth\RateLimiter;
 use Exora\Http\Request;
@@ -57,7 +56,7 @@ class PasswordResetController extends AuthController
         return view('auth.reset', ['token' => $token, 'email' => $this->inputEmail($request)]);
     }
 
-    public function update(Request $request): Response
+    public function update(Request $request, EmailVerification $verification): Response
     {
         $this->throttle('reset|' . $request->ip(), 10, 300);
 
@@ -82,6 +81,8 @@ class PasswordResetController extends AuthController
         }
 
         $this->users()->updatePassword($user, (string) $data['password']);
+        // The link came by email, so the address is theirs.
+        $verification->markVerified($user);
         ActivityLog::record($user->getAuthIdentifier(), 'password_reset', $request);
         session()->flash('status', __('Your password has been changed. Please log in.'));
 

@@ -1,19 +1,24 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers\Account;
 
 use App\Support\ActivityLog;
+use Exora\Auth\TwoFactor;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
 
 class SecurityController extends AccountController
 {
-    public function show(): View
+    public function show(TwoFactor $twoFactor): View
     {
-        return view('account.security');
+        $enabled = $twoFactor->enabled($this->user());
+
+        return view('account.security', [
+            'twoFactor' => $enabled,
+            'showTwoFactor' => $enabled || $twoFactor->available(),
+            'backupCodes' => (array) session('backup_codes', []),
+        ]);
     }
 
     public function password(Request $request): Response
@@ -46,7 +51,7 @@ class SecurityController extends AccountController
         return $this->back('/account/security', __('Other devices are signed out.'));
     }
 
-    public function destroy(Request $request): Response
+    public function destroy(Request $request, TwoFactor $twoFactor): Response
     {
         $this->confirmPassword($request, 'delete_password');
 
@@ -55,27 +60,18 @@ class SecurityController extends AccountController
         $email = $user->email;
         $avatar = $user->avatar;
 
+        $twoFactor->disable($user);
         $this->guard()->logout();
         ActivityLog::forget($id);
         $this->table((string) config('auth.remember_table', 'remember_tokens'))->where('user_id', '=', $id)->delete();
         $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $email)->delete();
+        $this->table((string) config('auth.verification_table', 'email_verification_tokens'))->where('email', '=', $email)->delete();
         $this->table((string) config('auth.table', 'users'))->where('id', '=', $id)->delete();
 
         if (is_string($avatar) && $avatar !== '') {
-            storage('local')->delete($avatar);
+            storage()->delete($avatar);
         }
 
         return $this->back('/login', __('Your account has been deleted.'));
-    }
-
-    /**
-     * Store the new hash and log in again, so this device stays signed in.
-     */
-    private function replaceHash(Request $request, string $password): void
-    {
-        $this->users()->updatePassword($this->user(), $password);
-        $fresh = $this->users()->retrieveById($this->user()->getAuthIdentifier()) ?? $this->user();
-
-        $this->guard()->login($fresh, isset($request->getCookieParams()['exora_remember']));
     }
 }

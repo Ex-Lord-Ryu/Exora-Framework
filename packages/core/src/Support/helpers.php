@@ -163,3 +163,17 @@ if (!function_exists('__')) {
         return strtr($line, $pairs);
     }
 }
+
+if (!function_exists('now')) {
+    function now(): \Exora\Core\Support\Date
+    {
+        return \Exora\Core\Support\Date::now();
+    }
+}
+
+if (!function_exists('today')) {
+    function today(): \Exora\Core\Support\Date
+    {
+        return \Exora\Core\Support\Date::today();
+    }
+}

@@ -7,10 +7,17 @@ php exora install                              # bertanya bila di terminal
 php exora install --preset=api --db=pgsql      # tanpa bertanya
 ```
 
+Yang ditanyakan, berurutan: bahasa, jenis proyek, database, mode ketat, dan
+repo Git. Semuanya dijawab sebelum ada file yang diubah.
+
 | Opsi | Nilai | Bawaan |
 | --- | --- | --- |
 | `--preset` | `auth`, `web`, `api` | `auth` |
 | `--db` | `sqlite`, `mysql`, `pgsql` | `DB_CONNECTION` di `.env` |
+| `--lang` | `id`, `en`, atau bahasa di `lang/` | `APP_LOCALE` di `.env` |
+| `--strict` | pakai `declare(strict_types=1)` di file proyek | tidak |
+| `--git` | buat repo Git dan commit pertama | tidak |
+| `--create-db` | buat database MySQL/PostgreSQL bila belum ada | tidak dibuat |
 | `--no-interaction` | jangan bertanya | otomatis bila bukan terminal |
 
 Urutannya: buat `.env` dan `APP_KEY`, **coba koneksi database**, tulis
@@ -19,11 +26,57 @@ tidak ada file proyek yang diubah atau dihapus selain `.env` yang baru dibuat.
 
 Tanpa bertanya, pengaturan MySQL/PostgreSQL dibaca dari `.env` atau variabel
 lingkungan `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
-Databasenya harus sudah dibuat.
+Bila databasenya belum ada, tambahkan `--create-db`.
+
+### Bila koneksi gagal
+
+Di terminal, `install` menawarkan jalan keluar:
+
+```
+Apa yang dilakukan?
+  1) Buat database "toko" (disarankan)
+  2) Coba lagi
+  3) Ganti nama database
+  4) Ubah host, port, user, atau password
+  5) Ganti jenis database (mis. SQLite)
+  6) Keluar, lanjutkan nanti
+```
+
+Pilihan pertama hanya muncul bila database belum ada. Database hanya dibuat
+setelah Anda memilihnya, dan yang sudah ada tidak pernah ditimpa. Namanya
+boleh berisi huruf, angka, `_`, dan `-`.
 
 Jenis `web` dan `api` menghapus file sesuai `install/presets.php`. Folder itu
 dihapus setelah jenis dipilih, jadi menjalankan `install` lagi hanya mengatur
 database.
+
+### Nama database
+
+Untuk MySQL dan PostgreSQL, nama yang ditawarkan diambil dari nama folder:
+proyek `toko-saya` memakai `toko_saya`.
+
+### Mode ketat
+
+`declare(strict_types=1)` membuat PHP menolak jenis data yang tidak pas, misalnya
+teks `"5"` untuk parameter `int`. Proyek baru tidak memakainya, kecuali dipilih
+saat penyiapan pertama. Pilihannya tersimpan di `config/app.php` (`strict`), dan
+`make:*` mengikutinya.
+
+Tanpa mode ketat, `"12.5"` yang dikirim ke parameter `int` menjadi `12` dengan
+peringatan saja. **Selalu validasi isian** (`integer`, `numeric`) sebelum dipakai.
+
+## exora new
+
+`exora/installer` membuat proyek dari mana saja, seperti `laravel new`:
+
+```bash
+composer global require exora/installer   # sekali saja
+exora new toko-saya
+```
+
+Semua pertanyaan dijawab sebelum proyek diunduh; setelah itu `install` dijalankan
+dengan jawaban tersebut. Kalau `exora` tidak dikenali, masukkan folder
+`composer global config bin-dir --absolute` ke `PATH`.
 
 ## php exora doctor
 

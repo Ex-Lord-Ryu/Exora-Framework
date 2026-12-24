@@ -7,8 +7,10 @@ namespace Exora\Http;
 use Exora\Core\Application;
 use Exora\Core\Config\Repository;
 use Exora\Core\Support\Locale;
+use Exora\Core\Support\Maintenance;
 use Exora\Http\Exception\Handler;
 use Exora\Http\Exception\HttpException;
+use Exora\Http\Exception\MaintenanceException;
 use Exora\Http\Router\Router;
 use Exora\Http\Router\RouterException;
 use Psr\Http\Message\ResponseInterface;
@@ -84,13 +86,66 @@ class HttpKernel
         }
     }
 
+    /**
+     * While down, only the browser that opened the secret address gets through.
+     * Returns the answer to that address, or null to carry on.
+     */
+    protected function maintenance(ServerRequestInterface $request): ?ResponseInterface
+    {
+        $maintenance = new Maintenance($this->app->basePath());
+
+        if (!$maintenance->active()) {
+            return null;
+        }
+
+        if ($maintenance->matches(trim($request->getUri()->getPath(), '/'))) {
+            $secure = $request->getUri()->getScheme() === 'https' || strtolower($request->getHeaderLine('X-Forwarded-Proto')) === 'https';
+
+            return Response::redirect('/', 302, [
+                'Set-Cookie' => Maintenance::COOKIE . '=' . $maintenance->pass() . '; Path=/; Max-Age=43200; HttpOnly; SameSite=Lax' . ($secure ? '; Secure' : ''),
+            ]);
+        }
+
+        $cookie = $request->getCookieParams()[Maintenance::COOKIE] ?? '';
+
+        if (is_string($cookie) && $maintenance->passes($cookie)) {
+            return null;
+        }
+
+        throw new MaintenanceException(Locale::choose(
+            'Sedang dalam perbaikan. Coba lagi sebentar.',
+            'Down for maintenance. Please try again shortly.',
+        ), $maintenance->retry());
+    }
+
     public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $config = fn (string $key, mixed $default): mixed => $this->app->has('config') ? $this->app->config($key, $default) : $default;
+        $cors = new Cors((array) $config('cors', []));
+        $response = $cors->preflight($request) ?? $cors->apply($request, $this->dispatch($request));
+
+        return SecurityHeaders::apply(
+            $request,
+            $response,
+            (array) $config('security.headers', []),
+            $this->app->has('config') && $this->app->isProduction() ? (int) $config('security.hsts', 31536000) : 0,
+        );
+    }
+
+    protected function dispatch(ServerRequestInterface $request): ResponseInterface
     {
         // Expose the current request to helpers such as request() and inertia().
         $this->app->instance(ServerRequestInterface::class, $request);
 
         try {
             $this->applyLocale($request);
+
+            $held = $this->maintenance($request);
+
+            if ($held !== null) {
+                return $held;
+            }
+
             $this->rejectOversizedForm($request);
 
             [$route, $parameters] = $this->router->matchRequest($request);
@@ -241,6 +296,19 @@ class HttpKernel
 
                 if ($name === ServerRequestInterface::class || $name === Request::class || $name === \Psr\Http\Message\RequestInterface::class) {
                     $overrides[$parameter->getName()] = $request;
+                    continue;
+                }
+
+                if (is_subclass_of($name, FormRequest::class)) {
+                    if (!$request instanceof Request) {
+                        throw new RouterException("[{$name}] needs an Exora request.");
+                    }
+
+                    // Checked here, so the action never sees input that failed.
+                    $form = $this->app->make($name);
+                    $overrides[$parameter->getName()] = $form instanceof FormRequest
+                        ? $form->resolve($request, $parameters)
+                        : $form;
                     continue;
                 }
             }

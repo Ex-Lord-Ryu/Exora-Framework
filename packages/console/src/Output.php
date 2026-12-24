@@ -40,6 +40,14 @@ class Output
         return $this->stream;
     }
 
+    /**
+     * Without a line break, for prompts.
+     */
+    public function write(string $text): void
+    {
+        fwrite($this->stream, $text);
+    }
+
     public function writeln(string $line = ''): void
     {
         fwrite($this->stream, $line . PHP_EOL);

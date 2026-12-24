@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 return [
     'default' => env('CACHE_DRIVER', 'file'),
 
@@ -9,6 +7,11 @@ return [
         'file' => [
             'driver' => 'file',
             'path' => __DIR__ . '/../storage/cache',
+        ],
+
+        // Server settings are in config/redis.php.
+        'redis' => [
+            'driver' => 'redis',
         ],
 
         'array' => [

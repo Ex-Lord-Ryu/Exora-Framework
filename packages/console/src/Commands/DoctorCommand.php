@@ -9,6 +9,7 @@ use Exora\Console\Output;
 use Exora\Core\Support\Locale;
 use Exora\Database\DatabaseHint;
 use Exora\Database\Migrations\Migrator;
+use Exora\Redis\Client;
 
 /**
  * Look for the usual reasons a project does not run, and say how to fix them.
@@ -46,6 +47,7 @@ class DoctorCommand extends DatabaseCommand
         }
 
         $this->database($output, $driver);
+        $this->redis($output);
 
         if ($app->config('app.env') === 'production' && (bool) $app->config('app.debug')) {
             $this->check($output, 'APP_DEBUG', false, Locale::choose('Matikan di produksi: APP_DEBUG=false', 'Turn it off in production: APP_DEBUG=false'));
@@ -92,6 +94,31 @@ class DoctorCommand extends DatabaseCommand
             $this->check($output, 'migrations', $pending === 0, Locale::choose("{$pending} belum dijalankan: php exora migrate", "{$pending} pending: php exora migrate"));
         } catch (\Throwable $e) {
             $this->check($output, "database ({$driver})", false, DatabaseHint::for($e->getMessage(), $driver) ?? $e->getMessage());
+        }
+    }
+
+    /**
+     * Only when something is set to use it.
+     */
+    private function redis(Output $output): void
+    {
+        $app = $this->app();
+
+        if (!in_array('redis', [$app->config('cache.default'), $app->config('session.driver'), $app->config('queue.default')], true)) {
+            return;
+        }
+
+        try {
+            $redis = $app->make(Client::class);
+
+            if (!$redis instanceof Client) {
+                throw new \RuntimeException('RedisServiceProvider is not registered.');
+            }
+
+            $redis->command('PING');
+            $this->check($output, 'redis', true);
+        } catch (\Throwable $e) {
+            $this->check($output, 'redis', false, $e->getMessage());
         }
     }
 

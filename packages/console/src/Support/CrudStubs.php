@@ -1,0 +1,421 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Console\Support;
+
+/**
+ * The files of make:crud. Placeholders are written %Name%, so that the views'
+ * own "{{ }}" stays as it is.
+ */
+class CrudStubs
+{
+    public static function model(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Exora\Database\Orm\Model;
+
+class %Class% extends Model
+{
+    protected string $table = '%table%';
+
+    /** @var list<string> */
+    protected array $fillable = [%fillable%];
+
+    /** @var array<string, string> */
+    protected array $casts = [%casts%];
+}
+
+PHP;
+    }
+
+    public static function migration(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use Exora\Database\Migrations\Migration;
+use Exora\Database\Schema;
+use Exora\Database\Schema\Blueprint;
+
+return new class () extends Migration {
+    public function up(): void
+    {
+        Schema::create('%table%', function (Blueprint $table): void {
+            $table->id();
+            %columns%
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('%table%');
+    }
+};
+
+PHP;
+    }
+
+    public static function request(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use Exora\Http\FormRequest;
+
+class %Class%Request extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            %rules%
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            %attributes%
+        ];
+    }
+}
+
+PHP;
+    }
+
+    public static function controller(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\%Class%Request;
+use App\Models\%Class%;
+use Exora\Http\Response;
+use Exora\View\View;
+
+class %Class%Controller
+{
+    public function index(): View
+    {
+        return view('%views%.index', ['%many%' => %Class%::query()->orderBy('id', 'desc')->paginate(15)]);
+    }
+
+    public function create(): View
+    {
+        return view('%views%.form', ['%one%' => new %Class%()]);
+    }
+
+    public function store(%Class%Request $request): Response
+    {
+        %Class%::create($this->values($request));
+
+        return $this->done(__('Saved.'));
+    }
+
+    public function edit(int $id): View
+    {
+        return view('%views%.form', ['%one%' => %Class%::findOrFail($id)]);
+    }
+
+    public function update(%Class%Request $request, int $id): Response
+    {
+        $%one% = %Class%::findOrFail($id);
+        $%one%->fill($this->values($request));
+        $%one%->save();
+
+        return $this->done(__('Saved.'));
+    }
+
+    public function destroy(int $id): Response
+    {
+        %Class%::findOrFail($id)->delete();
+
+        return $this->done(__('Deleted.'));
+    }
+
+    /**
+     * Only checked input reaches the database.
+     *
+     * @return array<string, mixed>
+     */
+    private function values(%Class%Request $request): array
+    {
+        $data = $request->validated();
+
+        return [
+            %values%
+        ];
+    }
+
+    private function done(string $message): Response
+    {
+        session()->flash('status', $message);
+
+        return Response::redirect('/%uri%');
+    }
+}
+
+PHP;
+    }
+
+    public static function apiController(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Requests\%Class%Request;
+use App\Models\%Class%;
+use Exora\Database\Query\Paginator;
+use Exora\Http\Response;
+
+class %Class%Controller
+{
+    public function index(): Paginator
+    {
+        return %Class%::query()->orderBy('id', 'desc')->paginate(15);
+    }
+
+    public function show(int $id): %Class%
+    {
+        return %Class%::findOrFail($id);
+    }
+
+    public function store(%Class%Request $request): Response
+    {
+        return Response::json(%Class%::create($this->values($request)), 201);
+    }
+
+    public function update(%Class%Request $request, int $id): %Class%
+    {
+        $%one% = %Class%::findOrFail($id);
+        $%one%->fill($this->values($request));
+        $%one%->save();
+
+        return $%one%;
+    }
+
+    public function destroy(int $id): Response
+    {
+        %Class%::findOrFail($id)->delete();
+
+        return Response::make('', 204);
+    }
+
+    /**
+     * Only checked input reaches the database.
+     *
+     * @return array<string, mixed>
+     */
+    private function values(%Class%Request $request): array
+    {
+        $data = $request->validated();
+
+        return [
+            %values%
+        ];
+    }
+}
+
+PHP;
+    }
+
+    public static function index(): string
+    {
+        return <<<'EXO'
+@extends('%layout%')
+
+@section('title', __('%Titles%'))
+
+@section('content')
+    <div class="%wrapper%">
+        <div class="crud__head">
+            <h2>{{ __('%Titles%') }}</h2>
+            <a class="button button--small" href="/%uri%/create">{{ __('Add') }}</a>
+        </div>
+%status%
+        @if($%many%->total() === 0)
+            <p class="empty">{{ __('No data yet.') }}</p>
+        @else
+            <div class="table" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+                <table>
+                    <thead>
+                        <tr>
+                            %headings%
+                            <th scope="col">{{ __('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($%many% as $%one%)
+                            <tr>
+                                %cells%
+                                <td><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            @if($%many%->lastPage() > 1)
+                <nav class="pager" aria-label="{{ __('Pages') }}">
+                    @if($%many%->currentPage() > 1)
+                        <a class="button button--secondary button--small" href="/%uri%?page={{ $%many%->currentPage() - 1 }}">{{ __('Previous') }}</a>
+                    @endif
+                    <span class="muted">{{ __('Page :page of :last', ['page' => $%many%->currentPage(), 'last' => $%many%->lastPage()]) }}</span>
+                    @if($%many%->hasMorePages())
+                        <a class="button button--secondary button--small" href="/%uri%?page={{ $%many%->currentPage() + 1 }}">{{ __('Next') }}</a>
+                    @endif
+                </nav>
+            @endif
+        @endif
+    </div>
+@endsection
+
+EXO;
+    }
+
+    public static function form(): string
+    {
+        return <<<'EXO'
+@extends('%layout%')
+
+@php $title = $%one%->exists() ? __('Edit') : __('Add'); @endphp
+
+@section('title', $title . ' — ' . __('%Title%'))
+
+@section('content')
+    <div class="%wrapper%">
+        <div class="settings">
+            <h2>{{ $title }} — {{ __('%Title%') }}</h2>
+
+            <section class="card">
+                <form method="post" action="/%uri%{{ $%one%->exists() ? '/' . $%one%->id : '' }}">
+                    {!! csrf_field() !!}
+                    @if($%one%->exists())
+                        @method('PUT')
+                    @endif
+
+                    %controls%
+
+                    <button type="submit" class="button">{{ __('Save') }}</button>
+                    <a class="button button--secondary" href="/%uri%">{{ __('Back') }}</a>
+                </form>
+            </section>
+
+            @if($%one%->exists())
+                <details class="card card--danger">
+                    <summary>{{ __('Delete') }}</summary>
+                    <p class="muted">{{ __('This cannot be undone.') }}</p>
+                    <form method="post" action="/%uri%/{{ $%one%->id }}">
+                        {!! csrf_field() !!}
+                        @method('DELETE')
+                        <button type="submit" class="button button--danger">{{ __('Yes, delete it') }}</button>
+                    </form>
+                </details>
+            @endif
+        </div>
+    </div>
+@endsection
+
+EXO;
+    }
+
+    public static function test(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\%Class%;
+use Tests\TestCase;
+
+class %Class%Test extends TestCase
+{
+%guest%    public function test_%one_snake%_can_be_added_changed_and_deleted(): void
+    {
+        %sign_in%$this->get('/%uri%/create');
+        $this->post('/%uri%', [%first%]);
+        $this->assertSame(1, %Class%::query()->count());
+
+        $id = %Class%::query()->firstOrFail()->getKey();
+        $this->assertSame(200, $this->get('/%uri%')->getStatusCode());
+        $this->assertSame(200, $this->get("/%uri%/{$id}/edit")->getStatusCode());
+
+        $this->post("/%uri%/{$id}", ['_method' => 'PUT', %second%]);
+        %changed%
+
+        $this->post("/%uri%/{$id}", ['_method' => 'DELETE']);
+        $this->assertSame(0, %Class%::query()->count());
+    }
+
+    public function test_invalid_input_is_not_saved(): void
+    {
+        %sign_in%$this->get('/%uri%/create');
+        $this->post('/%uri%', [%invalid%]);
+        $this->assertSame(0, %Class%::query()->count());
+    }
+
+    public function test_a_missing_%one_snake%_is_not_found(): void
+    {
+        %sign_in%$this->assertSame(404, $this->get('/%uri%/999999/edit')->getStatusCode());
+    }
+}
+
+PHP;
+    }
+
+    public static function apiTest(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\%Class%;
+use Tests\TestCase;
+
+class %Class%Test extends TestCase
+{
+%body%}
+
+PHP;
+    }
+
+    public static function css(): string
+    {
+        return <<<'CSS'
+
+/* ---------- make:crud ---------- */
+.field__control textarea { flex: 1; min-width: 0; padding: 0.55rem 0.9rem; font: inherit; color: inherit; background: transparent; border: 0; border-radius: var(--radius); outline: 0; resize: vertical; }
+.crud__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
+.card summary { cursor: pointer; font-weight: 600; }
+
+CSS;
+    }
+}

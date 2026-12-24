@@ -1,13 +1,17 @@
 <?php
 
-declare(strict_types=1);
-
 return [
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     'connections' => [
         'sync' => [
             'driver' => 'sync',
+        ],
+
+        // Server settings are in config/redis.php.
+        'redis' => [
+            'driver' => 'redis',
+            'retry_after' => 90,
         ],
 
         'database' => [

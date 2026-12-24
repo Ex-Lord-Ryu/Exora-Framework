@@ -1,5 +1,40 @@
 # Upgrade
 
+## Dari 1.3.x ke 1.4.0
+
+```bash
+composer require "exora/exora:^1.4"
+php exora view:clear
+php exora doctor
+php exora migrate
+```
+
+Kode yang ada tetap berjalan. Yang berubah perilakunya:
+
+| Perubahan | Bila mengganggu |
+| --- | --- |
+| Halaman tidak bisa dipasang dalam frame situs lain (`X-Frame-Options: SAMEORIGIN`), ditambah dua header keamanan | salin `config/security.php` dari skeleton dan ubah |
+| `Gate::authorize()` yang menolak menjadi 403, `findOrFail()` yang gagal menjadi 404 (sebelumnya 500) | sesuaikan test yang mengharapkan 500 |
+| `storage()` dan `StorageManager` mengembalikan `Exora\Storage\Disk` | ganti type hint `LocalDisk` menjadi `Disk` |
+| `make:migration create_posts_table` memakai tabel `posts` | hanya untuk migrasi baru |
+
+File PHP proyek lama tidak diubah, termasuk `declare(strict_types=1)`.
+
+### Yang tidak datang lewat `composer update`
+
+Berkas ini milik aplikasi. Salin dari [Exora-Skeleton](https://github.com/Ex-Lord-Ryu/Exora-Skeleton)
+bila fiturnya dipakai:
+
+| Fitur | Yang disalin atau diubah |
+| --- | --- |
+| `vibe:undo` saat aplikasi rusak | file `exora` di akar proyek (salin saja, aman) |
+| `route:cache` | `bootstrap/http.php` dan route health di `StatusController` |
+| `make:factory` | tambahkan `"Database\\Factories\\": "database/factories/"` ke autoload, lalu `composer dump-autoload` |
+| Verifikasi email dan dua langkah | controller, view, route, middleware `verified`, dan migrasinya |
+| Redis, S3, CORS, zona waktu | `config/redis.php`, `config/filesystems.php`, `config/cors.php`, `APP_TIMEZONE` |
+
+`php exora vibe:enable` bisa langsung dijalankan di proyek lama.
+
 ## Dari 1.2.x ke 1.3.0
 
 Aktifkan ekstensi PHP `mbstring` (kini wajib), lalu:

@@ -1,10 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers\Auth;
 
 use App\Support\ActivityLog;
+use App\Support\VerificationMail;
+use Exora\Auth\EmailVerification;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -16,7 +16,7 @@ class RegisterController extends AuthController
         return view('auth.register');
     }
 
-    public function store(Request $request): Response
+    public function store(Request $request, EmailVerification $verification): Response
     {
         $this->throttle('register|' . $request->ip(), 10, 60);
 
@@ -43,6 +43,11 @@ class RegisterController extends AuthController
         ]);
         $this->guard()->login($user);
         ActivityLog::record($user->getAuthIdentifier(), 'registered', $request);
+
+        // A failure is in the log; the next page offers to send it again.
+        if ($verification->enabled()) {
+            VerificationMail::send($verification, (string) $data['email']);
+        }
 
         return Response::redirect((string) config('auth.home', '/'));
     }

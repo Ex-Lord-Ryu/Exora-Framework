@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Exora\Tests\Auth;
 
 use Exora\Auth\Middleware\Authenticate;
+use Exora\Auth\Middleware\EnsureEmailIsVerified;
 use Exora\Auth\Middleware\RedirectIfAuthenticated;
+use Exora\Auth\Totp;
 use Exora\Core\Application;
 use Exora\Core\DefaultProviders;
 use Exora\Core\Env\Dotenv;
@@ -86,7 +88,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -281,7 +283,8 @@ class SkeletonAuthTest extends TestCase
         foreach (['budi@toko.test', 'tidak-ada@toko.test'] as $email) {
             $started = microtime(true);
             $this->post('/forgot-password', ['email' => $email]);
-            $this->assertGreaterThanOrEqual(0.4, microtime(true) - $started, $email);
+            // The pause can end a few milliseconds early on Windows.
+            $this->assertGreaterThanOrEqual(0.39, microtime(true) - $started, $email);
         }
     }
 
@@ -429,6 +432,114 @@ class SkeletonAuthTest extends TestCase
         $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
     }
 
+    public function test_with_verification_on_the_dashboard_waits_for_the_emailed_link(): void
+    {
+        file_put_contents($this->base . '/.env', "AUTH_VERIFY_EMAIL=true\n", FILE_APPEND);
+        Dotenv::clear();
+        $this->register();
+
+        $this->assertRedirect('/email/verify', $this->send('GET', '/dashboard'));
+        $this->assertStringContainsString('budi@toko.test', (string) $this->send('GET', '/email/verify')->getBody());
+        $this->assertSame(200, $this->send('GET', '/profile')->getStatusCode());
+        $token = $this->verificationToken();
+
+        // Signed out, the link asks to log in and stays usable.
+        $mine = $this->cookies;
+        $this->cookies = [];
+        $this->assertRedirect('/login', $this->send('GET', '/email/verify/' . $token));
+        $this->assertNull($this->userRow()['email_verified_at']);
+        $this->cookies = $mine;
+
+        $this->assertRedirect('/dashboard', $this->send('GET', '/email/verify/' . $token));
+        $this->assertSame(200, $this->send('GET', '/dashboard')->getStatusCode());
+
+        // A new address must be proven again.
+        $this->send('GET', '/profile');
+        $this->post('/profile', ['name' => 'Budi', 'email' => 'baru@toko.test', 'profile_password' => 'rahasia123'], '/profile');
+        $this->assertNull($this->userRow()['email_verified_at']);
+        $this->assertRedirect('/email/verify', $this->send('GET', '/dashboard'));
+        $this->assertNotSame($token, $this->verificationToken());
+
+        // A reset link arrives by email, so it proves the address too.
+        $this->cookies = [];
+        $this->send('GET', '/forgot-password');
+        $this->post('/forgot-password', ['email' => 'baru@toko.test']);
+        preg_match('#reset-password/([a-f0-9]{64})#', $this->mailLog(), $match);
+        $this->send('GET', '/reset-password/' . ($match[1] ?? ''));
+        $this->post('/reset-password', ['token' => $match[1] ?? '', 'email' => 'baru@toko.test', 'password' => 'baru-sekali-9', 'password_confirmation' => 'baru-sekali-9']);
+        $this->assertNotNull($this->userRow()['email_verified_at']);
+    }
+
+    public function test_two_factor_asks_for_a_code_that_works_once(): void
+    {
+        file_put_contents($this->base . '/.env', "AUTH_TWO_FACTOR=true\nAPP_KEY=base64:" . base64_encode(str_repeat('k', 32)) . "\n", FILE_APPEND);
+        Dotenv::clear();
+        $this->register();
+
+        // Set up: the password first, then a code from the "app".
+        $this->send('GET', '/account/security');
+        $this->assertRedirect('/account/two-factor', $this->post('/account/two-factor', ['two_factor_password' => 'rahasia123'], '/account/security'));
+        $page = (string) $this->send('GET', '/account/two-factor')->getBody();
+        $this->assertStringContainsString('<svg', $page);
+        $this->assertSame(1, preg_match('#<code>([A-Z2-7 ]{39})</code>#', $page, $match));
+        $secret = str_replace(' ', '', $match[1] ?? '');
+        $this->assertStringNotContainsString($secret, (string) json_encode($this->connection()->table('two_factor_secrets')->first()));
+
+        $step = intdiv(time(), Totp::PERIOD);
+        $this->post('/account/two-factor/confirm', ['code' => Totp::code($secret, $step - 1)], '/account/two-factor');
+        $security = (string) $this->send('GET', '/account/security')->getBody();
+        preg_match_all('#<code>([0-9a-f]{5}-[0-9a-f]{5})</code>#', $security, $codes);
+        $this->assertCount(8, $codes[1]);
+        $backup = $codes[1][0];
+
+        // The password alone no longer opens anything.
+        $this->post('/logout');
+        $this->cookies = [];
+        $this->send('GET', '/login');
+        $this->assertRedirect('/two-factor', $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']));
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+        $this->assertSame(200, $this->send('GET', '/two-factor')->getStatusCode());
+
+        // The code used to set up does not work again; a newer one does, once.
+        $this->post('/two-factor', ['code' => Totp::code($secret, $step - 1)], '/two-factor');
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+        $this->send('GET', '/two-factor');
+        $this->assertRedirect('/dashboard', $this->post('/two-factor', ['code' => Totp::code($secret, $step)]));
+
+        foreach ([['/dashboard', $backup], ['/two-factor', $backup]] as [$expected, $code]) {
+            $this->cookies = [];
+            $this->send('GET', '/login');
+            $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123']);
+            $this->send('GET', '/two-factor');
+            $response = $this->post('/two-factor', ['code' => $code], '/two-factor');
+            $this->assertRedirect($expected, $response);
+        }
+
+        // Guessing is stopped for the account.
+        for ($i = 0; $i < 6; $i++) {
+            $this->post('/two-factor', ['code' => 'aaaaa-bbbbb'], '/two-factor');
+        }
+
+        $this->assertStringContainsString('Terlalu banyak percobaan', (string) $this->send('GET', '/two-factor')->getBody());
+    }
+
+    public function test_without_a_password_step_the_code_page_sends_you_to_login(): void
+    {
+        $this->assertRedirect('/login', $this->send('GET', '/two-factor'));
+    }
+
+    private function mailLog(): string
+    {
+        return (string) file_get_contents((glob($this->base . '/storage/logs/*.log') ?: [''])[0]);
+    }
+
+    private function verificationToken(): string
+    {
+        preg_match_all('#https://toko\.test/email/verify/([a-f0-9]{64})#', $this->mailLog(), $matches);
+
+        return $matches[1] === [] ? '' : $matches[1][count($matches[1]) - 1];
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -491,7 +602,7 @@ class SkeletonAuthTest extends TestCase
         });
         $kernel = new HttpKernel($app, $router);
         $kernel->middlewareGroup('web', [StartSession::class, VerifyCsrfToken::class]);
-        $kernel->aliasMiddleware(['auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class]);
+        $kernel->aliasMiddleware(['auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
 
         $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer]));
 

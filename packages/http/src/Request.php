@@ -521,9 +521,10 @@ class Request implements ServerRequestInterface
      *
      * @param array<string, mixed> $rules
      * @param array<string, string> $messages
+     * @param array<string, string> $attributes names used in the messages
      * @return array<string, mixed>
      */
-    public function validate(array $rules, array $messages = []): array
+    public function validate(array $rules, array $messages = [], array $attributes = []): array
     {
         $app = \Exora\Core\Application::getInstance();
 
@@ -531,7 +532,7 @@ class Request implements ServerRequestInterface
             /** @var callable $validator */
             $validator = $app->make('validator');
 
-            return (array) $validator($this->all(), $rules, $messages);
+            return (array) $validator($this->all(), $rules, $messages, $attributes);
         }
 
         throw new ValidationException('Validation is not available. Register ValidationServiceProvider.');

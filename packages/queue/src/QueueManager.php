@@ -6,6 +6,7 @@ namespace Exora\Queue;
 
 use Exora\Core\Container\Container;
 use Exora\Database\DatabaseManager;
+use Exora\Redis\Client;
 
 /**
  * Queue manager: push jobs, dispatch to the configured driver, and run the
@@ -187,6 +188,16 @@ class QueueManager
                 $this->serializer,
                 (int) ($connection['retry_after'] ?? 90),
             );
+        }
+
+        if ($driver === 'redis') {
+            $redis = $this->container->make(Client::class);
+
+            if (!$redis instanceof Client) {
+                throw new QueueException('Redis is not available for the redis queue driver.');
+            }
+
+            return new RedisDriver($redis, $this->serializer, (int) (is_array($connection) ? ($connection['retry_after'] ?? 90) : 90));
         }
 
         throw new QueueException("Unsupported queue driver [{$driver}].");

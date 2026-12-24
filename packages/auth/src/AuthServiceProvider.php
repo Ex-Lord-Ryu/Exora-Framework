@@ -65,6 +65,42 @@ class AuthServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(EmailVerification::class, function (Application $app): EmailVerification {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            $tokens = new PasswordResetTokens(
+                $manager->connection(),
+                (string) $app->config('auth.verification_table', 'email_verification_tokens'),
+                (int) $app->config('auth.verification_minutes', 60),
+            );
+
+            return new EmailVerification(
+                $manager->connection(),
+                $tokens,
+                filter_var($app->config('auth.verify_email', false), FILTER_VALIDATE_BOOLEAN),
+                (string) $app->config('auth.table', 'users'),
+            );
+        });
+
+        $this->app->singleton(TwoFactor::class, function (Application $app): TwoFactor {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            return new TwoFactor(
+                $manager->connection(),
+                (string) $app->config('app.key', ''),
+                filter_var($app->config('auth.two_factor', false), FILTER_VALIDATE_BOOLEAN),
+                (string) $app->config('auth.two_factor_table', 'two_factor_secrets'),
+            );
+        });
+
         $this->app->singleton(AuthManager::class, function (Application $app): AuthManager {
             return new AuthManager($app);
         });

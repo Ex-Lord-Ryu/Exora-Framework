@@ -126,14 +126,29 @@ class SessionGuard
      */
     public function attempt(array $credentials, bool $remember = false): bool
     {
-        $user = $this->provider->retrieveByCredentials($credentials);
+        $user = $this->validate($credentials);
 
         if ($user === null) {
             return false;
         }
 
-        if (!$this->provider->validateCredentials($user, $credentials)) {
-            return false;
+        $this->login($user, $remember);
+
+        return true;
+    }
+
+    /**
+     * The user these credentials belong to, without logging in: for a second
+     * step such as two-factor authentication.
+     *
+     * @param array<string, mixed> $credentials
+     */
+    public function validate(array $credentials): ?Authenticatable
+    {
+        $user = $this->provider->retrieveByCredentials($credentials);
+
+        if ($user === null || !$this->provider->validateCredentials($user, $credentials)) {
+            return null;
         }
 
         // Rehash first: a remember token is tied to the stored hash.
@@ -142,9 +157,7 @@ class SessionGuard
             $user = $this->provider->retrieveById($user->getAuthIdentifier()) ?? $user;
         }
 
-        $this->login($user, $remember);
-
-        return true;
+        return $user;
     }
 
     public function login(Authenticatable $user, bool $remember = false): void

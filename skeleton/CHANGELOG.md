@@ -7,6 +7,35 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+### Ditambah
+
+- Siap untuk asisten AI lewat `php exora vibe:enable`.
+- `php exora vibe:undo`: kembali ke checkpoint, juga saat aplikasi rusak.
+- `php exora vibe "..."`: perubahan oleh AI dengan persetujuan.
+- Disk `s3` di `config/filesystems.php`, dipilih lewat `FILESYSTEM_DISK`; foto
+  profil ikut disk bawaan.
+- Redis untuk cache, antrean, dan session (`config/redis.php`).
+- Verifikasi email, dinyalakan dengan `AUTH_VERIFY_EMAIL=true`.
+- Verifikasi dua langkah, dinyalakan dengan `AUTH_TWO_FACTOR=true`.
+
+### Diubah
+
+- Route health pindah ke `StatusController` dan `bootstrap/http.php` membaca
+  cache route, sehingga `route:cache` bisa dipakai.
+- Zona waktu diatur `APP_TIMEZONE`.
+- `config/cors.php`, `config/security.php`, dan halaman perbaikan (503).
+- Gaya untuk halaman `make:crud` (textarea, judul daftar, nomor halaman).
+- Folder `database/factories` ikut autoload, dan `TestCase::app()` bisa dipakai
+  di test.
+- File PHP tidak lagi memakai `declare(strict_types=1)`; pilih mode ketat saat
+  `php exora install` bila diinginkan.
+
+### Diperbaiki
+
+- Test yang diulang dalam semenit tidak lagi tertahan batas percobaan.
+
 ## [1.3.0] - 2026-12-24
 
 ### Ditambah

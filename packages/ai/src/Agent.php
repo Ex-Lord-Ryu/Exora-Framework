@@ -189,7 +189,9 @@ abstract class Agent
                 break;
             }
 
-            $messages[] = Message::assistant($response->content, $response->toolCalls);
+            // Thinking blocks must go back exactly as they came.
+            $blocks = is_array($response->raw['content'] ?? null) ? array_values($response->raw['content']) : [];
+            $messages[] = Message::assistant($response->content, $response->toolCalls, $blocks);
 
             foreach ($response->toolCalls as $toolCall) {
                 $result = $this->executeTool($toolCall, $tools, $executed);
