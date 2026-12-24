@@ -24,6 +24,7 @@ use Exora\Console\Commands\MakeJobCommand;
 use Exora\Console\Commands\MakeMiddlewareCommand;
 use Exora\Console\Commands\MakeMigrationCommand;
 use Exora\Console\Commands\MakeModelCommand;
+use Exora\Console\Commands\MakeNotificationCommand;
 use Exora\Console\Commands\MakePdfCommand;
 use Exora\Console\Commands\MakePolicyCommand;
 use Exora\Console\Commands\MakeRequestCommand;
@@ -33,6 +34,7 @@ use Exora\Console\Commands\MakeToolCommand;
 use Exora\Console\Commands\MigrateCommand;
 use Exora\Console\Commands\MigrateRollbackCommand;
 use Exora\Console\Commands\MigrateStatusCommand;
+use Exora\Console\Commands\NotificationTableCommand;
 use Exora\Console\Commands\RouteCacheCommand;
 use Exora\Console\Commands\RouteClearCommand;
 use Exora\Console\Commands\RouteListCommand;
@@ -103,6 +105,8 @@ class Kernel
             new MakeAgentCommand(),
             new MakeToolCommand(),
             new MakePdfCommand(),
+            new MakeNotificationCommand(),
+            new NotificationTableCommand(),
             new MakeCrudCommand(),
             new MakeRequestCommand(),
             new MakePolicyCommand(),

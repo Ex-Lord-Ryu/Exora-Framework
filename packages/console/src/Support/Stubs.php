@@ -368,6 +368,66 @@ class {{ class }} extends Factory
 }
 PHP,
 
+            'notification' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Mail\Message;
+use Exora\Notification\Notification;
+
+/**
+ * Add "implements \Exora\Notification\ShouldQueue" to send it from the queue.
+ */
+class {{ class }} extends Notification
+{
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): Message
+    {
+        return Message::to()
+            ->subject('{{ class }}')
+            ->text('Write the message here.');
+    }
+}
+PHP,
+
+            'notifications.table' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use Exora\Database\Migrations\Migration;
+use Exora\Database\Schema;
+use Exora\Database\Schema\Blueprint;
+
+return new class () extends Migration {
+    public function up(): void
+    {
+        Schema::create('notifications', function (Blueprint $table): void {
+            $table->id();
+            $table->string('notifiable_type');
+            $table->string('notifiable_id', 64);
+            $table->string('type');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamp('created_at');
+            $table->index(['notifiable_type', 'notifiable_id', 'read_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('notifications');
+    }
+};
+PHP,
+
             'seeder' => <<<'PHP'
 <?php
 

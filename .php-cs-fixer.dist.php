@@ -18,6 +18,7 @@ $finder = PhpCsFixer\Finder::create()
         __DIR__ . '/packages/scheduler/src',
         __DIR__ . '/packages/storage/src',
         __DIR__ . '/packages/mail/src',
+        __DIR__ . '/packages/notification/src',
         __DIR__ . '/packages/pdf/src',
         __DIR__ . '/packages/excel/src',
         __DIR__ . '/tests',

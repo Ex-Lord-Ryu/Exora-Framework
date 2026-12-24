@@ -53,6 +53,7 @@
         "psr-4": {
             "Exora\\Core\\": "packages/core/src/",
             "Exora\\Http\\": "packages/http/src/",
+            "Exora\\Notification\\": "packages/notification/src/",
             "Exora\\Image\\": "packages/image/src/",
             "Exora\\Database\\": "packages/database/src/",
             "Exora\\Console\\": "packages/console/src/",
@@ -82,13 +83,15 @@
             "packages/queue/src/helpers.php",
             "packages/scheduler/src/helpers.php",
             "packages/storage/src/helpers.php",
-            "packages/mail/src/helpers.php"
+            "packages/mail/src/helpers.php",
+            "packages/notification/src/helpers.php"
         ]
     },
     "autoload-dev": {
         "psr-4": {
             "Exora\\Tests\\Core\\": "tests/core/",
             "Exora\\Tests\\Http\\": "tests/http/",
+            "Exora\\Tests\\Notification\\": "tests/notification/",
             "Exora\\Tests\\Image\\": "tests/image/",
             "Exora\\Tests\\Database\\": "tests/database/",
             "Exora\\Tests\\Console\\": "tests/console/",

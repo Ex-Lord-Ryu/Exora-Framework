@@ -35,3 +35,53 @@ mailer()->send(
 - `MAIL_ENCRYPTION`: `tls` (STARTTLS, port 587), `ssl` (port 465), atau `none`. Sertifikat selalu diperiksa. Untuk Mailpit lokal: port 1025, `none`.
 - Alamat, nama, dan subjek yang mengandung baris baru ditolak dengan `MailException`.
 - Pengiriman berjalan saat request. Untuk halaman yang harus cepat, kirim dari job antrian.
+
+## Notifikasi
+
+Satu kabar, dikirim lewat email, disimpan di database, atau dikirim ke webhook.
+
+```bash
+php exora make:notification OrderShipped
+php exora notification:table && php exora migrate   # hanya untuk channel database
+```
+
+```php
+class OrderShipped extends Notification implements ShouldQueue
+{
+    public function __construct(public string $code) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail', 'database'];          // dan/atau 'webhook'
+    }
+
+    public function toMail(object $notifiable): Message
+    {
+        return Message::to()->subject("Pesanan {$this->code}")->text('Sedang dikirim.');
+    }
+
+    public function toDatabase(object $notifiable): array
+    {
+        return ['code' => $this->code];
+    }
+}
+
+notify($user, new OrderShipped('A-1'));       // atau Notify::send($users, ...)
+```
+
+- Email dikirim ke `routeNotificationForMail()` atau kolom `email` penerima.
+- Webhook (ruang obrolan, sistem lain) memakai `toWebhook()` dan `webhookUrl()`.
+- `ShouldQueue` mengirim lewat antrean (`queue:work`), satu job per channel.
+  Properti notifikasi harus nilai biasa.
+- Kalau satu channel gagal, yang lain tetap dikirim, lalu error-nya dilempar.
+
+Membaca yang tersimpan, selalu untuk satu penerima:
+
+```php
+$store = new DatabaseNotifications();
+$store->for($user);               // terbaru dulu
+$store->unreadCount($user);
+$store->markAsRead($user, $id);   // tanpa $id: semua
+```
+
+Di test: `Notify::fake()`, lalu `Notify::sent(OrderShipped::class)`.

@@ -14,6 +14,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `--git`); nama database diambil dari nama folder proyek.
 - Paket terpisah `exora/installer`: `exora new nama-proyek`.
 
+- HTTP client (`Http::get`, `post`, `retry`, `fake`).
+- Notifikasi lewat email, database, dan webhook, bisa lewat antrean
+  (`make:notification`, `notification:table`).
 - `route:cache` / `route:clear`, `db:backup`, dan `tinker`.
 - Pembantu tanggal `now()`, `today()`, dan `Date` berbahasa Indonesia/Inggris;
   zona waktu lewat `app.timezone`.

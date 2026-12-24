@@ -138,3 +138,33 @@ $router->load(__DIR__ . '/cache/routes.php', function () use ($router): void {
     require __DIR__ . '/../routes/api.php';
 });
 ```
+
+## Memanggil layanan lain
+
+```php
+use Exora\Http\Client\Http;
+
+$kurs = Http::get('https://api.example.com/rates', ['base' => 'IDR'])->throw()->json('rates.USD');
+Http::withToken($token)->timeout(10)->post($url, ['total' => 150000]);
+Http::asForm()->post($url, $data);
+Http::baseUrl('https://api.example.com')->retry(3, 500)->get('orders');
+```
+
+- Jawaban: `status()`, `successful()`, `failed()`, `body()`, `json('a.b')`,
+  `header()`. `throw()` melempar `RequestException` untuk 4xx dan 5xx.
+- Server tidak terjangkau atau terlalu lama (bawaan 30 detik):
+  `ConnectionException`.
+- Redirect **tidak** diikuti, kecuali `followRedirects()`.
+- `retry()` tidak mengulang `POST`/`PATCH`, karena yang pertama mungkin sudah
+  sampai. Tambahkan `evenPost: true` bila aman.
+- **Jangan menyusun alamat dari isian pengunjung**: server Anda akan membuka apa
+  pun yang mereka sebut, termasuk alamat internal.
+
+Di test, tidak ada yang keluar dari komputer:
+
+```php
+$fake = Http::fake(['https://api.example.com/*' => ['ok' => true]]);
+// ... jalankan kode ...
+$fake->sent();   // method, url, headers, body
+Http::reset();
+```
