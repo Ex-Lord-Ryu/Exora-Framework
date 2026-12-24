@@ -6,3 +6,6 @@
 /skeleton    export-ignore
 /tests       export-ignore
 *.sh         text eol=lf
+
+# Templates hold no <?php tags, so GitHub would guess "Hack"
+*.exo.php    linguist-language=PHP
