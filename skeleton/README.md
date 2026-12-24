@@ -15,12 +15,30 @@ composer create-project exora/app my-app
 cd my-app
 ```
 
-Perintah ini memasang dependensi, membuat `.env`, dan mengisi `APP_KEY`.
+Perintah ini memasang dependensi lalu menjalankan `php exora install`: membuat
+`.env`, mengisi `APP_KEY`, menyiapkan database, dan menjalankan migration.
+
+Di sebagian terminal (termasuk Windows) Composer tidak meneruskan pertanyaan,
+sehingga dipakai bawaan: **auth** dan **SQLite**. Untuk memilih, jalankan:
+
+```bash
+php exora install                             # ditanya satu per satu
+php exora install --preset=web --db=mysql     # atau langsung
+```
+
+| `--preset` | Isi |
+| --- | --- |
+| `auth` | Daftar, masuk, lupa password, dasbor, profil |
+| `web` | Beranda dan Tentang, tanpa akun dan tabel `users` |
+| `api` | Satu route web dan `/api/health` |
+
+Jenis proyek dipilih sekali: `web` dan `api` **menghapus file** yang tidak
+dipakai. Database (`--db=sqlite|mysql|pgsql`) bisa diganti kapan saja; untuk
+MySQL dan PostgreSQL, buat dulu databasenya.
 
 ## Menjalankan
 
 ```bash
-php exora migrate
 php exora serve
 ```
 
@@ -30,8 +48,7 @@ Jika proyek diambil dengan `git clone`, siapkan dulu:
 
 ```bash
 composer install
-cp .env.example .env
-php exora key:generate
+php exora install
 ```
 
 ## Konfigurasi
@@ -85,7 +102,11 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:model Product` | Buat model |
 | `php exora make:controller ProductController` | Buat controller |
 | `php exora make:migration create_products_table` | Buat migration |
+| `php exora install` | Siapkan proyek dan database |
+| `php exora doctor` | Cek PHP, pengaturan, folder, dan database |
 | `php exora migrate` | Jalankan migration |
+| `php exora db:seed` | Akun contoh (hanya `APP_ENV=local`) |
+| `php exora storage:link` | Sajikan `storage/app/public` di `/storage` |
 | `php exora route:list` | Daftar route |
 | `php exora queue:work` | Proses antrian |
 | `php exora schedule:run` | Jalankan jadwal, panggil tiap menit lewat cron |

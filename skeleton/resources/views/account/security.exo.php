@@ -30,12 +30,9 @@
 
             <section class="card card--danger">
                 <h3>{{ __('Hapus akun') }}</h3>
-                <p class="muted">{{ __('Akun dan foto Anda dihapus permanen.') }}</p>
-                <form method="post" action="/account/delete">
-                    {!! csrf_field() !!}
-                    @include('components.field', ['name' => 'delete_password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
-                    <button type="submit" class="button button--danger">{{ __('Hapus akun saya') }}</button>
-                </form>
+                <p class="muted">{{ __('Anda akan diminta memasukkan password sebelum akun dihapus.') }}</p>
+                <button type="button" class="button button--danger" data-modal-open="hapus-akun" hidden>{{ __('Hapus akun saya') }}</button>
+                @include('components.modal', ['id' => 'hapus-akun', 'title' => __('Hapus akun?'), 'body' => 'account.delete-form', 'failed' => $errors->has('delete_password')])
             </section>
         </div>
     </div>

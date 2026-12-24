@@ -82,8 +82,11 @@ class Connection
         try {
             $this->pdo = new PDO($dsn, $this->config['username'] ?? null, $this->config['password'] ?? null, $options);
         } catch (PDOException $e) {
+            $hint = DatabaseHint::for($e->getMessage(), $driver);
+
             throw new DatabaseException(
-                "Could not connect to database [{$this->name}] using driver [{$driver}]: {$e->getMessage()}",
+                "Could not connect to database [{$this->name}] using driver [{$driver}]: {$e->getMessage()}"
+                    . ($hint !== null ? "\n{$hint}" : ''),
                 0,
                 $e,
             );

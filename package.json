@@ -14,8 +14,8 @@
         "typecheck": "tsc -p tsconfig.typecheck.json --noEmit"
     },
     "devDependencies": {
-        "happy-dom": "^15.11.7",
+        "happy-dom": "^21.0.4",
         "typescript": "^5.7.2",
-        "vitest": "^2.1.8"
+        "vitest": "^5.1.2"
     }
 }

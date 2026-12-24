@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Support\ActivityLog;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -41,6 +42,7 @@ class RegisterController extends AuthController
             'password' => $data['password'],
         ]);
         $this->guard()->login($user);
+        ActivityLog::record($user->getAuthIdentifier(), 'registered', $request);
 
         return Response::redirect((string) config('auth.home', '/'));
     }

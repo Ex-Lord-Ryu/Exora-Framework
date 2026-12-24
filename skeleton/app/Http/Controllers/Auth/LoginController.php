@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Support\ActivityLog;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -35,6 +36,7 @@ class LoginController extends AuthController
         }
 
         $this->limiter->clear($key);
+        ActivityLog::record($this->guard()->id(), 'login', $request);
 
         return Response::redirect((string) config('auth.home', '/'));
     }

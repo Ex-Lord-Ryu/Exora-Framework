@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Account;
 
+use App\Support\ActivityLog;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -57,6 +58,8 @@ class ProfileController extends AccountController
             // Tautan reset yang dikirim ke email lama tidak boleh berlaku lagi.
             $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $user->email)->delete();
         }
+
+        ActivityLog::record($id, $emailChanged ? 'email' : 'profile', $request);
 
         return $this->back('/profile', __('Profil disimpan.'));
     }

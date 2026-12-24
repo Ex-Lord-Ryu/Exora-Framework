@@ -2,7 +2,7 @@
 
 Framework PHP yang ringan dan modular, dengan rasa API seperti Laravel dan siap untuk aplikasi berbasis AI.
 
-Versi 1.0.1 · PHP 8.3+ · Lisensi [MIT](LICENSE)
+Versi 1.2.0 · PHP 8.3+ · Lisensi [MIT](LICENSE)
 
 ## Daftar isi
 

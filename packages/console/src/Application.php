@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Console;
 
+use Exora\Database\DatabaseHint;
 use Throwable;
 
 class Application
@@ -16,7 +17,7 @@ class Application
 
     public function __construct(
         protected string $name = 'Exora',
-        protected string $version = '1.0.0',
+        protected string $version = '1.2.0',
     ) {
         $this->add(new Commands\ListCommand($this));
     }
@@ -91,6 +92,14 @@ class Application
             return $command->handle($input, $output);
         } catch (Throwable $e) {
             $output->error($e->getMessage());
+
+            if ($e instanceof \PDOException && class_exists(DatabaseHint::class)) {
+                $hint = DatabaseHint::for($e->getMessage(), '');
+
+                if ($hint !== null) {
+                    $output->writeln($hint);
+                }
+            }
 
             return 1;
         }
