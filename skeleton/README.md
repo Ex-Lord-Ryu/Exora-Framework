@@ -108,6 +108,7 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:migration create_products_table` | Buat migration |
 
 | `php exora db:backup` | Cadangkan database |
+| `php exora vibe:enable` | Siapkan untuk asisten AI |
 | `php exora tinker` | Coba kode PHP di aplikasi |
 | `php exora route:cache` | Percepat route di server |
 | `php exora down` / `up` | Mode perbaikan |

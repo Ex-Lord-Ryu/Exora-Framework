@@ -400,7 +400,7 @@ class InstallCommandTest extends TestCase
     {
         $stream = fopen('php://memory', 'r+b');
         $this->assertNotFalse($stream);
-        [$code, $output] = $this->command(new InstallCommand($stream, true), '--preset=web', '--lang=en', '--db=sqlite', '--no-strict', '--no-git', '--no-ask-db');
+        [$code, $output] = $this->command(new InstallCommand($stream, true), '--preset=web', '--lang=en', '--db=sqlite', '--no-strict', '--no-git', '--no-vibe', '--no-ask-db');
 
         $this->assertSame(0, $code, $output);
         $this->assertStringNotContainsString('?', $output);

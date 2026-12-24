@@ -122,3 +122,25 @@ php exora make:command SendDigest --command=digest:send
 
 Semua kelas di `app/Console/Commands` otomatis terdaftar, dan isi
 konstruktornya diambil dari container.
+
+## Asisten AI (vibe coding)
+
+Mati secara bawaan. Menyiapkan proyek untuk asisten coding seperti Claude Code
+atau Cursor, tanpa API key:
+
+```bash
+php exora vibe:enable      # hanya saat APP_ENV=local
+php exora vibe:status
+php exora vibe:disable
+```
+
+`vibe:enable` menambahkan bagian bertanda di `AGENTS.md` (isi Anda yang lain
+tetap) dan menulis `docs/06-ai/exora-guide.md` sesuai versi yang terpasang:
+perintah, letak berkas, pola kode, dan aturan keamanan. **Commit keduanya.**
+Setelah `composer update`, jalankan lagi; `vibe:status` memberi tahu kalau sudah
+usang. Installer juga menanyakannya (`--vibe`, `--no-vibe`).
+
+Kalau proyek punya `CLAUDE.md`, tambahkan baris `@AGENTS.md` di dalamnya.
+
+Aturan di berkas itu adalah petunjuk untuk asisten, bukan pembatas teknis:
+tetap periksa perubahan yang dibuatnya.

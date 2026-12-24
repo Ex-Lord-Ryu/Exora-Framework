@@ -26,7 +26,7 @@ use Exora\Database\Schema;
  *   php exora install
  *   php exora install --preset=auth|web|api --db=sqlite|mysql|pgsql
  *   php exora install --db=mysql --create-db     create a missing database
- *   php exora install --lang=en --strict --git
+ *   php exora install --lang=en --strict --git --vibe
  *
  * For exora/installer, which asks first: --no-strict, --no-git, and
  * --no-ask-db (take the database settings as given).
@@ -39,7 +39,7 @@ class InstallCommand extends DatabaseCommand
 {
     protected string $name = 'install';
 
-    protected string $description = 'Set up a project (--preset, --db, --create-db, --lang, --strict, --git)';
+    protected string $description = 'Set up a project (--preset, --db, --create-db, --lang, --strict, --git, --vibe)';
 
     private const DATABASES = ['sqlite', 'mysql', 'pgsql'];
 
@@ -122,6 +122,12 @@ class InstallCommand extends DatabaseCommand
             false,
         )));
 
+        $vibe = $this->isLocal() && ($input->hasOption('vibe') || ($interactive && $presets !== null && !$input->hasOption('no-vibe') && $this->confirm(
+            $output,
+            Locale::choose('Siapkan untuk asisten AI (AGENTS.md dan panduan)?', 'Prepare for AI assistants (AGENTS.md and a guide)?'),
+            false,
+        )));
+
         // Every question is answered; only now are files changed.
         $this->writeEnv($env + ($language === null ? [] : ['APP_LOCALE' => $language]));
 
@@ -146,6 +152,11 @@ class InstallCommand extends DatabaseCommand
             if ($this->ask($output, Locale::choose('Buat akun contoh? (y/t)', 'Create a sample account? (y/n)'), Locale::choose('t', 'n')) === 'y') {
                 (new SeedCommand())->handle($input, $output);
             }
+        }
+
+        // Before Git, so the first commit has it.
+        if ($vibe) {
+            (new VibeEnableCommand())->handle($input, $output);
         }
 
         if ($git) {

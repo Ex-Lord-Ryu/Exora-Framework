@@ -22,6 +22,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `config/redis.php`).
 - Disk S3 dan layanan sejenis, dengan `temporaryUrl()`, tanpa paket tambahan.
   `storage()` sekarang bertipe `Exora\Storage\Disk`.
+- `vibe:enable`, `vibe:status`, `vibe:disable`: `AGENTS.md` dan panduan sesuai
+  versi untuk asisten AI; installer menawarkannya.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).
