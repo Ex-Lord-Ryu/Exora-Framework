@@ -19,6 +19,9 @@ use ZipArchive;
  */
 class Workbook
 {
+    /** More sheets than this are unusable and heavy to open. */
+    private const MAX_SPLIT = 200;
+
     /** @var list<Sheet> */
     private array $sheets = [];
 
@@ -45,7 +48,33 @@ class Workbook
      */
     public function sheet(string $name, iterable $rows, array $columns = []): static
     {
-        $this->sheets[] = new Sheet($this->sheetName($name), $rows, $columns);
+        $this->sheets[] = new Sheet($this->sheetName($name, array_map(static fn (Sheet $sheet): string => $sheet->name, $this->sheets)), $rows, $columns);
+
+        return $this;
+    }
+
+    /**
+     * Put rows under a heading per value, with a subtotal for the columns of
+     * totals(). Sort the rows first if the headings should be in order.
+     *
+     * @param string|\Closure(mixed): mixed $by a key of the rows, or fn ($row): the value
+     */
+    public function groupBy(string|\Closure $by): static
+    {
+        $this->current()->groupBy = $by;
+
+        return $this;
+    }
+
+    /**
+     * Make one sheet per value, such as per branch or per month, in place of
+     * the sheet added last.
+     *
+     * @param string|\Closure(mixed): mixed $by a key of the rows, or fn ($row): the value
+     */
+    public function splitSheets(string|\Closure $by): static
+    {
+        $this->current()->splitBy = $by;
 
         return $this;
     }
@@ -206,9 +235,10 @@ class Workbook
 
         $styles = new Styles($this->theme);
         $files = [];
+        $sheets = $this->expanded();
 
         try {
-            foreach ($this->sheets as $sheet) {
+            foreach ($sheets as $sheet) {
                 $file = tempnam(sys_get_temp_dir(), 'exora');
 
                 if ($file === false) {
@@ -219,7 +249,7 @@ class Workbook
                 $sheet->write($file, $styles, $this->theme);
             }
 
-            $this->pack($path, $files, $styles);
+            $this->pack($path, $sheets, $files, $styles);
         } finally {
             foreach ($files as $file) {
                 @unlink($file);
@@ -253,9 +283,10 @@ class Workbook
     }
 
     /**
+     * @param list<Sheet>  $all
      * @param list<string> $files the worksheet XML of each sheet
      */
-    private function pack(string $path, array $files, Styles $styles): void
+    private function pack(string $path, array $all, array $files, Styles $styles): void
     {
         $zip = new ZipArchive();
 
@@ -269,7 +300,7 @@ class Workbook
         $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
         [$types, $relations, $sheets, $names] = ['', '', '', ''];
 
-        foreach ($this->sheets as $i => $sheet) {
+        foreach ($all as $i => $sheet) {
             $number = $i + 1;
             $types .= '<Override PartName="/xl/worksheets/sheet' . $number . '.xml" ContentType="' . $type . '.worksheet+xml"/>';
             $relations .= '<Relationship Id="rId' . $number . '" Type="' . $office . '/worksheet" Target="worksheets/sheet' . $number . '.xml"/>';
@@ -299,7 +330,7 @@ class Workbook
                 // Formulas without a stored result are calculated on opening.
                 . '<calcPr fullCalcOnLoad="1"/></workbook>',
             'xl/_rels/workbook.xml.rels' => '<Relationships xmlns="' . $package . '/relationships">' . $relations
-                . '<Relationship Id="rId' . (count($this->sheets) + 1) . '" Type="' . $office . '/styles" Target="styles.xml"/></Relationships>',
+                . '<Relationship Id="rId' . (count($all) + 1) . '" Type="' . $office . '/styles" Target="styles.xml"/></Relationships>',
             'xl/styles.xml' => $styles->xml(),
         ];
 
@@ -313,14 +344,58 @@ class Workbook
     }
 
     /**
-     * Within Excel's rules: 31 characters, none of []:*?/\, and unique.
+     * The sheets to write: split ones replaced by their parts.
+     *
+     * @return list<Sheet>
      */
-    private function sheetName(string $name): string
+    private function expanded(): array
+    {
+        $result = [];
+        $names = array_map(static fn (Sheet $sheet): string => $sheet->name, array_filter($this->sheets, static fn (Sheet $sheet): bool => $sheet->splitBy === null));
+
+        foreach ($this->sheets as $sheet) {
+            if ($sheet->splitBy === null) {
+                $result[] = $sheet;
+
+                continue;
+            }
+
+            $parts = $sheet->split();
+
+            if (count($parts) > self::MAX_SPLIT) {
+                throw new ExcelException('Splitting would make ' . count($parts) . ' sheets; ' . self::MAX_SPLIT . ' is the most. Group the rows instead.');
+            }
+
+            // Without rows there is nothing to split: keep the empty sheet.
+            if ($parts === []) {
+                $empty = clone $sheet;
+                $empty->splitBy = null;
+                $result[] = $empty;
+
+                continue;
+            }
+
+            foreach ($parts as [$value, $part]) {
+                $part->name = $this->sheetName($value, $names);
+                $names[] = $part->name;
+                $result[] = $part;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Within Excel's rules: 31 characters, none of []:*?/\, and unique.
+     *
+     * @param array<array-key, string> $others names already used
+     */
+    private function sheetName(string $name, array $others): string
     {
         $name = (string) preg_replace('/[\[\]:*?\/\\\\]+/', ' ', mb_scrub($name, 'UTF-8'));
         $name = trim((string) preg_replace('/ {2,}/', ' ', $name), " '");
-        $name = mb_substr($name !== '' ? $name : 'Sheet' . (count($this->sheets) + 1), 0, 31, 'UTF-8');
-        $taken = array_map(static fn (Sheet $sheet): string => mb_strtolower($sheet->name, 'UTF-8'), $this->sheets);
+        $name = mb_substr($name !== '' ? $name : 'Sheet' . (count($others) + 1), 0, 31, 'UTF-8');
+        $taken = array_map(static fn (string $other): string => mb_strtolower($other, 'UTF-8'), $others);
         $candidate = $name;
 
         for ($i = 2; in_array(mb_strtolower($candidate, 'UTF-8'), $taken, true); $i++) {

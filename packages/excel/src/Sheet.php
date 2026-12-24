@@ -47,18 +47,94 @@ final class Sheet
 
     public ?float $rowHeight = null;
 
+    /** A column key, or fn (mixed $row): string. */
+    public string|\Closure|null $groupBy = null;
+
+    public string|\Closure|null $splitBy = null;
+
     /** Set while writing: the header row's number. */
     public int $headerRow = 0;
+
+    /** @var list<array{int, int}> first and last row of each run of data */
+    private array $blocks = [];
 
     /**
      * @param iterable<mixed>                 $rows
      * @param array<array-key, Column|string> $columns
      */
     public function __construct(
-        public readonly string $name,
-        private readonly iterable $rows,
+        public string $name,
+        private iterable $rows,
         private array $columns,
     ) {
+    }
+
+    /**
+     * One sheet for each value of "splitBy", with the same settings. Rows are
+     * read into memory to sort them out.
+     *
+     * @return list<array{string, self}> the value, and its sheet
+     */
+    public function split(): array
+    {
+        if ($this->splitBy === null) {
+            return [];
+        }
+
+        // Kept, so a workbook can be saved twice even from a generator.
+        $this->rows = is_array($this->rows) ? $this->rows : iterator_to_array($this->rows, false);
+        $parts = [];
+
+        foreach ($this->group($this->splitBy) as $value => $rows) {
+            $part = clone $this;
+            $part->rows = $rows;
+            $part->splitBy = null;
+
+            if ($part->title !== []) {
+                $part->title[] = (string) $value;
+            }
+
+            $parts[] = [(string) $value, $part];
+        }
+
+        return $parts;
+    }
+
+    /**
+     * Rows by their value of $by, in the order the values first appear.
+     *
+     * @return array<array-key, list<mixed>>
+     */
+    private function group(string|\Closure $by): array
+    {
+        $groups = [];
+
+        foreach ($this->rows as $row) {
+            if ($by instanceof \Closure) {
+                $value = $by($row);
+            } else {
+                $values = self::values($row);
+
+                if (!array_key_exists($by, $values) && !(is_object($row) && isset($row->{$by}))) {
+                    // A missing value is fine; a misspelled key is not.
+                    if ($groups === [] && !(is_object($row) && property_exists($row, $by))) {
+                        throw new ExcelException("Sheet \"{$this->name}\" has no data \"{$by}\" to group by.");
+                    }
+                }
+
+                $value = $values[$by] ?? (is_object($row) ? ($row->{$by} ?? null) : null);
+            }
+
+            $value = $value instanceof \BackedEnum ? $value->value : $value;
+            $name = match (true) {
+                $value instanceof DateTimeInterface => $value->format('d-m-Y'),
+                is_scalar($value) || $value instanceof \Stringable => trim((string) $value),
+                default => '',
+            };
+            $groups[$name === '' ? '-' : $name][] = $row;
+        }
+
+        return $groups;
     }
 
     /**
@@ -75,7 +151,7 @@ final class Sheet
         [$keys, $columns] = [[], []];
         /** @var array<int, int> $widths */
         $widths = [];
-        /** @var array<int, array{float, int, ?float, ?float}> $figures sum, count, min, max */
+        /** @var array<int, array{float, int, float, float}> $figures sum, count, min, max */
         $figures = [];
         $number = 0;
         $written = 0;
@@ -126,54 +202,88 @@ final class Sheet
             $this->row($data, $number, $cells);
         };
 
-        foreach ($this->rows as $row) {
-            $values = self::values($row);
+        // Without grouping, rows stream straight through.
+        $groups = $this->groupBy === null ? ['' => $this->rows] : $this->group($this->groupBy);
+        /** @var list<string> $banners rows holding a group's name */
+        $banners = [];
+        $this->blocks = [];
 
-            if ($keys === []) {
-                $prepare($values);
+        foreach ($groups as $name => $rows) {
+            $subtotals = [];
+            $inGroup = 0;
+            $start = 0;
+
+            foreach ($rows as $row) {
+                $values = self::values($row);
+
+                if ($keys === []) {
+                    $prepare($values);
+                }
+
+                if ($inGroup === 0) {
+                    if ($this->groupBy !== null) {
+                        $banner = $styles->cell(['bold' => true, 'fill' => $theme->headFill, 'color' => $theme->headText]);
+                        $this->row($data, ++$number, [self::cell('A' . $number, (string) $name, $banner)]);
+                        $banners[] = (string) $number;
+                    }
+
+                    $start = $number + 1;
+                }
+
+                if (++$number > self::MAX_ROWS - 3) {
+                    throw new ExcelException('A sheet holds at most ' . self::MAX_ROWS . ' rows.');
+                }
+
+                $striped = $theme->stripe !== '' && $inGroup % 2 === 1;
+                $cells = [];
+
+                foreach ($keys as $i => $key) {
+                    $column = $columns[$i];
+                    $value = array_key_exists($key, $values) ? $values[$key] : (is_object($row) ? ($row->{$key} ?? null) : null);
+                    [$value, $length] = self::convert($value, $column);
+                    $style = $body[$i];
+
+                    if ($striped && $style['fill'] === '') {
+                        $style['fill'] = $theme->stripe;
+                    }
+
+                    // A date in an "auto" column still needs to look like one.
+                    if ($value instanceof DateTimeInterface) {
+                        $style['format'] = 'dd-mm-yyyy';
+                        $value = self::serial($value);
+                    }
+
+                    if ($value instanceof Formula) {
+                        // Its result is only known to the spreadsheet: leave room.
+                        $calculated[$i] = true;
+                        $length = 14;
+                    }
+
+                    $widths[$i] = max($widths[$i], $length);
+
+                    if (isset($this->totals[$key]) && (is_int($value) || is_float($value))) {
+                        $figures[$i] = self::tally($figures[$i] ?? null, $value);
+                        $subtotals[$i] = self::tally($subtotals[$i] ?? null, $value);
+                    }
+
+                    $cells[] = self::cell(self::letters($i) . $number, $value, $styles->cell($style));
+                }
+
+                $this->row($data, $number, $cells, $this->groupBy !== null);
+                $inGroup++;
+                $written++;
             }
 
-            if (++$number > self::MAX_ROWS - 2) {
-                throw new ExcelException('A sheet holds at most ' . self::MAX_ROWS . ' rows.');
+            if ($inGroup === 0) {
+                continue;
             }
 
-            $striped = $theme->stripe !== '' && $written % 2 === 1;
-            $cells = [];
+            $this->blocks[] = [$start, $number];
 
-            foreach ($keys as $i => $key) {
-                $column = $columns[$i];
-                $value = array_key_exists($key, $values) ? $values[$key] : (is_object($row) ? ($row->{$key} ?? null) : null);
-                [$value, $length] = self::convert($value, $column);
-                $style = $body[$i];
-
-                if ($striped && $style['fill'] === '') {
-                    $style['fill'] = $theme->stripe;
-                }
-
-                // A date in an "auto" column still needs to look like one.
-                if ($value instanceof DateTimeInterface) {
-                    $style['format'] = 'dd-mm-yyyy';
-                    $value = self::serial($value);
-                }
-
-                if ($value instanceof Formula) {
-                    // Its result is only known to the spreadsheet: leave room.
-                    $calculated[$i] = true;
-                    $length = 14;
-                }
-
-                $widths[$i] = max($widths[$i], $length);
-
-                if (isset($this->totals[$key]) && (is_int($value) || is_float($value))) {
-                    $figure = $figures[$i] ?? [0.0, 0, null, null];
-                    $figures[$i] = [$figure[0] + $value, $figure[1] + 1, min($figure[2] ?? $value, $value), max($figure[3] ?? $value, $value)];
-                }
-
-                $cells[] = self::cell(self::letters($i) . $number, $value, $styles->cell($style));
+            if ($this->groupBy !== null && $this->totals !== []) {
+                $number++;
+                $this->totalRow($data, $number, 'Subtotal', $keys, $columns, $body, $styles, $subtotals, $calculated, $widths, $start, $number - 1);
             }
-
-            $this->row($data, $number, $cells);
-            $written++;
         }
 
         if ($keys === []) {
@@ -182,57 +292,93 @@ final class Sheet
         }
 
         $first = $this->headerRow + 1;
-        $last = $this->headerRow + $written;
+        $last = max($first, $number);
         $this->checkKeys($keys);
 
         if ($this->totals !== [] && $keys !== []) {
             $number++;
-            $cells = [];
-            $labelled = false;
-
-            foreach ($keys as $i => $key) {
-                $style = ['bold' => true, 'border' => 'top'] + $body[$i];
-                $letter = self::letters($i);
-
-                if (isset($this->totals[$key])) {
-                    $function = $this->totals[$key];
-                    [$sum, $count, $min, $max] = $figures[$i] ?? [0.0, 0, null, null];
-                    $result = match ($function) {
-                        'sum' => $sum,
-                        'count' => $count,
-                        'average' => $count > 0 ? $sum / $count : null,
-                        'min' => $min,
-                        default => $max,
-                    };
-                    $name = ['sum' => 'SUM', 'average' => 'AVERAGE', 'count' => 'COUNT', 'min' => 'MIN', 'max' => 'MAX'][$function];
-                    $formula = $written > 0 ? "{$name}({$letter}{$first}:{$letter}{$last})" : '0';
-                    // A total over formulas cannot be stored in advance.
-                    $result = isset($calculated[$i]) ? null : $result;
-                    $cells[] = self::formulaCell($letter . $number, $formula, $result, $styles->cell($style));
-                    $widths[$i] = max($widths[$i], self::length($result, $columns[$i]));
-
-                    continue;
-                }
-
-                $word = Application::getInstance() !== null ? __('Total') : 'Total';
-                $cells[] = self::cell($letter . $number, $labelled ? null : $word, $styles->cell($style));
-                $labelled = true;
-            }
-
-            $this->row($data, $number, $cells);
+            $this->totalRow($data, $number, 'Total', $keys, $columns, $body, $styles, $figures, $calculated, $widths, $written > 0 ? $first : 0, $last);
         }
 
-        $this->assemble($path, $data, $styles, $keys, $columns, $widths, $first, max($first, $last));
+        $this->assemble($path, $data, $styles, $keys, $columns, $widths, $first, $last, $banners);
         fclose($data);
     }
 
     /**
-     * @param resource        $data
+     * A row of figures the spreadsheet calculates over rows $from to $to; 0 for
+     * no rows. SUBTOTAL, used when grouping, skips other subtotals.
+     *
+     * @param resource                                       $data
+     * @param list<int|string>                               $keys
+     * @param list<Column>                                   $columns
+     * @param array<int, array<string, mixed>>               $body
+     * @param array<int, array{float, int, float, float}>    $figures
+     * @param array<int, true>                               $calculated
+     * @param array<int, int>                                $widths
+     */
+    private function totalRow($data, int $number, string $label, array $keys, array $columns, array $body, Styles $styles, array $figures, array $calculated, array &$widths, int $from, int $to): void
+    {
+        $cells = [];
+        $labelled = false;
+        $label = Application::getInstance() !== null ? __($label) : $label;
+
+        foreach ($keys as $i => $key) {
+            /** @var array{format?: string, align?: ?string, wrap?: bool, bold?: bool, italic?: bool, color?: string, fill?: string, border?: string} $style */
+            $style = ['bold' => true, 'border' => 'top'] + $body[$i];
+            $letter = self::letters($i);
+
+            if (!isset($this->totals[$key])) {
+                $cells[] = self::cell($letter . $number, $labelled ? null : $label, $styles->cell($style));
+                $labelled = true;
+
+                continue;
+            }
+
+            $function = $this->totals[$key];
+            [$sum, $count, $min, $max] = $figures[$i] ?? [0.0, 0, null, null];
+            $result = match ($function) {
+                'sum' => $sum,
+                'count' => $count,
+                'average' => $count > 0 ? $sum / $count : null,
+                'min' => $min,
+                default => $max,
+            };
+            [$name, $code] = ['sum' => ['SUM', 9], 'average' => ['AVERAGE', 1], 'count' => ['COUNT', 2], 'min' => ['MIN', 5], 'max' => ['MAX', 4]][$function];
+            $range = "{$letter}{$from}:{$letter}{$to}";
+            $formula = match (true) {
+                $from === 0 => '0',
+                $this->groupBy !== null => "SUBTOTAL({$code},{$range})",
+                default => "{$name}({$range})",
+            };
+            // A total over formulas cannot be stored in advance.
+            $result = isset($calculated[$i]) ? null : $result;
+            $cells[] = self::formulaCell($letter . $number, $formula, $result, $styles->cell($style));
+            $widths[$i] = max($widths[$i], self::length($result, $columns[$i]));
+        }
+
+        $this->row($data, $number, $cells);
+    }
+
+    /**
+     * @param ?array{float, int, float, float} $figure sum, count, min, max
+     *
+     * @return array{float, int, float, float}
+     */
+    private static function tally(?array $figure, int|float $value): array
+    {
+        return $figure === null
+            ? [(float) $value, 1, (float) $value, (float) $value]
+            : [$figure[0] + $value, $figure[1] + 1, min($figure[2], (float) $value), max($figure[3], (float) $value)];
+    }
+
+    /**
+     * @param resource         $data
      * @param list<int|string> $keys
      * @param list<Column>     $columns
      * @param array<int, int>  $widths
+     * @param list<string>     $banners
      */
-    private function assemble(string $path, $data, Styles $styles, array $keys, array $columns, array $widths, int $first, int $last): void
+    private function assemble(string $path, $data, Styles $styles, array $keys, array $columns, array $widths, int $first, int $last, array $banners): void
     {
         $file = fopen($path, 'wb');
 
@@ -249,7 +395,8 @@ final class Sheet
             $head .= '<pane ySplit="' . $this->headerRow . '" topLeftCell="A' . ($this->headerRow + 1) . '" activePane="bottomLeft" state="frozen"/>';
         }
 
-        $head .= '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+        $head .= '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"'
+            . ($this->groupBy !== null ? ' outlineLevelRow="1"' : '') . '/>';
 
         if ($columns !== []) {
             $head .= '<cols>';
@@ -274,8 +421,8 @@ final class Sheet
         $merges = $this->merges;
 
         if (count($keys) > 1) {
-            foreach (array_keys($this->title) as $i) {
-                $merges[] = 'A' . ($i + 1) . ':' . self::letters(count($keys) - 1) . ($i + 1);
+            foreach ([...array_map(static fn (int $i): string => (string) ($i + 1), array_keys($this->title)), ...$banners] as $row) {
+                $merges[] = 'A' . $row . ':' . self::letters(count($keys) - 1) . $row;
             }
         }
 
@@ -285,10 +432,11 @@ final class Sheet
                 . '</mergeCells>';
         }
 
-        $range = function (string $key) use ($keys, $first, $last): string {
+        $blocks = $this->blocks ?: [[$first, $last]];
+        $range = static function (string $key) use ($keys, $blocks): string {
             $letter = self::letters((int) array_search($key, $keys, true));
 
-            return "{$letter}{$first}:{$letter}{$last}";
+            return implode(' ', array_map(static fn (array $block): string => "{$letter}{$block[0]}:{$letter}{$block[1]}", $blocks));
         };
 
         foreach ($this->highlights as $priority => $rule) {
@@ -362,9 +510,11 @@ final class Sheet
      * @param resource     $data
      * @param list<string> $cells
      */
-    private function row($data, int $number, array $cells): void
+    private function row($data, int $number, array $cells, bool $detail = false): void
     {
         $height = $this->rowHeight !== null && $number >= max(1, $this->headerRow) ? ' ht="' . $this->rowHeight . '" customHeight="1"' : '';
+        // Detail rows of a group can be folded away.
+        $height .= $detail ? ' outlineLevel="1"' : '';
         fwrite($data, '<row r="' . $number . '"' . $height . '>' . implode('', $cells) . '</row>');
     }
 

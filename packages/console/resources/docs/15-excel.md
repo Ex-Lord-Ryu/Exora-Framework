@@ -122,6 +122,21 @@ Kolom: `text()`, `auto()`, `number()`, `money()`, `percent()` (0,11 = 11%),
 `date()`, `dateTime()`, lalu `width()`, `align()`, `wrap()`, `bold()`,
 `italic()`, `color()`, `background()`.
 
+### Kelompok dan pecah sheet
+
+```php
+->sheet('Penjualan', $rows, $columns)
+->totals(['total' => 'sum'])
+->groupBy('branch')                        // judul dan subtotal tiap cabang
+->splitSheets(fn ($row) => substr($row['date'], 0, 7))   // satu sheet tiap bulan
+```
+
+- Keduanya menerima nama data atau fungsi, dan boleh dipakai bersamaan.
+- Urutan kelompok mengikuti urutan kemunculan; **urutkan data dulu** bila perlu.
+- Baris kelompok bisa dilipat di Excel. Subtotal dan total memakai `SUBTOTAL`,
+  jadi tidak terhitung dua kali dan mengikuti filter.
+- Keduanya membaca semua baris ke memori. `splitSheets()` paling banyak 200 sheet.
+
 **Rumus** hanya lewat `Excel::formula()`; `{row}` berarti nomor barisnya:
 
 ```php

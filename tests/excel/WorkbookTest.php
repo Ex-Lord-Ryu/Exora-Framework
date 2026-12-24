@@ -99,6 +99,54 @@ class WorkbookTest extends TestCase
         $this->assertStringContainsString('Budi', $parts['xl/worksheets/sheet1.xml']);
     }
 
+    public function test_groups_have_headings_subtotals_and_one_total(): void
+    {
+        $rows = [['branch' => 'A', 'n' => 1], ['branch' => 'B', 'n' => 2], ['branch' => 'A', 'n' => 3]];
+        $sheet = $this->parts(Excel::make()->sheet('S', $rows, ['item' => 'Item', 'n' => Column::number('N')])
+            ->totals(['n' => 'sum'])->groupBy('branch')->highlight('n', '>', 2))['xl/worksheets/sheet1.xml'];
+
+        // Header 1; A 2, rows 3-4, subtotal 5; B 6, row 7, subtotal 8; total 9.
+        $this->assertStringContainsString('<f>SUBTOTAL(9,B3:B4)</f><v>4</v>', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(9,B7:B7)</f><v>2</v>', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(9,B2:B8)</f><v>6</v>', $sheet);
+        $this->assertStringContainsString('<mergeCell ref="A2:B2"/>', $sheet);
+        $this->assertStringContainsString('<row r="3" outlineLevel="1">', $sheet);
+        $this->assertStringContainsString('sqref="B3:B4 B7:B7"', $sheet);
+    }
+
+    public function test_splitting_makes_a_sheet_per_value(): void
+    {
+        $rows = (static function (): \Generator {
+            yield ['month' => '2026-11', 'n' => 1];
+            yield ['month' => '2026-12', 'n' => 2];
+            yield ['month' => '2026-11', 'n' => 3];
+        })();
+        $workbook = Excel::make()->sheet('Data', [], ['a' => 'A'])->sheet('All', $rows)->splitSheets('month')
+            ->title('Sales')->totals(['n' => 'sum']);
+
+        // Twice, although the rows came from a generator.
+        foreach ([1, 2] as $time) {
+            $parts = $this->parts($workbook);
+            $this->assertMatchesRegularExpression('/name="Data".*name="2026-11".*name="2026-12"/', $parts['xl/workbook.xml'], "save {$time}");
+            $this->assertStringContainsString('<f>SUM(B5:B6)</f><v>4</v>', $parts['xl/worksheets/sheet2.xml']);
+            $this->assertStringContainsString('>2026-12</t>', $parts['xl/worksheets/sheet3.xml']);
+            $this->assertArrayNotHasKey('xl/worksheets/sheet4.xml', $parts);
+        }
+    }
+
+    public function test_grouping_by_missing_data_or_into_too_many_sheets_is_refused(): void
+    {
+        try {
+            Excel::make()->sheet('S', [['a' => 1]])->groupBy('b')->output();
+            $this->fail('A misspelled key.');
+        } catch (ExcelException $e) {
+            $this->assertStringContainsString('"b"', $e->getMessage());
+        }
+
+        $this->expectException(ExcelException::class);
+        Excel::make()->sheet('S', array_map(static fn (int $i): array => ['a' => $i], range(1, 201)))->splitSheets('a')->output();
+    }
+
     public function test_the_file_can_be_read_back(): void
     {
         $path = sys_get_temp_dir() . '/exora-' . uniqid() . '.xlsx';
