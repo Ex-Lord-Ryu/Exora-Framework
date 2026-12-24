@@ -8,6 +8,7 @@ use Exora\Console\Commands\ConfigCacheCommand;
 use Exora\Console\Commands\DbTableCommand;
 use Exora\Console\Commands\DocsCheckCommand;
 use Exora\Console\Commands\DoctorCommand;
+use Exora\Console\Commands\DownCommand;
 use Exora\Console\Commands\InstallCommand;
 use Exora\Console\Commands\KeyGenerateCommand;
 use Exora\Console\Commands\LangAddCommand;
@@ -35,6 +36,7 @@ use Exora\Console\Commands\RouteListCommand;
 use Exora\Console\Commands\SeedCommand;
 use Exora\Console\Commands\ServeCommand;
 use Exora\Console\Commands\StorageLinkCommand;
+use Exora\Console\Commands\UpCommand;
 use Exora\Console\Commands\ViewClearCommand;
 use Exora\Core\Application as Container;
 use Exora\Http\Router\Router;
@@ -81,6 +83,8 @@ class Kernel
             new InstallCommand(),
             new DoctorCommand(),
             new ServeCommand(),
+            new DownCommand(),
+            new UpCommand(),
             new StorageLinkCommand(),
             new SeedCommand(),
             new LangAddCommand(),

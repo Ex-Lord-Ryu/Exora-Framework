@@ -25,6 +25,18 @@ Jalankan `php exora list` untuk melihat semua perintah.
 - `php exora docs:check` bisa dijalankan di CI.
 - Panduan framework ini disertakan dalam paket sesuai versinya sehingga update tidak menimpa `docs/` milik aplikasi.
 
+## down dan up
+
+```bash
+php exora down                       # halaman perbaikan (503)
+php exora down --secret=masuk-admin --retry=300
+php exora up
+```
+
+`down` menampilkan alamat rahasia. Membukanya membuat browser itu bisa memakai
+aplikasi seperti biasa selama 12 jam; yang lain tetap melihat halaman
+`resources/views/errors/503.exo.php`. Keadaannya disimpan di `storage/down.json`.
+
 ## make:crud
 
 ```bash

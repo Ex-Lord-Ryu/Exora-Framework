@@ -2,6 +2,8 @@
 
 // English text => Indonesian. An empty value shows the English text.
 return [
+    'Down for maintenance' => 'Sedang dalam perbaikan',
+    'We will be back shortly.' => 'Kami segera kembali.',
     'Skip to content' => 'Lewati ke konten',
     'Dark theme' => 'Tema gelap',
     'Light theme' => 'Tema terang',

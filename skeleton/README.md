@@ -107,6 +107,7 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:controller ProductController` | Buat controller |
 | `php exora make:migration create_products_table` | Buat migration |
 
+| `php exora down` / `up` | Mode perbaikan |
 | `php exora make:crud Product name:string price:integer` | Halaman tambah, ubah, hapus beserta test |
 | `php exora make:request StoreProduct` | Aturan satu form |
 | `php exora make:policy Product` | Izin per data |

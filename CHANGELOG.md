@@ -14,6 +14,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `--git`); nama database diambil dari nama folder proyek.
 - Paket terpisah `exora/installer`: `exora new nama-proyek`.
 
+- Header keamanan bawaan, CORS untuk API (tertutup sampai `CORS_ORIGINS` diisi).
+- `php exora down` / `up` dengan jalan masuk rahasia.
 - `make:crud`: model sampai test untuk satu data, dengan validasi.
 - `make:request`, `make:policy`, `make:factory`, `make:test`, dan `make:command`.
 - Form request: aturan dan izin satu form, diperiksa sebelum controller.
@@ -28,6 +30,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Diubah
 
+- Aplikasi tidak bisa lagi dipasang dalam frame situs lain (`X-Frame-Options`);
+  matikan di `config/security.php` bila perlu.
 - Proyek baru tidak lagi memakai `declare(strict_types=1)` kecuali dipilih.
   Proyek lama tidak berubah.
 

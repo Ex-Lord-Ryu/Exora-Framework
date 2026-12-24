@@ -91,4 +91,17 @@ else
     check 404 GET /login
 fi
 
+# Headers, CORS, and maintenance mode on a real server.
+curl -s -D "$work/headers" -o /dev/null "http://127.0.0.1:$port/"
+grep -qi "^X-Content-Type-Options: nosniff" "$work/headers"
+curl -s -D "$work/headers" -o /dev/null -H "Origin: https://other.test" "http://127.0.0.1:$port/api/health"
+if grep -qi "^Access-Control-Allow-Origin" "$work/headers"; then echo "CORS is open"; exit 1; fi
+
+php exora down --secret=e2e-secret-pass
+check 503 GET /
+check 302 GET /e2e-secret-pass
+check 200 GET /
+php exora up
+check 200 GET /
+
 echo "New project works ($preset, ${DB:-sqlite})."

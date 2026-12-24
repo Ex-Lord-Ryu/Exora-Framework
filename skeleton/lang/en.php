@@ -2,6 +2,8 @@
 
 // English is the language of the keys; change a value here to reword it.
 return [
+    'Down for maintenance' => 'Down for maintenance',
+    'We will be back shortly.' => 'We will be back shortly.',
     'Skip to content' => 'Skip to content',
     'Dark theme' => 'Dark theme',
     'Light theme' => 'Light theme',

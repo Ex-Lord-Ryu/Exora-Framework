@@ -81,3 +81,36 @@ Alias dengan parameter: `->middleware('can:update,post')` — parameter diterusk
 - `NotFoundHttpException` (404), `MethodNotAllowedHttpException` (405 + header Allow),
   `ValidationException` (422 JSON / redirect + flash untuk web), `RateLimitExceededException` (429).
 - Untuk web, `AuthenticationException` mengarahkan ke `auth.login` (default `/login`).
+
+## Header keamanan
+
+Setiap response mendapat `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`,
+`Referrer-Policy`, dan `Content-Security-Policy` yang longgar. Di production
+lewat HTTPS juga `Strict-Transport-Security`. Header yang sudah diisi response
+tidak ditimpa.
+
+Ubah di `config/security.php`:
+
+```php
+return [
+    'headers' => [
+        'X-Frame-Options' => null,   // matikan satu header
+        'Content-Security-Policy' => "default-src 'self'",
+    ],
+    'hsts' => 31536000,              // 0 = jangan kirim HSTS
+];
+```
+
+File di `public/` dikirim oleh web server, jadi headernya diatur di sana.
+
+## CORS
+
+Situs lain **tidak bisa** memanggil API dari browser sampai domainnya
+disebutkan di `.env`:
+
+```bash
+CORS_ORIGINS=https://app.example.com,https://admin.example.com
+```
+
+Pengaturan lengkap ada di `config/cors.php`. `*` berarti semua situs, dan tidak
+pernah disertai cookie.

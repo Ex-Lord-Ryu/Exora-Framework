@@ -68,7 +68,7 @@ class Handler
             $e = new HttpException(404, 'Not Found', $e);
         }
 
-        if ($status >= 500) {
+        if ($status >= 500 && !$e instanceof MaintenanceException) {
             $this->report($e);
         }
 
@@ -156,7 +156,7 @@ class Handler
             $payload['errors'] = $e->getErrors();
         }
 
-        if ($this->debug) {
+        if ($this->debug && !$e instanceof MaintenanceException) {
             $payload['exception'] = $e::class;
             $payload['file'] = $e->getFile();
             $payload['line'] = $e->getLine();
@@ -172,7 +172,8 @@ class Handler
     protected function renderHtml(Throwable $e, int $status, array $headers): ResponseInterface
     {
         // While debugging, server errors keep the built-in page with the trace.
-        $page = $this->debug && $status >= 500 ? null : $this->errorView($status);
+        $trace = $this->debug && !$e instanceof MaintenanceException;
+        $page = $trace && $status >= 500 ? null : $this->errorView($status);
 
         if ($page !== null) {
             return Response::make($page, $status, $headers);
@@ -187,7 +188,7 @@ class Handler
             . '<h1>' . htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>'
             . '<p>' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
 
-        if ($this->debug) {
+        if ($trace) {
             $html .= '<hr><p><strong>' . htmlspecialchars($e::class, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong><br>'
                 . htmlspecialchars($e->getFile() . ':' . $e->getLine(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>'
                 . '<pre style="overflow:auto; background:#f5f5f5; padding:1rem;">'

@@ -9,6 +9,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Diubah
 
+- `config/cors.php`, `config/security.php`, dan halaman perbaikan (503).
 - Gaya untuk halaman `make:crud` (textarea, judul daftar, nomor halaman).
 - Folder `database/factories` ikut autoload, dan `TestCase::app()` bisa dipakai
   di test.

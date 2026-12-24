@@ -5,6 +5,7 @@
 /build/
 .env
 /storage/*.sqlite
+/storage/down.json
 /storage/app/private/*
 /storage/app/public/*
 /storage/logs/*
