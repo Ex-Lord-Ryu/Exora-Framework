@@ -113,6 +113,24 @@ class Gate
     }
 
     /**
+     * The registered policy, or App\Policies\PostPolicy for App\Models\Post.
+     */
+    protected function policyFor(string $model): ?string
+    {
+        if (isset($this->policies[$model])) {
+            return $this->policies[$model];
+        }
+
+        if (!str_contains($model, '\\Models\\')) {
+            return null;
+        }
+
+        $policy = str_replace('\\Models\\', '\\Policies\\', $model) . 'Policy';
+
+        return class_exists($policy) ? $policy : null;
+    }
+
+    /**
      * @param list<mixed> $arguments
      */
     protected function callPolicy(string $ability, ?Authenticatable $user, array $arguments): ?bool
@@ -120,10 +138,10 @@ class Gate
         $model = $arguments[0] ?? null;
         $policyClass = null;
 
-        if (is_object($model) && isset($this->policies[$model::class])) {
-            $policyClass = $this->policies[$model::class];
-        } elseif (is_string($model) && class_exists($model) && isset($this->policies[$model])) {
-            $policyClass = $this->policies[$model];
+        if (is_object($model)) {
+            $policyClass = $this->policyFor($model::class);
+        } elseif (is_string($model) && class_exists($model)) {
+            $policyClass = $this->policyFor($model);
         } elseif ($model === null && count($this->policies) === 1) {
             // Ability without explicit model: try every registered policy.
             foreach ($this->policies as $candidate) {
@@ -160,6 +178,13 @@ class Gate
 
         if ($args !== [] && is_string($args[0]) && class_exists($args[0])) {
             array_shift($args);
+        }
+
+        // A method that does not accept null refuses guests.
+        $type = ((new \ReflectionMethod($policy, $ability))->getParameters()[0] ?? null)?->getType();
+
+        if ($user === null && $type !== null && !$type->allowsNull()) {
+            return false;
         }
 
         $result = $policy->{$ability}($user, ...$args);

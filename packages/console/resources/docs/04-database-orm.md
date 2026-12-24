@@ -68,3 +68,20 @@ class Product extends Model
 - `boolean()` disimpan sebagai `smallint` (0/1), `json()` sebagai `jsonb`.
 - Mengisi `id` secara manual tidak memajukan sequence; setelah seeder dengan id tetap, atur ulang dengan `setval`.
 - Membandingkan kolom angka dengan teks (`Model::find('abc')`) menimbulkan error, bukan hasil kosong. Batasi parameter route dengan `->where('id', '[0-9]+')`.
+
+## Factory
+
+```bash
+php exora make:factory Post    # database/factories/PostFactory.php
+```
+
+```php
+PostFactory::new()->make();                        // tidak disimpan
+PostFactory::new()->create(['title' => 'Halo']);
+PostFactory::new()->state(['user_id' => 1])->createMany(20);
+```
+
+`definition()` mengisi nilai contoh dengan `name()`, `email()`, `word()`,
+`sentence()`, `number()`, dan `pick()`. Proyek yang dibuat sebelum 1.4 perlu
+menambahkan `"Database\\Factories\\": "database/factories/"` ke `autoload.psr-4`
+di `composer.json`, lalu `composer dump-autoload`.

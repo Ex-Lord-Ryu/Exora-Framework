@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Exora\Auth;
 
-use RuntimeException;
+use Exora\Http\Exception\HttpException;
 
-class AuthorizationException extends RuntimeException
+class AuthorizationException extends HttpException
 {
+    public function __construct(string $message = 'This action is unauthorized.', ?\Throwable $previous = null)
+    {
+        parent::__construct(403, $message, $previous);
+    }
 }

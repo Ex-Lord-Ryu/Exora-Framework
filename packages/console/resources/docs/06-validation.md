@@ -31,3 +31,22 @@ validator($data, ['code' => 'uppercase'])->extend('uppercase', fn ($attr, $value
 ```
 
 Bahasa pesan bawaan: `en` dan `id` (`app.locale`).
+
+## Form request
+
+Aturan satu form bisa dipindah ke kelasnya sendiri:
+
+```bash
+php exora make:request StorePost     # app/Http/Requests/StorePostRequest.php
+```
+
+```php
+public function store(StorePostRequest $request)
+{
+    Post::create($request->validated());   // hanya field yang punya aturan
+}
+```
+
+Pemeriksaan terjadi sebelum controller berjalan. Kalau `authorize()` menjawab
+`false`, hasilnya 403. Kalau isian salah, pengguna kembali ke form dengan pesan
+error (atau 422 untuk JSON). `$request->route('id')` membaca bagian dari alamat.

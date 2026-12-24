@@ -83,7 +83,7 @@ abstract class TestCase extends BaseTestCase
         ];
     }
 
-    private function app(): Application
+    protected function app(): Application
     {
         return require dirname(__DIR__) . '/bootstrap/app.php';
     }

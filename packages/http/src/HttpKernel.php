@@ -243,6 +243,19 @@ class HttpKernel
                     $overrides[$parameter->getName()] = $request;
                     continue;
                 }
+
+                if (is_subclass_of($name, FormRequest::class)) {
+                    if (!$request instanceof Request) {
+                        throw new RouterException("[{$name}] needs an Exora request.");
+                    }
+
+                    // Checked here, so the action never sees input that failed.
+                    $form = $this->app->make($name);
+                    $overrides[$parameter->getName()] = $form instanceof FormRequest
+                        ? $form->resolve($request, $parameters)
+                        : $form;
+                    continue;
+                }
             }
 
             $paramName = $parameter->getName();

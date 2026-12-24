@@ -29,3 +29,10 @@ Target awal (diukur pada mesin yang sama dengan OPcache aktif):
 | Waktu boot framework | Di bawah 5 ms |
 | Dependensi runtime inti | Hanya paket interface PSR |
 | Proyek baru sampai halaman pertama | Di bawah 5 menit |
+
+## Membuat test
+
+```bash
+php exora make:test Post           # tests/Feature/PostTest.php, dengan aplikasi
+php exora make:test Price --unit   # tests/Unit/PriceTest.php, tanpa aplikasi
+```

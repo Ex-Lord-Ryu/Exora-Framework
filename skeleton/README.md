@@ -106,6 +106,12 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:model Product` | Buat model |
 | `php exora make:controller ProductController` | Buat controller |
 | `php exora make:migration create_products_table` | Buat migration |
+
+| `php exora make:request StoreProduct` | Aturan satu form |
+| `php exora make:policy Product` | Izin per data |
+| `php exora make:factory Product` | Data contoh untuk test dan seeder |
+| `php exora make:test Product` | Buat test |
+| `php exora make:command SendReport` | Perintah console sendiri |
 | `php exora install` | Siapkan proyek dan database |
 | `php exora doctor` | Cek PHP, pengaturan, folder, dan database |
 | `php exora lang:add ja` | Siapkan bahasa baru di `lang/` |

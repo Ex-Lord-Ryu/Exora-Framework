@@ -14,13 +14,18 @@ use Exora\Console\Commands\LangAddCommand;
 use Exora\Console\Commands\LangCheckCommand;
 use Exora\Console\Commands\LangTranslateCommand;
 use Exora\Console\Commands\MakeAgentCommand;
+use Exora\Console\Commands\MakeCommandCommand;
 use Exora\Console\Commands\MakeControllerCommand;
+use Exora\Console\Commands\MakeFactoryCommand;
 use Exora\Console\Commands\MakeJobCommand;
 use Exora\Console\Commands\MakeMiddlewareCommand;
 use Exora\Console\Commands\MakeMigrationCommand;
 use Exora\Console\Commands\MakeModelCommand;
 use Exora\Console\Commands\MakePdfCommand;
+use Exora\Console\Commands\MakePolicyCommand;
+use Exora\Console\Commands\MakeRequestCommand;
 use Exora\Console\Commands\MakeSeederCommand;
+use Exora\Console\Commands\MakeTestCommand;
 use Exora\Console\Commands\MakeToolCommand;
 use Exora\Console\Commands\MigrateCommand;
 use Exora\Console\Commands\MigrateRollbackCommand;
@@ -59,7 +64,7 @@ class Kernel
 
         $console = new Application('Exora', Container::VERSION);
 
-        foreach ([...$this->commands(), ...$commands] as $command) {
+        foreach ([...$this->commands(), ...$this->projectCommands(), ...$commands] as $command) {
             $console->add($command);
         }
 
@@ -89,6 +94,11 @@ class Kernel
             new MakeAgentCommand(),
             new MakeToolCommand(),
             new MakePdfCommand(),
+            new MakeRequestCommand(),
+            new MakePolicyCommand(),
+            new MakeFactoryCommand(),
+            new MakeTestCommand(),
+            new MakeCommandCommand(),
             new MigrateCommand(),
             new MigrateRollbackCommand(),
             new MigrateStatusCommand(),
@@ -105,6 +115,45 @@ class Kernel
             new ScheduleRunCommand(),
             new ScheduleListCommand(),
         ];
+    }
+
+    /**
+     * The classes in app/Console/Commands, built by the container.
+     *
+     * @return list<Command>
+     */
+    protected function projectCommands(): array
+    {
+        $directory = $this->app->basePath('app' . DIRECTORY_SEPARATOR . 'Console' . DIRECTORY_SEPARATOR . 'Commands');
+
+        if (!is_dir($directory)) {
+            return [];
+        }
+
+        $commands = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($files as $file) {
+            $path = (string) $file;
+
+            if (!str_ends_with($path, '.php')) {
+                continue;
+            }
+
+            $class = 'App\\Console\\Commands\\' . str_replace(['/', '\\'], '\\', substr($path, strlen($directory) + 1, -4));
+
+            if (class_exists($class) && is_subclass_of($class, Command::class) && !(new \ReflectionClass($class))->isAbstract()) {
+                $command = $this->app->make($class);
+
+                if ($command instanceof Command) {
+                    $commands[] = $command;
+                }
+            }
+        }
+
+        usort($commands, static fn (Command $a, Command $b): int => $a->name() <=> $b->name());
+
+        return $commands;
     }
 
     protected function loadRoutes(): void

@@ -72,3 +72,18 @@ $limiter->clear($key);                    // setelah berhasil
 ```
 
 Hitungan disimpan di `storage/rate-limits` (ubah lewat `auth.rate_limit_path`). Ambil dari container; `new RateLimiter()` hanya menghitung selama satu request.
+
+## Policy
+
+```bash
+php exora make:policy Post     # app/Policies/PostPolicy.php
+```
+
+`App\Policies\PostPolicy` otomatis dipakai untuk `App\Models\Post`. Policy dengan
+nama lain didaftarkan dengan `$gate->policy(Post::class, LainPolicy::class)`.
+
+```php
+$gate->authorize('update', $post);   // 403 bila tidak boleh
+```
+
+Tamu selalu ditolak, kecuali method-nya menerima `?Authenticatable`.

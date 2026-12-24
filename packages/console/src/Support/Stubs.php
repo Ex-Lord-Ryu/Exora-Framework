@@ -216,6 +216,158 @@ class {{ class }} extends Job
 }
 PHP,
 
+            'request' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Http\FormRequest;
+
+class {{ class }} extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'name' => 'required|string|max:100',
+        ];
+    }
+}
+PHP,
+
+            'policy' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Models\{{ model }};
+use Exora\Auth\Authenticatable;
+
+/**
+ * Who may do what with a {{ model }}. Guests are refused: $user is not nullable.
+ */
+class {{ class }}
+{
+    public function view(Authenticatable $user, {{ model }} ${{ variable }}): bool
+    {
+        return $this->owns($user, ${{ variable }});
+    }
+
+    public function update(Authenticatable $user, {{ model }} ${{ variable }}): bool
+    {
+        return $this->owns($user, ${{ variable }});
+    }
+
+    public function delete(Authenticatable $user, {{ model }} ${{ variable }}): bool
+    {
+        return $this->owns($user, ${{ variable }});
+    }
+
+    private function owns(Authenticatable $user, {{ model }} ${{ variable }}): bool
+    {
+        return (string) ${{ variable }}->getAttribute('user_id') === (string) $user->getAuthIdentifier();
+    }
+}
+PHP,
+
+            'test.feature' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Tests\TestCase;
+
+class {{ class }} extends TestCase
+{
+    public function test_the_home_page_answers(): void
+    {
+        $this->assertSame(200, $this->get('/')->getStatusCode());
+    }
+}
+PHP,
+
+            'test.unit' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use PHPUnit\Framework\TestCase;
+
+class {{ class }} extends TestCase
+{
+    public function test_example(): void
+    {
+        $this->assertSame(4, array_sum([2, 2]));
+    }
+}
+PHP,
+
+            'command' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Exora\Console\Command;
+use Exora\Console\Input;
+use Exora\Console\Output;
+
+class {{ class }} extends Command
+{
+    protected string $name = '{{ command }}';
+
+    protected string $description = 'Describe what this command does';
+
+    public function handle(Input $input, Output $output): int
+    {
+        $output->success('Done.');
+
+        return 0;
+    }
+}
+PHP,
+
+            'factory' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use App\Models\{{ model }};
+use Exora\Database\Factory;
+
+/**
+ * {{ class }}::new()->createMany(10);
+ *
+ * @extends Factory<{{ model }}>
+ */
+class {{ class }} extends Factory
+{
+    protected string $model = {{ model }}::class;
+
+    public function definition(): array
+    {
+        return [
+            'name' => $this->name(),
+        ];
+    }
+}
+PHP,
+
             'seeder' => <<<'PHP'
 <?php
 

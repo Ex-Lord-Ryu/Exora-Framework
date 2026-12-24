@@ -9,6 +9,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Diubah
 
+- Folder `database/factories` ikut autoload, dan `TestCase::app()` bisa dipakai
+  di test.
 - File PHP tidak lagi memakai `declare(strict_types=1)`; pilih mode ketat saat
   `php exora install` bila diinginkan.
 

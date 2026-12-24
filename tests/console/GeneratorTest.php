@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Exora\Tests\Console;
+
+use Exora\Auth\AuthorizationException;
+use Exora\Auth\Gate;
+use Exora\Auth\User;
+use Exora\Console\Command;
+use Exora\Console\Commands\MakeCommandCommand;
+use Exora\Console\Commands\MakeFactoryCommand;
+use Exora\Console\Commands\MakeMigrationCommand;
+use Exora\Console\Commands\MakeModelCommand;
+use Exora\Console\Commands\MakePolicyCommand;
+use Exora\Console\Commands\MakeRequestCommand;
+use Exora\Console\Commands\MakeTestCommand;
+use Exora\Console\Input;
+use Exora\Console\Kernel;
+use Exora\Console\Output;
+use Exora\Core\Application;
+use Exora\Core\DefaultProviders;
+use Exora\Database\DB;
+use Exora\Database\Factory;
+use Exora\Database\Orm\Model;
+use Exora\Database\Schema;
+use Exora\Http\Exception\HttpException;
+use Exora\Http\HttpKernel;
+use Exora\Http\Request;
+use Exora\Http\Router\Router;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The generated files are loaded and used, not only compared as text. Each test
+ * writes classes with its own names, since a class is loaded once per run.
+ */
+class GeneratorTest extends TestCase
+{
+    private string $base;
+
+    protected function setUp(): void
+    {
+        $this->base = sys_get_temp_dir() . '/exora-make-' . bin2hex(random_bytes(6));
+        mkdir($this->base . '/config', 0777, true);
+        file_put_contents($this->base . '/config/database.php', "<?php\n\nreturn ['default' => 'sqlite', 'connections' => ['sqlite' => ['driver' => 'sqlite', 'database' => ':memory:']]];\n");
+        file_put_contents($this->base . '/config/app.php', "<?php\n\nreturn ['env' => 'testing', 'strict' => false];\n");
+    }
+
+    protected function tearDown(): void
+    {
+        Model::setConnectionResolver(null);
+        DB::setManager(null);
+        Schema::setManager(null);
+        Application::setInstance(null);
+        $this->delete($this->base);
+    }
+
+    public function test_names_are_checked_and_nothing_is_overwritten(): void
+    {
+        $this->boot();
+
+        foreach (['', '../Evil', 'a b', '1st'] as $name) {
+            $this->assertSame(1, $this->make(new MakeRequestCommand(), $name)[0], $name);
+        }
+
+        $this->assertSame(0, $this->make(new MakeRequestCommand(), 'Admin/StoreThing')[0]);
+        $code = (string) file_get_contents($this->base . '/app/Http/Requests/Admin/StoreThingRequest.php');
+        $this->assertStringContainsString('namespace App\\Http\\Requests\\Admin;', $code);
+        $this->assertStringNotContainsString('strict_types', $code);
+        $this->assertSame(1, $this->make(new MakeRequestCommand(), 'Admin/StoreThingRequest')[0]);
+    }
+
+    public function test_a_form_request_is_checked_before_the_action(): void
+    {
+        $app = $this->boot();
+        $this->make(new MakeRequestCommand(), 'StoreNote');
+        require $this->base . '/app/Http/Requests/StoreNoteRequest.php';
+
+        $router = new Router();
+        $app->instance(Router::class, $router);
+        $ran = 0;
+        $action = eval('return function (\\App\\Http\\Requests\\StoreNoteRequest $form) use (&$ran) { $ran++; return ["got" => $form->validated()]; };');
+        $router->post('/notes', $action);
+        $kernel = new HttpKernel($app, $router);
+        $json = ['HTTP_ACCEPT' => 'application/json'];
+
+        $response = $kernel->handle(Request::create('/notes', 'POST', ['name' => 'Buy milk', 'admin' => '1'], [], [], $json));
+        $this->assertSame('{"got":{"name":"Buy milk"}}', (string) $response->getBody());
+
+        $response = $kernel->handle(Request::create('/notes', 'POST', [], [], [], $json));
+        $this->assertSame(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertSame(1, $ran);
+    }
+
+    public function test_a_policy_is_found_by_its_name_and_refuses_guests(): void
+    {
+        $this->boot();
+        $this->make(new MakeModelCommand(), 'Note');
+        $this->make(new MakePolicyCommand(), 'Note');
+        require $this->base . '/app/Models/Note.php';
+        require $this->base . '/app/Policies/NotePolicy.php';
+
+        /** @var class-string<Model> $class */
+        $class = 'App\\Models\\Note';
+        $note = (new $class())->forceFill(['user_id' => 7]);
+        $gate = new Gate();
+
+        $this->assertTrue($gate->forUser((new User())->forceFill(['id' => 7]))->allows('update', $note));
+        $this->assertFalse($gate->forUser((new User())->forceFill(['id' => 8]))->allows('update', $note));
+        $this->assertFalse($gate->allows('update', $note));
+
+        try {
+            $gate->authorize('delete', $note);
+            $this->fail('A guest was allowed.');
+        } catch (AuthorizationException $e) {
+            $this->assertInstanceOf(HttpException::class, $e);
+            $this->assertSame(403, $e->getStatusCode());
+        }
+    }
+
+    public function test_a_factory_fills_and_saves_models(): void
+    {
+        $this->boot();
+        $this->make(new MakeModelCommand(), 'Tag');
+        [$code, $output] = $this->make(new MakeFactoryCommand(), 'Tag');
+        $this->assertSame(0, $code, $output);
+        require $this->base . '/app/Models/Tag.php';
+        require $this->base . '/database/factories/TagFactory.php';
+        Schema::create('tags', function (\Exora\Database\Schema\Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->timestamps();
+        });
+
+        /** @var class-string<Factory<Model>> $factory */
+        $factory = 'Database\\Factories\\TagFactory';
+        $this->assertFalse($factory::new()->make()->exists());
+        $this->assertCount(3, $factory::new()->createMany(3));
+        $this->assertSame('fixed', $factory::new()->state(['name' => 'fixed'])->create()->getAttribute('name'));
+        $this->assertSame('given', $factory::new()->state(['name' => 'fixed'])->create(['name' => 'given'])->getAttribute('name'));
+        $this->assertSame(5, (int) DB::table('tags')->count());
+    }
+
+    public function test_a_command_is_found_by_the_console(): void
+    {
+        $app = $this->boot();
+        [$code, $output] = $this->make(new MakeCommandCommand(), 'SendReport');
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('php exora app:send-report', $output);
+        require $this->base . '/app/Console/Commands/SendReport.php';
+
+        $command = (new Kernel($app))->console()->find('app:send-report');
+        $this->assertNotNull($command);
+        [$code, $output] = $this->make($command);
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('Done.', $output);
+    }
+
+    public function test_the_table_name_is_read_from_the_migration_name(): void
+    {
+        $this->boot();
+        $this->make(new MakeMigrationCommand(), 'create_blog_posts_table');
+        $this->make(new MakeMigrationCommand(), 'Comment');
+        $files = glob($this->base . '/database/migrations/*.php') ?: [];
+        $code = implode('', array_map(static fn (string $file): string => (string) file_get_contents($file), $files));
+
+        $this->assertStringContainsString("Schema::create('blog_posts',", $code);
+        $this->assertStringContainsString("Schema::create('comments',", $code);
+    }
+
+    public function test_tests_go_to_their_folders(): void
+    {
+        $this->boot();
+        $this->make(new MakeTestCommand(), 'Note');
+        $this->make(new MakeTestCommand(), 'PriceTest', '--unit');
+
+        $this->assertStringContainsString('use Tests\\TestCase;', (string) file_get_contents($this->base . '/tests/Feature/NoteTest.php'));
+        $this->assertStringContainsString('use PHPUnit\\Framework\\TestCase;', (string) file_get_contents($this->base . '/tests/Unit/PriceTest.php'));
+    }
+
+    private function boot(): Application
+    {
+        $app = new Application($this->base);
+        $app->registerProviders(DefaultProviders::all());
+        $app->bootstrap();
+
+        return $app;
+    }
+
+    /**
+     * @return array{int, string}
+     */
+    private function make(Command $command, string ...$arguments): array
+    {
+        $stream = fopen('php://memory', 'r+b');
+        $this->assertNotFalse($stream);
+        $code = $command->handle(new Input(array_values(['exora', ...$arguments])), new Output($stream));
+        rewind($stream);
+
+        return [$code, (string) stream_get_contents($stream)];
+    }
+
+    private function delete(string $path): void
+    {
+        foreach (scandir($path) ?: [] as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+
+            is_dir("$path/$item") ? $this->delete("$path/$item") : unlink("$path/$item");
+        }
+
+        rmdir($path);
+    }
+}

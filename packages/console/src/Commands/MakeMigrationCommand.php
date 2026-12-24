@@ -29,7 +29,10 @@ class MakeMigrationCommand extends Command
         }
 
         $create = $input->option('create');
-        $table = is_string($create) && $create !== '' ? $create : Str::plural(Str::snake($name));
+        // "create_posts_table" names the table "posts"; "Post" does too.
+        $table = is_string($create) && $create !== '' ? $create : (preg_match('/^create_(\w+?)_table$/', Str::snake($name), $match) === 1
+            ? $match[1]
+            : Str::plural(Str::snake($name)));
 
         $file = date('Y_m_d_His') . '_' . Str::snake($name) . '.php';
         $path = app()->basePath('database/migrations/' . $file);
