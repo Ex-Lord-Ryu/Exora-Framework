@@ -6,6 +6,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+### Ditambah
+
+- `php exora install` menawarkan membuat database MySQL/PostgreSQL yang belum
+  ada, juga lewat `--create-db`.
+
+### Diperbaiki
+
+- Saat koneksi gagal, `install` tidak lagi mengulang semua pertanyaan: pilih
+  coba lagi, ganti nama, ubah akses, atau ganti jenis database. Petunjuk tidak
+  lagi tercetak dua kali.
+
 ## [1.3.0] - 2026-12-24
 
 Panduan pindah dari 1.2.x: `packages/console/resources/docs/17-upgrade.md`.

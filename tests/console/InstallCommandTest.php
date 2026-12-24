@@ -13,6 +13,9 @@ use Exora\Console\Output;
 use Exora\Core\Application;
 use Exora\Core\DefaultProviders;
 use Exora\Core\Env\Dotenv;
+use Exora\Database\Connection;
+use Exora\Database\DatabaseCreator;
+use Exora\Database\DatabaseException;
 use Exora\Database\DatabaseHint;
 use Exora\Database\DB;
 use Exora\Database\Orm\Model;
@@ -193,6 +196,114 @@ class InstallCommandTest extends TestCase
 
         $link = $this->base . '/public/storage';
         PHP_OS_FAMILY === 'Windows' ? rmdir($link) : unlink($link);
+    }
+
+    public function test_a_failed_connection_offers_another_database(): void
+    {
+        $this->unreachable();
+        // Kind, MySQL, host, port, name, user, password; then "another database", SQLite.
+        [$code, $output] = $this->answer("2\n2\n127.0.0.1\n1\ntoko\nroot\n\n4\n1\n");
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('(web, sqlite)', $output);
+        $this->assertSame(1, substr_count($output, 'Server database tidak bisa dihubungi'), 'advice once');
+        $this->assertStringContainsString('DB_CONNECTION=sqlite', (string) file_get_contents($this->base . '/.env'));
+    }
+
+    public function test_running_out_of_answers_quits_without_changing_anything(): void
+    {
+        $this->unreachable();
+        [$code, $output] = $this->answer("2\n2\n127.0.0.1\n1\ntoko\nroot\n\n");
+
+        $this->assertSame(1, $code, $output);
+        $this->assertStringContainsString('Tidak ada yang diubah', $output);
+        $this->assertFileExists($this->base . '/routes/auth.php');
+        $this->assertStringNotContainsString('toko', (string) file_get_contents($this->base . '/.env'));
+    }
+
+    /**
+     * @return iterable<string, array{string, int}> driver, its number in the menu
+     */
+    public static function servers(): iterable
+    {
+        yield 'mysql' => ['mysql', 2];
+        yield 'pgsql' => ['pgsql', 3];
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_missing_database_is_created_only_when_asked(string $driver, int $number): void
+    {
+        $server = json_decode((string) getenv('EXORA_TEST_' . strtoupper($driver)), true);
+
+        if (!is_array($server)) {
+            $this->markTestSkipped('EXORA_TEST_' . strtoupper($driver) . ' is not set.');
+        }
+
+        $name = 'exora_new_' . bin2hex(random_bytes(4));
+        $server['driver'] = $driver;
+        $env = "APP_KEY=\nDB_CONNECTION={$driver}\nDB_HOST={$server['host']}\nDB_PORT={$server['port']}\n"
+            . "DB_DATABASE={$name}\nDB_USERNAME={$server['username']}\nDB_PASSWORD={$server['password']}\n";
+        file_put_contents($this->base . '/.env', $env);
+
+        try {
+            [$code, $output] = $this->command(new InstallCommand(interactive: false));
+            $this->assertSame(1, $code, $output);
+            $this->assertStringContainsString('--create-db', $output);
+
+            // Kind, database, the five settings as they are, then Enter: create.
+            Dotenv::clear();
+            [$code, $output] = $this->answer("2\n{$number}\n\n\n\n\n\n\n");
+            $this->assertSame(0, $code, $output);
+            $this->assertStringContainsString("Database \"{$name}\" dibuat", $output);
+
+            // Existing: connects, creates nothing.
+            [$code, $output] = $this->command(new InstallCommand(interactive: false), '--create-db');
+            $this->assertSame(0, $code, $output);
+            $this->assertStringNotContainsString('dibuat.', $output);
+
+            try {
+                DatabaseCreator::create(['database' => $name] + $server);
+                $this->fail('An existing database was created again.');
+            } catch (\PDOException | DatabaseException) {
+                $this->addToAssertionCount(1);
+            }
+        } finally {
+            $this->forget();
+            $admin = ['database' => $driver === 'pgsql' ? 'postgres' : ''] + $server;
+            (new Connection($admin, 'drop'))->pdo()->exec("DROP DATABASE IF EXISTS {$name}");
+        }
+    }
+
+    public function test_only_plain_database_names_are_created(): void
+    {
+        $this->assertTrue(DatabaseCreator::isSafeName('toko-saya_2'));
+
+        foreach (['', 'a b', 'x`; DROP DATABASE y', '../x', str_repeat('a', 64)] as $name) {
+            $this->assertFalse(DatabaseCreator::isSafeName($name), $name);
+        }
+
+        $this->expectException(DatabaseException::class);
+        DatabaseCreator::create(['driver' => 'mysql', 'database' => 'a"b']);
+    }
+
+    private function unreachable(): void
+    {
+        if (!extension_loaded('pdo_mysql')) {
+            $this->markTestSkipped('ext-pdo_mysql is not enabled.');
+        }
+    }
+
+    /**
+     * @return array{int, string}
+     */
+    private function answer(string $answers): array
+    {
+        $stream = fopen('php://memory', 'r+b');
+        $this->assertNotFalse($stream);
+        fwrite($stream, $answers);
+        rewind($stream);
+
+        return $this->command(new InstallCommand($stream, true));
     }
 
     public function test_errors_have_advice(): void
