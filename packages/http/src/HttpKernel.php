@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Exora\Http;
 
 use Exora\Core\Application;
+use Exora\Core\Support\Locale;
 use Exora\Http\Exception\Handler;
+use Exora\Http\Exception\HttpException;
 use Exora\Http\Router\Router;
 use Exora\Http\Router\RouterException;
 use Psr\Http\Message\ResponseInterface;
@@ -40,12 +42,34 @@ class HttpKernel
         });
     }
 
+    /**
+     * Above post_max_size PHP silently empties the form and its files, which
+     * would surface as a missing CSRF token ("page expired"). Say what happened.
+     */
+    protected function rejectOversizedForm(ServerRequestInterface $request): void
+    {
+        $server = $request->getServerParams();
+        $type = strtolower($request->getHeaderLine('Content-Type') ?: (string) ($server['CONTENT_TYPE'] ?? ''));
+        $limit = ini_parse_quantity((string) ini_get('post_max_size'));
+        $length = (int) ($server['CONTENT_LENGTH'] ?? 0);
+        $isForm = str_starts_with($type, 'multipart/form-data') || str_starts_with($type, 'application/x-www-form-urlencoded');
+
+        if ($isForm && $limit > 0 && $length > $limit) {
+            throw new HttpException(413, Locale::choose(
+                'Data yang dikirim terlalu besar. Perkecil file lalu coba lagi.',
+                'The data sent is too large. Use a smaller file and try again.',
+            ));
+        }
+    }
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         // Expose the current request to helpers such as request() and inertia().
         $this->app->instance(ServerRequestInterface::class, $request);
 
         try {
+            $this->rejectOversizedForm($request);
+
             [$route, $parameters] = $this->router->matchRequest($request);
 
             $request = $request->withAttribute('route', $route);

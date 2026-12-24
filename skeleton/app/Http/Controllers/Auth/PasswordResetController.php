@@ -31,6 +31,7 @@ class PasswordResetController extends AuthController
 
     public function email(Request $request): Response
     {
+        $started = microtime(true);
         $email = $this->inputEmail($request);
         validate(['email' => $email], ['email' => 'required|email|max:255']);
         $this->throttle('forgot|' . $request->ip(), 5, 300);
@@ -40,6 +41,11 @@ class PasswordResetController extends AuthController
         if ($this->limiter->hit('forgot-mail|' . $email, 900) <= 3) {
             $this->sendLink($email);
         }
+
+        // Mengirim email butuh waktu; tanpa jeda ini lamanya jawaban
+        // memberi tahu email mana yang terdaftar.
+        $wait = (float) config('auth.reset_response_seconds', 2) - (microtime(true) - $started);
+        usleep((int) max(0, $wait * 1000000));
 
         session()->flash('status', __('Jika email itu terdaftar, tautan untuk mengatur ulang password sudah dikirim.'));
 

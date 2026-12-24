@@ -21,6 +21,7 @@ $accounts = [
     'database/migrations/2026_12_23_000002_create_remember_tokens_table.php',
     'database/migrations/2026_12_23_000003_create_password_reset_tokens_table.php',
     'database/seeders/DatabaseSeeder.php',
+    'tests/Feature/AuthTest.php',
 ];
 
 return [

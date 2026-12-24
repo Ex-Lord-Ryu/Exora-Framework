@@ -36,6 +36,9 @@ else
 fi
 
 php exora doctor
+
+# The example tests that ship with a new project.
+php vendor/bin/phpunit
 php exora route:list
 
 printf "\n\$router->post('/api/e2e', fn (): array => ['ok' => true]);\n" >> routes/api.php
