@@ -32,10 +32,10 @@ final class RowBlock implements Block
         $font = Font::of($theme->font, $this->bold);
         $lineHeight = $size * $theme->lineHeight;
         $indent = $flow->mm($this->indent);
-        $right = Font::encode($this->right);
+        $right = Font::clean($this->right);
         $rightWidth = $font->width($right, $size);
         $room = max($flow->width * 0.3, $flow->width - $indent - $rightWidth - $flow->mm(2));
-        $lines = $font->wrap(Font::encode($this->left), $size, $room);
+        $lines = $font->wrap(Font::clean($this->left), $size, $room);
         $flow->need(count($lines) * $lineHeight + ($this->rule ? 3 : 0));
 
         if ($this->rule) {

@@ -122,12 +122,12 @@ class Content
 
             foreach ($keys as $i => $key) {
                 if (array_key_exists($key, $amounts)) {
-                    $line[] = Font::encode($columns[$i]->render($amounts[$key], null));
+                    $line[] = Font::clean($columns[$i]->render($amounts[$key], null));
 
                     continue;
                 }
 
-                $line[] = $labelled ? '' : Font::encode($label);
+                $line[] = $labelled ? '' : Font::clean($label);
                 $labelled = true;
             }
 
@@ -139,14 +139,14 @@ class Content
 
             if ($groupBy !== null) {
                 $kinds[count($cells)] = 'group';
-                $cells[] = array_replace(array_fill(0, count($keys), ''), [Font::encode((string) $name)]);
+                $cells[] = array_replace(array_fill(0, count($keys), ''), [Font::clean((string) $name)]);
             }
 
             foreach ($members as $row) {
                 $line = [];
 
                 foreach ($keys as $i => $key) {
-                    $line[] = Font::encode($columns[$i]->render(self::value($row, $key), $row));
+                    $line[] = Font::clean($columns[$i]->render(self::value($row, $key), $row));
                 }
 
                 foreach ($sum as $key) {

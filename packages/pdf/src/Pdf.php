@@ -51,6 +51,14 @@ class Pdf
         return $document;
     }
 
+    /**
+     * Name your own .ttf font, then use it with ->font('name').
+     */
+    public static function font(string $name, string $regular, ?string $bold = null, ?string $italic = null, ?string $boldItalic = null): void
+    {
+        Fonts::register($name, $regular, $bold, $italic, $boldItalic);
+    }
+
     public static function html(string $html): self
     {
         return new self($html);

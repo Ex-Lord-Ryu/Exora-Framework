@@ -33,7 +33,7 @@ final class TextBlock implements Block
         $size = $this->size ?? $theme->size;
         $font = Font::of($theme->font, $this->bold, $this->italic);
         $lineHeight = $size * $theme->lineHeight;
-        $lines = $font->wrap(Font::encode($this->text), $size, $flow->width);
+        $lines = $font->wrap(Font::clean($this->text), $size, $flow->width);
 
         if ($this->keep > 0) {
             $flow->need((count($lines) + $this->keep) * $lineHeight);

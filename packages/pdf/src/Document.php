@@ -56,6 +56,8 @@ class Document extends Content
 
     private ?string $frame = null;
 
+    private string $font = '';
+
     /**
      * @param string|array{int|float, int|float} $paper "A4", "A5", "F4", "Letter", "58mm", "80mm",
      *                                                  or [width, height] in mm
@@ -108,6 +110,17 @@ class Document extends Content
     public function style(array $settings): static
     {
         $this->theme = $this->theme->with($settings);
+
+        return $this;
+    }
+
+    /**
+     * "helvetica", "times", "courier", or a name given to Pdf::font(). Stays
+     * when the theme changes.
+     */
+    public function font(string $name): static
+    {
+        $this->font = $name;
 
         return $this;
     }
@@ -191,7 +204,7 @@ class Document extends Content
      */
     public function output(): string
     {
-        $theme = $this->theme;
+        $theme = $this->font === '' ? $this->theme : $this->theme->with(['font' => $this->font]);
         $mm = Flow::MM;
         [$width, $height, $margin] = [$this->width * $mm, $this->height * $mm, $theme->margin * $mm];
         $inner = $width - 2 * $margin;
@@ -268,7 +281,7 @@ class Document extends Content
             $font = Font::of($theme->font, true);
 
             foreach ($pages as $page) {
-                $page->stamp(Font::encode($this->stamp), $font, $width, $this->stampColor ?: $theme->accent);
+                $page->stamp(Font::clean($this->stamp), $font, $width, $this->stampColor ?: $theme->accent);
             }
         }
 

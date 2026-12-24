@@ -48,11 +48,11 @@ final class SignaturesBlock implements Block
 
         foreach ($this->people as $i => [$role, $name]) {
             $x = $start + $i * $column + $margin;
-            $this->centred($flow, $font, Font::encode($role), $x, $width, $flow->y, $theme->muted);
+            $this->centred($flow, $font, Font::clean($role), $x, $width, $flow->y, $theme->muted);
             $line = $flow->y + $lineHeight + $room;
             $flow->page?->line($x, $line, $x + $width, $line, $theme->muted);
             foreach (explode("\n", $name) as $n => $part) {
-                $this->centred($flow, $n === 0 ? $bold : $font, Font::encode($part), $x, $width, $line + 1 + $n * $lineHeight, $theme->text);
+                $this->centred($flow, $n === 0 ? $bold : $font, Font::clean($part), $x, $width, $line + 1 + $n * $lineHeight, $theme->text);
             }
         }
 

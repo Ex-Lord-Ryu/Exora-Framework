@@ -32,8 +32,8 @@ final class InfoBlock implements Block
         [$labels, $values] = [0.0, 0.0];
 
         foreach ($this->items as $label => $value) {
-            $labels = max($labels, $font->width(Font::encode((string) $label), $size));
-            $values = max($values, $bold->width(Font::encode($value), $size));
+            $labels = max($labels, $font->width(Font::clean((string) $label), $size));
+            $values = max($values, $bold->width(Font::clean($value), $size));
         }
 
         $labels = min($labels, $flow->width * 0.45) + 0.01;
@@ -41,8 +41,8 @@ final class InfoBlock implements Block
         $left = TextBlock::position($this->align, $flow->x, $flow->width, $labels + $space + $values);
 
         foreach ($this->items as $label => $value) {
-            $names = $font->wrap(Font::encode((string) $label), $size, $labels);
-            $texts = $bold->wrap(Font::encode($value), $size, $values);
+            $names = $font->wrap(Font::clean((string) $label), $size, $labels);
+            $texts = $bold->wrap(Font::clean($value), $size, $values);
             $rows = max(count($names), count($texts));
             $flow->need($rows * $lineHeight);
 

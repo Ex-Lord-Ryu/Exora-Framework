@@ -45,10 +45,29 @@ Kolom: `Column::text()`, `number()`, `money()`, `date()`, lalu `->width(30)` ata
 ->style(['accent' => '#1d4ed8', 'font' => 'times', 'headFill' => '#1d4ed8', 'headText' => '#ffffff'])
 ```
 
+### Font sendiri
+
+Font bawaan `helvetica`, `times`, `courier` hanya punya huruf Eropa Barat (cukup
+untuk Indonesia dan Inggris); huruf lain tampil sebagai `?`. Untuk font lain,
+daftarkan file `.ttf`, misalnya di service provider:
+
+```php
+Pdf::font('brand', base_path('resources/fonts/Brand-Regular.ttf'),
+    bold: base_path('resources/fonts/Brand-Bold.ttf'));
+
+return Pdf::template(new Invoice($data))->font('brand')->download('invoice.pdf');
+```
+
+- Hanya huruf yang dipakai yang ditanam, jadi filenya tetap kecil, dan teksnya
+  bisa disalin serta dicari.
+- Gaya yang tidak didaftarkan digambar dengan font biasa.
+- Huruf yang tidak ada di font tampil sebagai kotak kosong.
+- Hanya TrueType (`.ttf`), bukan `.otf` atau `.ttc`. Aksara yang hurufnya perlu
+  dirangkai atau ditulis dari kanan (Arab, Hindi, dan sejenisnya) belum didukung.
+- Pastikan lisensi font mengizinkan penanaman di PDF.
+
 Batasan:
 
-- Font: `helvetica`, `times`, `courier`. Hanya huruf Eropa Barat (cukup untuk
-  Indonesia dan Inggris); huruf lain tampil sebagai `?`.
 - `columns()` tidak boleh lebih tinggi dari satu halaman.
 - PNG transparan, WebP, dan GIF butuh `gd`. Perkecil foto besar dulu dengan
   [`Image`](19-images.md).

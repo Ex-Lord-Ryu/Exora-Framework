@@ -39,7 +39,7 @@ final class TableBlock implements Block
         $head = [];
 
         foreach ($this->columns as $i => $column) {
-            $head[$i] = $bold->wrap(Font::encode($column->label), $size, $widths[$i] - 2 * $padding);
+            $head[$i] = $bold->wrap(Font::clean($column->label), $size, $widths[$i] - 2 * $padding);
         }
 
         $headHeight = max(1, ...array_map('count', $head)) * $lineHeight + 2 * $padding;
@@ -126,7 +126,7 @@ final class TableBlock implements Block
             }
 
             [$natural, $word] = [0.0, 0.0];
-            $texts = [[$bold, Font::encode($column->label)]];
+            $texts = [[$bold, Font::clean($column->label)]];
 
             foreach ($this->rows as $number => $row) {
                 if (($this->kinds[$number] ?? '') !== 'group') {

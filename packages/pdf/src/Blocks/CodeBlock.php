@@ -94,7 +94,7 @@ final class CodeBlock implements Block
 
         if ($this->caption !== '') {
             $font = Font::of($theme->font);
-            $text = Font::encode($this->caption);
+            $text = Font::clean($this->caption);
             $flow->page?->text(
                 TextBlock::position('center', $left, $width, $font->width($text, $theme->size)),
                 TextBlock::baseline($flow->y, $theme->size, $lineHeight),

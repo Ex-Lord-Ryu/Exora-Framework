@@ -32,8 +32,8 @@ final class TotalsBlock implements Block
         [$labels, $amounts] = [0.0, 0.0];
 
         foreach ($this->lines as $label => $amount) {
-            $labels = max($labels, $bold->width(Font::encode((string) $label), $size));
-            $amounts = max($amounts, $bold->width(Font::encode($amount), $size));
+            $labels = max($labels, $bold->width(Font::clean((string) $label), $size));
+            $amounts = max($amounts, $bold->width(Font::clean($amount), $size));
         }
 
         $width = min($flow->width, max($flow->width * 0.4, $labels + $amounts + $flow->mm(8) + 2 * $padding));
@@ -52,8 +52,8 @@ final class TotalsBlock implements Block
             }
 
             $baseline = TextBlock::baseline($flow->y, $size, $lineHeight);
-            $flow->page?->text($left + $padding, $baseline, Font::encode((string) $label), $face, $size, $strong ? $theme->text : $theme->muted);
-            $text = Font::encode($amount);
+            $flow->page?->text($left + $padding, $baseline, Font::clean((string) $label), $face, $size, $strong ? $theme->text : $theme->muted);
+            $text = Font::clean($amount);
             $flow->page?->text($right - $padding - $face->width($text, $size), $baseline, $text, $face, $size, $theme->text);
             $flow->y += $lineHeight;
         }

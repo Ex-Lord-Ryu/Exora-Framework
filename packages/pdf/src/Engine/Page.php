@@ -20,8 +20,7 @@ final class Page
     }
 
     /**
-     * @param string $text encoded with Font::encode()
-     * @param float  $y    the baseline
+     * @param float $y the baseline
      */
     public function text(float $x, float $y, string $text, Font $font, float $size, string $color): void
     {
@@ -30,13 +29,13 @@ final class Page
         }
 
         $this->content .= sprintf(
-            "BT /%s %.2F Tf %s rg %.2F %.2F Td (%s) Tj ET\n",
+            "BT /%s %.2F Tf %s rg %.2F %.2F Td %s Tj ET\n",
             $this->writer->font($font),
             $size,
             self::color($color),
             $x,
             $this->height - $y,
-            Writer::escape($text),
+            $this->writer->show($font, $text),
         );
     }
 
@@ -51,7 +50,6 @@ final class Page
     /**
      * Large faint text across the middle of the page, rising to the right.
      *
-     * @param string $text encoded with Font::encode()
      */
     public function stamp(string $text, Font $font, float $pageWidth, string $color): void
     {
@@ -67,7 +65,7 @@ final class Page
         $x = $pageWidth / 2 - $cos * $unit * $size / 2 + $sin * $size * 0.35;
         $y = $this->height / 2 - $sin * $unit * $size / 2 - $cos * $size * 0.35;
         $this->content .= sprintf(
-            "q /Faint gs BT /%s %.2F Tf %s rg %.4F %.4F %.4F %.4F %.2F %.2F Tm (%s) Tj ET Q\n",
+            "q /Faint gs BT /%s %.2F Tf %s rg %.4F %.4F %.4F %.4F %.2F %.2F Tm %s Tj ET Q\n",
             $this->writer->font($font),
             $size,
             self::color($color),
@@ -77,7 +75,7 @@ final class Page
             $cos,
             $x,
             $y,
-            Writer::escape($text),
+            $this->writer->show($font, $text),
         );
     }
 
