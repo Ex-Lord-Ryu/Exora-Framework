@@ -7,8 +7,16 @@ export default defineConfig({
         },
     },
     test: {
-        include: ['js/**/*.test.ts'],
-        environment: 'node',
-        environmentMatchGlobs: [['js/adapters/**/*.test.ts', 'happy-dom']],
+        projects: [
+            {
+                extends: true,
+                test: { name: 'client', include: ['js/client/**/*.test.ts'], environment: 'node' },
+            },
+            {
+                // The adapters touch the DOM.
+                extends: true,
+                test: { name: 'adapters', include: ['js/adapters/**/*.test.ts'], environment: 'happy-dom' },
+            },
+        ],
     },
 });

@@ -1,4 +1,4 @@
-# Exora Framework 1.0 — Panduan
+# Exora Framework 1.2 — Panduan
 
 Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update framework tidak menimpa `docs/` milik aplikasi Anda.
 
@@ -20,6 +20,7 @@ Dokumentasi resmi framework Exora, disertakan sesuai versi paket sehingga update
 - [Export PDF](14-pdf.md) — dari view, dengan `dompdf/dompdf`
 - [Excel dan CSV](15-excel.md) — export, baca, dan impor tanpa pustaka tambahan
 - [Instalasi dan pemeriksaan](16-install.md) — `install`, `doctor`, `storage:link`, `db:seed`
+- [Upgrade dari 1.0.x](17-upgrade.md)
 
 ## Prinsip
 

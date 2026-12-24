@@ -6,6 +6,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+Panduan pindah dari 1.0.x: `packages/console/resources/docs/17-upgrade.md`.
+
 ### Ditambah
 
 - `php exora install`, `doctor`, `storage:link`, dan `db:seed`. Pesan error
@@ -17,9 +21,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   yang disimpan.
 - Input bernama `*password*` tidak lagi disimpan ke session setelah validasi
   gagal (sebelumnya hanya beberapa nama tertentu).
-- `PasswordResetTokens` (hashed, single use, expiring) and
-  `DatabaseUserProvider::updatePassword()`. Changing a password now ends the
-  account's other sessions.
+- `PasswordResetTokens` (disimpan sebagai hash, sekali pakai, berbatas waktu)
+  dan `DatabaseUserProvider::updatePassword()`.
 - Helper `__()` untuk terjemahan dan halaman error sendiri lewat `resources/views/errors/{status}`.
 - Penyimpanan file (`exora/storage`, helper `storage()`) dan email (`exora/mail`, driver `log` dan `smtp`, helper `mailer()`).
 - Dukungan PostgreSQL (`driver: pgsql`), diuji bersama SQLite dan MySQL.
@@ -34,6 +37,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 ### Diubah
 
 - PHP minimal 8.3. PHP 8.2 tidak lagi didukung.
+- Mengganti password kini mengakhiri sesi lain milik akun itu.
+- Job yang dipesan lebih lama dari `retry_after` (bawaan 90 detik) diberikan
+  lagi ke worker lain.
+- Test JavaScript memakai Vitest 5 dan happy-dom 21 (menutup celah keamanan di
+  versi lama).
 - "Ingat saya" kini memakai cookie dan tabel `remember_tokens` (hanya hash yang disimpan). `SessionStoreAdapter::REMEMBER_KEY` dihapus.
 
 ### Diperbaiki
