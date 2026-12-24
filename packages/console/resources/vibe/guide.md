@@ -10,6 +10,10 @@ The full documentation of this version is in `vendor/exora/exora/packages/consol
 
 {{ commands }}
 
+## Look before you write
+
+An MCP server `exora` (in `.mcp.json`, started by `php exora vibe:mcp`) answers from the running project, read-only: `list_routes`, `database_schema`, `config` (secrets hidden), and `recent_errors`. Use these instead of guessing, and instead of opening `.env` or the database.
+
 ## Where things go
 
 | What | Where |

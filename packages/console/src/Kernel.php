@@ -46,6 +46,7 @@ use Exora\Console\Commands\TwoFactorDisableCommand;
 use Exora\Console\Commands\UpCommand;
 use Exora\Console\Commands\VibeDisableCommand;
 use Exora\Console\Commands\VibeEnableCommand;
+use Exora\Console\Commands\VibeMcpCommand;
 use Exora\Console\Commands\VibeStatusCommand;
 use Exora\Console\Commands\ViewClearCommand;
 use Exora\Core\Application as Container;
@@ -73,6 +74,18 @@ class Kernel
     public function console(array $commands = []): Application
     {
         $this->app->bootstrap();
+
+        // The MCP server only relays: it must start even while a file of the
+        // project is broken, so that the error can be reported.
+        $argv = (array) ($_SERVER['argv'] ?? []);
+
+        if (($argv[1] ?? '') === 'vibe:mcp' && preg_grep('/^--tool=/', $argv) === []) {
+            $console = new Application('Exora', Container::VERSION);
+            $console->add(new VibeMcpCommand());
+
+            return $console;
+        }
+
         $this->loadRoutes();
 
         $console = new Application('Exora', Container::VERSION);
@@ -139,6 +152,7 @@ class Kernel
             new VibeEnableCommand(),
             new VibeDisableCommand(),
             new VibeStatusCommand(),
+            new VibeMcpCommand(),
             new RouteListCommand(),
             new ConfigCacheCommand(),
             new ViewClearCommand(),

@@ -144,3 +144,24 @@ Kalau proyek punya `CLAUDE.md`, tambahkan baris `@AGENTS.md` di dalamnya.
 
 Aturan di berkas itu adalah petunjuk untuk asisten, bukan pembatas teknis:
 tetap periksa perubahan yang dibuatnya.
+
+### Server MCP
+
+`vibe:enable` juga menulis `.mcp.json`, sehingga asisten yang mendukung MCP
+(Claude Code membacanya dari akar proyek) bisa menjalankan `php exora vibe:mcp`
+dan bertanya langsung ke proyek:
+
+| Alat | Isi |
+| --- | --- |
+| `list_routes` | method, URI, nama, action, middleware |
+| `database_schema` | tabel dan kolom; **tidak pernah isi baris** |
+| `config` | konfigurasi yang berlaku, rahasia disamarkan |
+| `recent_errors` | error terbaru di `storage/logs` |
+
+Semuanya hanya membaca, dan hanya melayani saat `APP_ENV=local` dan vibe aktif.
+Untuk Cursor, salin isi `.mcp.json` ke `.cursor/mcp.json`. `php` harus ada di
+`PATH` aplikasi asistennya.
+
+**Yang dibaca asisten dikirim ke penyedia AI-nya.** Rahasia di `.env`, alamat
+email, dan token panjang disamarkan, tetapi pesan error bisa memuat data lain
+yang tidak bisa dikenali. Jangan menyalakannya pada salinan data pelanggan.

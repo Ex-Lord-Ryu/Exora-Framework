@@ -283,7 +283,8 @@ class SkeletonAuthTest extends TestCase
         foreach (['budi@toko.test', 'tidak-ada@toko.test'] as $email) {
             $started = microtime(true);
             $this->post('/forgot-password', ['email' => $email]);
-            $this->assertGreaterThanOrEqual(0.4, microtime(true) - $started, $email);
+            // The pause can end a few milliseconds early on Windows.
+            $this->assertGreaterThanOrEqual(0.39, microtime(true) - $started, $email);
         }
     }
 

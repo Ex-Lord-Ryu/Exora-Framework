@@ -62,10 +62,50 @@ class Vibe
         if ($index !== '' && !str_contains($index, '06-ai/exora-guide.md')) {
             $this->write('docs/README.md', rtrim($index) . "\n" . self::INDEX . "\n", $index);
         }
+
+        $this->mcp(true);
+    }
+
+    /**
+     * False when .mcp.json is there but cannot be read: it is then left alone.
+     */
+    public function mcp(bool $add): bool
+    {
+        $before = $this->read('.mcp.json');
+        $config = $before === '' ? new \stdClass() : json_decode($before);
+
+        if (!$config instanceof \stdClass || !(($config->mcpServers ?? new \stdClass()) instanceof \stdClass)) {
+            return false;
+        }
+
+        $servers = $config->mcpServers ?? new \stdClass();
+
+        if ($add) {
+            $servers->exora = (object) ['command' => 'php', 'args' => ['exora', 'vibe:mcp']];
+        } elseif (!isset($servers->exora)) {
+            return true;
+        } else {
+            unset($servers->exora);
+        }
+
+        $config->mcpServers = $servers;
+
+        // Nothing left that anyone put there.
+        if (!$add && (array) $servers === [] && array_keys((array) $config) === ['mcpServers']) {
+            unlink($this->path('.mcp.json'));
+
+            return true;
+        }
+
+        $this->write('.mcp.json', json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n", $before);
+
+        return true;
     }
 
     public function disable(): void
     {
+        $this->mcp(false);
+
         $agents = $this->read('AGENTS.md');
 
         if ($this->enabled()) {

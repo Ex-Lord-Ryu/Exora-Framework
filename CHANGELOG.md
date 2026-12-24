@@ -24,6 +24,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `storage()` sekarang bertipe `Exora\Storage\Disk`.
 - `vibe:enable`, `vibe:status`, `vibe:disable`: `AGENTS.md` dan panduan sesuai
   versi untuk asisten AI; installer menawarkannya.
+- Server MCP lokal (`vibe:mcp`), hanya membaca: route, skema database, config
+  tanpa rahasia, dan error terbaru.
 - HTTP client (`Http::get`, `post`, `retry`, `fake`).
 - Notifikasi lewat email, database, dan webhook, bisa lewat antrean
   (`make:notification`, `notification:table`).

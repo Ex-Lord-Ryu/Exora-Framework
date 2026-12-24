@@ -22,10 +22,19 @@ class VibeEnableCommand extends VibeCommand
             return 1;
         }
 
-        $this->vibe()->enable();
+        $vibe = $this->vibe();
+        $vibe->enable();
+
+        if (!$vibe->mcp(true)) {
+            $output->error(Locale::choose(
+                '.mcp.json tidak bisa dibaca, jadi tidak diubah. Perbaiki lalu jalankan lagi.',
+                '.mcp.json could not be read, so it was not changed. Fix it and run this again.',
+            ));
+        }
+
         $output->success(Locale::choose(
-            'Siap untuk asisten AI. Ditulis: AGENTS.md dan docs/06-ai/exora-guide.md. Commit keduanya.',
-            'Ready for AI assistants. Written: AGENTS.md and docs/06-ai/exora-guide.md. Commit both.',
+            'Siap untuk asisten AI. Ditulis: AGENTS.md, docs/06-ai/exora-guide.md, dan .mcp.json. Commit ketiganya.',
+            'Ready for AI assistants. Written: AGENTS.md, docs/06-ai/exora-guide.md, and .mcp.json. Commit all three.',
         ));
 
         // Claude Code reads AGENTS.md only when there is no CLAUDE.md.
