@@ -127,6 +127,33 @@ Masukan pengguna (2026-12-26): tampilan hitam-putih disukai, tetapi melelahkan m
 - [x] Kontras teks tetap minimal 4.5:1.
 - [ ] Pengguna mencoba contohnya lebih dulu sebelum diterapkan ke semua halaman.
 
+## 1.5.0: tema bawaan
+
+Disetujui pengguna (2026-12-26) setelah mencoba contohnya: enam tema, masing-masing terang dan gelap, dengan **Hitam putih sebagai bawaan**. Belum dipasang.
+
+| Tema | Mode | `bg` | `surface` | `ink` | `muted` | `line` | `soft` | `field` | `accent` | `on-accent` | `success` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hitam putih (`mono`) | terang | `#f3f3f4` | `#fbfbfc` | `#262628` | `#5a5a5e` | `#dededf` | `#e9e9eb` | `#77777d` | `#262628` | `#f3f3f4` | `#2f6f4f` |
+| Hitam putih (`mono`) | gelap | `#18181b` | `#202024` | `#d6d6da` | `#9e9ea5` | `#303035` | `#28282d` | `#75757d` | `#d6d6da` | `#18181b` | `#8cc9a8` |
+| Laut (`ocean`) | terang | `#eef1f5` | `#f8fafc` | `#222c3a` | `#526072` | `#d6dde6` | `#e3e8ef` | `#6d7c90` | `#2d5a8a` | `#f5f9fd` | `#2a6f5c` |
+| Laut (`ocean`) | gelap | `#141a22` | `#1b222c` | `#d2dae5` | `#96a3b4` | `#2b3441` | `#232c38` | `#6d7b8e` | `#8db8e2` | `#10202f` | `#86cbb4` |
+| Hutan (`forest`) | terang | `#eef1ec` | `#f8faf6` | `#253027` | `#535f54` | `#d7ded4` | `#e4e9e1` | `#6c7a6d` | `#3c6647` | `#f4faf4` | `#2f6f43` |
+| Hutan (`forest`) | gelap | `#151a16` | `#1c231e` | `#d3dbd2` | `#98a598` | `#2d362f` | `#252d27` | `#6e7c6f` | `#93c49d` | `#132117` | `#93c49d` |
+| Toska (`teal`) | terang | `#edf2f2` | `#f8fbfb` | `#1f2e30` | `#4d5f61` | `#d4dfe0` | `#e2eaea` | `#68797b` | `#176569` | `#f0fafa` | `#2f6f43` |
+| Toska (`teal`) | gelap | `#121a1b` | `#192324` | `#d0dcdc` | `#93a5a7` | `#283638` | `#212d2f` | `#6a7d80` | `#7cc4c6` | `#0c2223` | `#93c49d` |
+| Madu (`amber`) | terang | `#f2f1ee` | `#fbfaf8` | `#2b2a26` | `#59574f` | `#dddbd4` | `#e8e7e1` | `#77746a` | `#7d5a00` | `#fffaeb` | `#2f6f4f` |
+| Madu (`amber`) | gelap | `#191917` | `#22211e` | `#d9d7ce` | `#a09d92` | `#34332e` | `#2b2a26` | `#77746a` | `#e0b64f` | `#241a00` | `#8cc9a8` |
+| Jingga (`orange`) | terang | `#f3f1f0` | `#fcfbfa` | `#2e2a28` | `#605854` | `#e0dbd8` | `#eae6e3` | `#7b716c` | `#a04a12` | `#fff6f0` | `#2f6f4f` |
+| Jingga (`orange`) | gelap | `#1a1817` | `#23201e` | `#dcd6d3` | `#a59c97` | `#37322f` | `#2d2927` | `#7b716c` | `#eea26c` | `#2b1405` | `#8cc9a8` |
+
+- [ ] Palet di `app.css` lewat atribut `data-palette`; warna aksen untuk tombol utama, menu aktif, dan avatar.
+- [ ] Merah khusus tema Jingga (terang `#a81f45`, gelap `#f4829f`) supaya tombol hapus tidak mirip tombol utama.
+- [ ] Pemilih tema di bilah atas, di samping tombol terang/gelap, di semua tata letak (panel, publik, masuk).
+- [ ] Pilihan pengguna disimpan di browser dan diterapkan sebelum halaman tampil (tanpa kedip).
+- [ ] `config/app.php`: tema bawaan, dan pilihan untuk menyembunyikan pemilih.
+- [ ] Nama tema di kode berbahasa Inggris; nama tampil ikut locale.
+- [ ] Panduan menambah tema sendiri (satu blok warna).
+
 ## 1.5.0: kandidat fitur
 
 Belum dijanjikan. Dipilih setelah Exora dipakai untuk satu aplikasi sungguhan.
