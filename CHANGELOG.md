@@ -8,6 +8,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- `php exora install` menampilkan satu baris per langkah, tidak lagi satu baris
+  per berkas migration.
 - Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan
   `APP_THEME_PICKER`.
 

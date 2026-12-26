@@ -150,6 +150,8 @@ class InstallCommand extends DatabaseCommand
             $this->makeStrict();
         }
 
+        $output->newLine();
+        $this->done($output, Locale::choose("Database {$driver} tersambung", "Connected to the {$driver} database"));
         $this->migrate($output, $manager, $migrate);
 
         if ($interactive && $migrate && $preset === 'auth' && $this->isLocal() && class_exists('Database\\Seeders\\DatabaseSeeder')) {
@@ -300,7 +302,7 @@ class InstallCommand extends DatabaseCommand
         }
 
         if (Git::commit($path, 'Initial commit')) {
-            $output->success(Locale::choose('Repo Git dibuat dengan commit pertama.', 'Git repository created with a first commit.'));
+            $this->done($output, Locale::choose('Repo Git dibuat dengan commit pertama', 'Git repository created with a first commit'));
 
             return;
         }
@@ -671,9 +673,20 @@ class InstallCommand extends DatabaseCommand
 
         $ran = (new Migrator($manager->connection(), $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations')))->run();
 
-        foreach ($ran as $migration) {
-            $output->writeln("Migrated: {$migration}");
-        }
+        $count = count($ran);
+        $this->done($output, Locale::choose("Migrate selesai ({$count} berkas)", "Migrations run ({$count} files)"));
+    }
+
+    /**
+     * A finished step, with a green mark on a terminal that shows color.
+     */
+    private function done(Output $output, string $text): void
+    {
+        $stream = $output->getStream();
+        $color = (string) getenv('NO_COLOR') === '' && stream_isatty($stream)
+            && (PHP_OS_FAMILY !== 'Windows' || sapi_windows_vt100_support($stream, true));
+
+        $output->writeln('  ' . ($color ? "\033[32m✓\033[0m" : 'OK') . ' ' . $text);
     }
 
     private function ensureEnvFile(): void
