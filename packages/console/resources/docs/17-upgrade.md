@@ -1,5 +1,16 @@
 # Upgrade
 
+## Dari 1.4.0 ke 1.4.1
+
+```
+composer update exora/exora
+```
+
+Tidak ada migration baru. Berkas proyek tidak berubah sendiri, jadi salin bila perlu:
+
+- Memakai Apache (termasuk Laragon dan XAMPP): buat `public/.htaccess`, isinya ada di panduan `16-install`.
+- Memakai penyedia AI lain yang kompatibel: tambahkan `base_url` di `config/ai.php`, lihat panduan `09-ai`.
+
 ## Dari 1.3.x ke 1.4.0
 
 ```bash
