@@ -25,6 +25,8 @@ class AnthropicProvider implements AiProvider
         protected string $model = self::DEFAULT_MODEL,
         protected string $baseUrl = 'https://api.anthropic.com',
         protected string $anthropicVersion = '2023-06-01',
+        // Some compatible services want "Authorization: Bearer" instead of "x-api-key".
+        protected bool $bearer = false,
     ) {
     }
 
@@ -321,10 +323,8 @@ class AnthropicProvider implements AiProvider
      */
     protected function headers(): array
     {
-        return [
-            'x-api-key' => $this->apiKey,
-            'anthropic-version' => $this->anthropicVersion,
-        ];
+        return ($this->bearer ? ['Authorization' => 'Bearer ' . $this->apiKey] : ['x-api-key' => $this->apiKey])
+            + ['anthropic-version' => $this->anthropicVersion];
     }
 
     protected function endpoint(string $path): string
