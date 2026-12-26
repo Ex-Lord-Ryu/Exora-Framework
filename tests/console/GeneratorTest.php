@@ -8,6 +8,7 @@ use Exora\Auth\AuthorizationException;
 use Exora\Auth\Gate;
 use Exora\Auth\User;
 use Exora\Console\Command;
+use Exora\Console\Commands\AdminCommand;
 use Exora\Console\Commands\MakeCommandCommand;
 use Exora\Console\Commands\MakeCrudCommand;
 use Exora\Console\Commands\MakeFactoryCommand;
@@ -156,7 +157,7 @@ class GeneratorTest extends TestCase
         $this->assertNotNull($command);
         [$code, $output] = $this->make($command);
         $this->assertSame(0, $code);
-        $this->assertStringContainsString('Done.', $output);
+        $this->assertStringContainsString('Done ...', $output);
     }
 
     public function test_the_table_name_is_read_from_the_migration_name(): void
@@ -208,6 +209,52 @@ class GeneratorTest extends TestCase
         $this->assertSame(1, $code, $output);
         $this->assertStringEndsWith('// mine', (string) file_get_contents($this->base . '/app/Models/Gadget.php'));
         $this->assertCount(1, glob($this->base . '/database/migrations/*.php') ?: []);
+    }
+
+    public function test_admin_pages_are_generated_behind_the_admin_middleware(): void
+    {
+        $this->boot();
+        mkdir($this->base . '/routes');
+        mkdir($this->base . '/resources/views/layouts', 0777, true);
+        file_put_contents($this->base . '/resources/views/layouts/panel.exo.php', "    {{-- make:admin adds links here --}}\n");
+
+        file_put_contents($this->base . '/resources/views/layouts/base.exo.php', "\n");
+        file_put_contents($this->base . '/routes/auth.php', "<?php\n");
+
+        // Without routes/admin.php the project has no administrators.
+        $this->assertSame(1, $this->make(new MakeCrudCommand(admin: true), 'Widget')[0]);
+        file_put_contents($this->base . '/routes/admin.php', "<?php\n");
+        $this->assertSame(1, $this->make(new MakeCrudCommand(admin: true), 'Widget', '--public')[0]);
+
+        [$code, $output] = $this->make(new MakeCrudCommand(admin: true), 'Widget', 'label:string');
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString("'auth', 'admin'", (string) file_get_contents($this->base . '/routes/admin.php'));
+        $this->assertStringContainsString("resource('admin/widgets'", (string) file_get_contents($this->base . '/routes/admin.php'));
+        $this->assertStringContainsString("whereContains('label', \$search)", (string) file_get_contents($this->base . '/app/Http/Controllers/WidgetController.php'));
+        $this->assertFileExists($this->base . '/resources/views/admin/widgets/index.exo.php');
+        $menu = (string) file_get_contents($this->base . '/resources/views/layouts/panel.exo.php');
+        $this->assertStringContainsString("'href' => '/admin/widgets'", $menu);
+        $this->assertStringContainsString('{{-- make:admin adds links here --}}', $menu);
+    }
+
+    public function test_the_admin_role_is_given_and_taken_from_the_terminal(): void
+    {
+        $this->boot();
+        $this->assertSame(1, $this->make(new AdminCommand(), 'a@example.test')[0]);
+
+        Schema::create('users', function (\Exora\Database\Schema\Blueprint $table): void {
+            $table->id();
+            $table->string('email');
+            $table->string('role')->default('user');
+        });
+        DB::table('users')->insert(['email' => 'a@example.test']);
+        $role = static fn (): mixed => DB::table('users')->first()['role'] ?? null;
+
+        $this->assertSame(1, $this->make(new AdminCommand(), 'nobody@example.test')[0]);
+        $this->assertSame(0, $this->make(new AdminCommand(), 'A@example.test')[0]);
+        $this->assertSame('admin', $role());
+        $this->assertSame(0, $this->make(new AdminCommand(grant: false), 'a@example.test')[0]);
+        $this->assertSame('user', $role());
     }
 
     public function test_a_model_that_is_not_found_is_a_404(): void

@@ -9,6 +9,7 @@
         <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"></span>{{ config('app.name', 'Exora') }}</a>
         @yield('nav')
         @include('components.language-switcher')
+        @include('components.theme-picker')
         @include('components.theme-toggle')
     </div>
 </header>

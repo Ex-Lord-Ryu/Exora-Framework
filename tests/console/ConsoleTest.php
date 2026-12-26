@@ -119,6 +119,27 @@ class ConsoleTest extends TestCase
         return [$code, $text];
     }
 
+    public function test_dotted_rows_follow_the_terminal_width(): void
+    {
+        foreach ([60, 120] as $columns) {
+            putenv("COLUMNS={$columns}");
+            $stream = fopen('php://memory', 'r+b');
+            $this->assertNotFalse($stream);
+            $output = new \Exora\Console\Output($stream);
+            $output->success('Model created: app/Models/Post.php.');
+            $output->task(str_repeat('a', 150), 0.012);
+            rewind($stream);
+            $lines = explode("\n", rtrim(str_replace("\r", '', (string) stream_get_contents($stream))));
+            putenv('COLUMNS');
+
+            $this->assertSame($columns - 2, mb_strlen($lines[0]), $lines[0]);
+            $this->assertStringContainsString('Post.php ...', $lines[0]);
+            // Too long for one line: the name, then the dots under it.
+            $this->assertCount(3, $lines);
+            $this->assertSame(mb_strlen($lines[0]), mb_strlen($lines[2]));
+        }
+    }
+
     public function test_list_and_dispatch_and_alias_and_options(): void
     {
         [$code, $out] = $this->runConsole(['list']);
@@ -206,18 +227,18 @@ class ConsoleTest extends TestCase
         [$code, $out] = $this->runConsole(['migrate:status']);
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('create_users_table', $out);
-        $this->assertStringContainsString('No', $out);
+        $this->assertMatchesRegularExpression('/create_users_table \.{3,} (BELUM|PENDING)/', $out);
 
         [$code, $out] = $this->runConsole(['migrate']);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Migrated:', $out);
+        $this->assertMatchesRegularExpression('/_create_\w+ \.{3,} \d+ms (SELESAI|DONE)/', $out);
 
         [$code, $out] = $this->runConsole(['migrate']);
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('Nothing to migrate', $out);
 
         [$code, $out] = $this->runConsole(['migrate:status']);
-        $this->assertStringContainsString('Yes', $out);
+        $this->assertMatchesRegularExpression('/create_users_table \.{3,} \[1\] (SUDAH|RAN)/', $out);
 
         [$code, $out] = $this->runConsole(['db:table', 'users']);
         $this->assertSame(0, $code, $out);
@@ -226,7 +247,7 @@ class ConsoleTest extends TestCase
 
         [$code, $out] = $this->runConsole(['migrate:rollback']);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Rolled back:', $out);
+        $this->assertMatchesRegularExpression('/_create_\w+ \.{3,} \d+ms (SELESAI|DONE)/', $out);
     }
 
     public function test_migrate_runs_all_committed_example_migrations(): void

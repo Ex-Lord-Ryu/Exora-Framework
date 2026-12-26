@@ -67,6 +67,10 @@ class ActivityLog
             'two_factor_on' => __('Two-factor authentication turned on'),
             'two_factor_off' => __('Two-factor authentication turned off'),
             'logout_others' => __('Other devices signed out'),
+            'social_on' => __('Sign-in service connected'),
+            'social_off' => __('Sign-in service disconnected'),
+            'role' => __('Role changed by an administrator'),
+            'admin_data' => __('Data changed as administrator'),
             default => $action,
         };
     }

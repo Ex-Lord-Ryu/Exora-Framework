@@ -16,16 +16,12 @@ class MigrateCommand extends DatabaseCommand
 
     public function handle(Input $input, Output $output): int
     {
-        $ran = $this->migrator()->run();
+        $ran = $this->migrator()->run(static fn (string $name, float $seconds) => $output->task($name, $seconds));
 
         if ($ran === []) {
             $output->info('Nothing to migrate.');
 
             return 0;
-        }
-
-        foreach ($ran as $migration) {
-            $output->writeln("Migrated: {$migration}");
         }
 
         $output->success(count($ran) . ' migration(s) ran.');

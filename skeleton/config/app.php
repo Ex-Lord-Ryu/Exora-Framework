@@ -15,6 +15,10 @@ return [
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
     // Times shown and stored, e.g. Asia/Jakarta.
     'timezone' => env('APP_TIMEZONE') ?: 'UTC',
+    // Colour theme: mono, ocean, forest, teal, amber, or orange. Visitors can
+    // pick their own unless the picker is turned off.
+    'theme' => env('APP_THEME') ?: 'mono',
+    'theme_picker' => !in_array(env('APP_THEME_PICKER'), [false, 'false', '0', 0], true),
     // Strict types in your own PHP files, including the ones "make:" writes.
     'strict' => false,
 ];

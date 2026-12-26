@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Support\ActivityLog;
+use App\Support\SocialAccounts;
 use Exora\Auth\AuthManager;
 use Exora\Auth\EmailVerification;
 use Exora\Auth\PasswordResetTokens;
@@ -81,6 +82,8 @@ class PasswordResetController extends AuthController
         }
 
         $this->users()->updatePassword($user, (string) $data['password']);
+        // Connected sign-ins end with the old password; a verified address joins again.
+        SocialAccounts::forget($user->getAuthIdentifier());
         // The link came by email, so the address is theirs.
         $verification->markVerified($user);
         ActivityLog::record($user->getAuthIdentifier(), 'password_reset', $request);

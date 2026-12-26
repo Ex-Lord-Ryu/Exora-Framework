@@ -36,7 +36,9 @@ class SeedCommand extends DatabaseCommand
             return 1;
         }
 
+        $started = microtime(true);
         $seeder->run();
+        $output->task(Locale::choose('Data awal diisi', 'Database seeded'), microtime(true) - $started);
 
         return 0;
     }

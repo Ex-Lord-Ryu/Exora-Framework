@@ -4,7 +4,24 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-26
+
+### Ditambah
+
+- Masuk dengan Google dan GitHub (OAuth, dengan PKCE), serta sambungkan atau
+  putuskan dari halaman Keamanan.
+- Panel admin: peran admin, halaman Pengguna, `php exora admin:add`, dan
+  `php exora make:admin`.
+- Hasil perintah `php exora` tampil sebagai baris bertitik selebar terminal;
+  migration dan seeder disertai lamanya.
+- Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan
+  `APP_THEME_PICKER`.
+
+### Diubah
+
+- Tampilan lebih nyaman di mata: hitam-putih dengan kontras yang lebih lembut,
+  menu samping tidak lagi hitam pekat, dan kartu dasbor tanpa garis kotak-kotak.
+  Proyek lama tidak berubah; untuk mengambilnya, salin `public/css/app.css`.
 
 ## [1.4.2] - 2026-12-26
 

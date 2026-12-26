@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Account;
 
 use App\Support\ActivityLog;
+use App\Support\DeleteAccount;
+use App\Support\SocialAccounts;
+use Exora\Auth\OAuth\SocialLogin;
 use Exora\Auth\TwoFactor;
 use Exora\Http\Request;
 use Exora\Http\Response;
@@ -10,7 +13,7 @@ use Exora\View\View;
 
 class SecurityController extends AccountController
 {
-    public function show(TwoFactor $twoFactor): View
+    public function show(TwoFactor $twoFactor, SocialLogin $social): View
     {
         $enabled = $twoFactor->enabled($this->user());
 
@@ -18,6 +21,8 @@ class SecurityController extends AccountController
             'twoFactor' => $enabled,
             'showTwoFactor' => $enabled || $twoFactor->available(),
             'backupCodes' => (array) session('backup_codes', []),
+            'services' => $social->enabled(),
+            'connected' => $social->enabled() === [] ? [] : SocialAccounts::of($this->user()->getAuthIdentifier()),
         ]);
     }
 
@@ -56,21 +61,8 @@ class SecurityController extends AccountController
         $this->confirmPassword($request, 'delete_password');
 
         $user = $this->user();
-        $id = $user->getAuthIdentifier();
-        $email = $user->email;
-        $avatar = $user->avatar;
-
-        $twoFactor->disable($user);
         $this->guard()->logout();
-        ActivityLog::forget($id);
-        $this->table((string) config('auth.remember_table', 'remember_tokens'))->where('user_id', '=', $id)->delete();
-        $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $email)->delete();
-        $this->table((string) config('auth.verification_table', 'email_verification_tokens'))->where('email', '=', $email)->delete();
-        $this->table((string) config('auth.table', 'users'))->where('id', '=', $id)->delete();
-
-        if (is_string($avatar) && $avatar !== '') {
-            storage()->delete($avatar);
-        }
+        DeleteAccount::delete($user, $twoFactor);
 
         return $this->back('/login', __('Your account has been deleted.'));
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Auth;
 
+use Exora\Auth\OAuth\SocialLogin;
 use Exora\Core\Application;
 use Exora\Core\ServiceProvider;
 use Exora\Database\DatabaseManager;
@@ -99,6 +100,16 @@ class AuthServiceProvider extends ServiceProvider
                 filter_var($app->config('auth.two_factor', false), FILTER_VALIDATE_BOOLEAN),
                 (string) $app->config('auth.two_factor_table', 'two_factor_secrets'),
             );
+        });
+
+        $this->app->singleton(SocialLogin::class, function (Application $app): SocialLogin {
+            $session = $app->make(Session::class);
+
+            if (!$session instanceof Session) {
+                throw new \RuntimeException('Session is not available. Register SessionServiceProvider.');
+            }
+
+            return new SocialLogin($session, (array) $app->config('auth.social', []), (string) $app->config('app.url', ''));
         });
 
         $this->app->singleton(AuthManager::class, function (Application $app): AuthManager {

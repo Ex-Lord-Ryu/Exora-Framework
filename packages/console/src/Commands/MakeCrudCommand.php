@@ -43,7 +43,21 @@ class MakeCrudCommand extends Command
         'Deleted.' => 'Terhapus.',
         'Yes' => 'Ya',
         'No' => 'Tidak',
+        'Search' => 'Cari',
+        'Nothing found.' => 'Tidak ditemukan.',
     ];
+
+    /**
+     * @param bool $admin "make:admin": the pages live under /admin, for
+     *                    administrators only, with search and sorting
+     */
+    public function __construct(private readonly bool $admin = false)
+    {
+        if ($admin) {
+            $this->name = 'make:admin';
+            $this->description = 'Create administrator pages for a model: list with search and sorting, add, change, delete';
+        }
+    }
 
     public function handle(Input $input, Output $output): int
     {
@@ -51,7 +65,7 @@ class MakeCrudCommand extends Command
         $reserved = ['Class', 'Function', 'List', 'Array', 'Default', 'Interface', 'Trait', 'Enum', 'Namespace', 'New', 'Public', 'Private', 'Static', 'Switch', 'Match', 'Print', 'Echo'];
 
         if (preg_match('/^[A-Z][A-Za-z0-9]{0,50}$/', $class) !== 1 || in_array($class, $reserved, true)) {
-            $output->error('Usage: php exora make:crud <Name> [field:type ...] [--api] [--public]');
+            $output->error($this->admin ? 'Usage: php exora make:admin <Name> [field:type ...]' : 'Usage: php exora make:crud <Name> [field:type ...] [--api] [--public]');
             $output->writeln('Types: ' . implode(', ', CrudField::TYPES) . '. Add "?" when it may be empty: note:text?');
 
             return 1;
@@ -73,6 +87,15 @@ class MakeCrudCommand extends Command
         $public = $input->hasOption('public');
         $accounts = $exists('database/migrations/2026_12_23_000001_create_users_table.php') || $exists('routes/auth.php');
 
+        if ($this->admin && ($api || $public || !$exists('routes/admin.php'))) {
+            $output->error(Locale::choose(
+                'make:admin membuat halaman untuk admin: tidak bisa dengan --api atau --public, dan proyek perlu routes/admin.php (lihat panduan upgrade).',
+                'make:admin creates pages for administrators: not with --api or --public, and the project needs routes/admin.php (see the upgrade guide).',
+            ));
+
+            return 1;
+        }
+
         // Without a login, anyone could change the data: only on request.
         if (!$public && !$accounts) {
             $output->error(Locale::choose(
@@ -85,11 +108,13 @@ class MakeCrudCommand extends Command
 
         $table = Str::plural(Str::snake($class));
         $uri = str_replace('_', '-', $table);
+        // Pages for administrators live apart, in the address and on disk.
+        $prefix = $this->admin ? 'admin/' : '';
         $names = [
             '%Class%' => $class,
             '%table%' => $table,
-            '%uri%' => $uri,
-            '%views%' => $table,
+            '%uri%' => $prefix . $uri,
+            '%views%' => $prefix . $table,
             '%one%' => lcfirst($class),
             '%many%' => lcfirst(Str::studly($table)),
             '%one_snake%' => Str::snake($class),
@@ -102,7 +127,7 @@ class MakeCrudCommand extends Command
             $names['%many%'] .= 'List';
         }
 
-        $routes = $api ? 'routes/api.php' : 'routes/web.php';
+        $routes = $this->admin ? 'routes/admin.php' : ($api ? 'routes/api.php' : 'routes/web.php');
         $files = $this->files($names, $fields, $api, $public);
         $migrations = glob($app->basePath("database/migrations/*_create_{$table}_table.php")) ?: [];
         $taken = [...array_filter(array_keys($files), $exists), ...$migrations];
@@ -113,8 +138,8 @@ class MakeCrudCommand extends Command
             return 1;
         }
 
-        if (str_contains((string) file_get_contents($app->basePath($routes)), "resource('" . ($api ? 'api/' : '') . "{$uri}'")) {
-            $taken[] = "{$routes}: /{$uri}";
+        if (str_contains((string) file_get_contents($app->basePath($routes)), "resource('" . ($api ? 'api/' : '') . "{$names['%uri%']}'")) {
+            $taken[] = "{$routes}: /{$names['%uri%']}";
         }
 
         // All or nothing: nothing of yours is overwritten.
@@ -150,9 +175,14 @@ class MakeCrudCommand extends Command
 
         $output->newLine();
         $output->success(Locale::choose('Selesai. Jalankan: php exora migrate', 'Done. Run: php exora migrate'));
-        $output->writeln(($api ? '/api/' : '/') . $uri);
+        $output->writeln(($api ? '/api/' : '/') . $names['%uri%']);
 
-        if ($public) {
+        if ($this->admin) {
+            $output->writeln(Locale::choose(
+                'Hanya admin yang bisa membukanya. Menambah admin: php exora admin:add <email>',
+                'Only administrators can open it. To add one: php exora admin:add <email>',
+            ));
+        } elseif ($public) {
             $output->writeln(Locale::choose(
                 'Perhatian: tanpa login, siapa pun bisa menambah, mengubah, dan menghapus data ini.',
                 'Careful: without a login, anyone can add, change, and delete this data.',
@@ -205,8 +235,11 @@ class MakeCrudCommand extends Command
                 '%layout%' => $panel ? 'layouts.panel' : 'layouts.public',
                 '%wrapper%' => $panel ? 'panel__page' : 'container page',
             ];
-            $files["app/Http/Controllers/{$class}Controller.php"] = strtr(CrudStubs::controller(), $names + $values);
-            $files["resources/views/{$names['%views%']}/index.exo.php"] = strtr(strtr(CrudStubs::index(), $layout + [
+            $files["app/Http/Controllers/{$class}Controller.php"] = strtr(
+                $this->admin ? CrudStubs::adminController() : CrudStubs::controller(),
+                $names + $values + ($this->admin ? $this->listing($names, $fields) : []),
+            );
+            $files["resources/views/{$names['%views%']}/index.exo.php"] = strtr(strtr($this->admin ? $this->adminIndex($names, $fields) : CrudStubs::index(), $layout + [
                 // The panel layout shows the message itself.
                 '%status%' => $panel ? '' : "        @if(session('status'))\n            @include('components.alert', ['message' => session('status')])\n        @endif\n",
                 '%headings%' => $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\">{{ __('{$f->label()}') }}</th>", 28),
@@ -225,6 +258,50 @@ class MakeCrudCommand extends Command
         }
 
         return $files;
+    }
+
+    /**
+     * The parts of the administrator's list that depend on the fields.
+     *
+     * @param array<string, string> $names
+     * @param list<CrudField>       $fields
+     *
+     * @return array<string, string>
+     */
+    private function listing(array $names, array $fields): array
+    {
+        $text = array_values(array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email'], true)));
+        $search = '';
+
+        if ($text !== []) {
+            $conditions = implode('', array_map(
+                static fn (CrudField $f, int $i): string => ($i === 0 ? 'whereContains' : 'orWhereContains') . "('{$f->name}', \$search)->",
+                $text,
+                array_keys($text),
+            ));
+            $search = "\n        if (\$search !== '') {\n            \$query->where(function (\$query) use (\$search): void {\n                \$query->"
+                . substr($conditions, 0, -2) . ";\n            });\n        }\n";
+        }
+
+        return [
+            '%sortable%' => implode(', ', ["'id'", ...array_map(static fn (CrudField $f): string => "'{$f->name}'", $fields)]),
+            '%search%' => $search,
+        ];
+    }
+
+    /**
+     * @param array<string, string> $names
+     * @param list<CrudField>       $fields
+     */
+    private function adminIndex(array $names, array $fields): string
+    {
+        $headings = $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
+        $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email'], true));
+
+        return strtr(CrudStubs::adminIndex(), [
+            '%searchform%' => $searchable === [] ? '' : CrudStubs::searchForm(),
+            '%sortheadings%' => $headings,
+        ]);
     }
 
     /**
@@ -290,6 +367,20 @@ PHP, $names);
             'string', 'text', 'email' => "\$this->assertSame('{$first->sample(2)}', {$names['%Class%']}::findOrFail(\$id)->getAttribute('{$first->name}'));",
             default => "\$this->assertSame(1, {$names['%Class%']}::query()->count());",
         };
+
+        if ($this->admin) {
+            $signIn .= "\\Exora\\Database\\DB::table('users')->update(['role' => 'admin']);\n        ";
+            $guest .= strtr(<<<'PHP'
+    public function test_only_administrators_get_in(): void
+    {
+        $this->get('/register');
+        $this->post('/register', ['name' => 'Test', 'email' => 'test@example.test', 'password' => 'secret123!', 'password_confirmation' => 'secret123!']);
+        $this->assertSame(403, $this->get('/%uri%')->getStatusCode());
+    }
+
+
+PHP, $names);
+        }
 
         return strtr(CrudStubs::test(), $names + [
             '%guest%' => $guest,
@@ -359,6 +450,10 @@ PHP;
                 $guard .= ", 'verified'";
             }
 
+            if ($this->admin) {
+                $guard .= ", 'admin'";
+            }
+
             $line = "\\Exora\\Http\\Route::group(['middleware' => [{$guard}]], function (): void {\n    {$line}\n});";
         }
 
@@ -379,7 +474,10 @@ PHP;
     {
         $catalog = new Catalog(app()->basePath());
         $keys = [$names['%Title%'], $names['%Titles%'], ...array_map(static fn (CrudField $f): string => $f->label(), $fields)];
-        $keys = array_values(array_unique([...$keys, ...array_keys(self::INDONESIAN)]));
+        $words = array_keys(self::INDONESIAN);
+        // Only the administrator's list has a search box.
+        $words = $this->admin ? $words : array_diff($words, ['Search', 'Nothing found.']);
+        $keys = array_values(array_unique([...$keys, ...$words]));
 
         foreach ($catalog->locales() as $locale) {
             $lines = $catalog->read($locale);
@@ -423,6 +521,18 @@ PHP;
 
         $code = (string) file_get_contents($path);
         $link = "@include('components.nav-link', ['href' => '/{$names['%uri%']}', 'label' => __('{$names['%Titles%']}')])";
+
+        if ($this->admin) {
+            $code = (string) preg_replace_callback(
+                '/^([ \t]*)\{\{-- make:admin adds links here --\}\}/m',
+                static fn (array $match): string => $match[1] . $link . (str_contains($code, "\r\n") ? "\r\n" : "\n") . $match[0],
+                $code,
+                1,
+            );
+            file_put_contents($path, $code);
+
+            return;
+        }
 
         $code = (string) preg_replace_callback(
             '/^([ \t]*)@include\(\'components\.nav-link\', \[\'href\' => \'\/dashboard\'.*?(\R)/m',

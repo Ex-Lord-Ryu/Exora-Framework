@@ -1,5 +1,15 @@
 # Upgrade
 
+## Dari 1.4.2 ke 1.5.0
+
+```
+composer update exora/exora
+```
+
+Proyek lama tetap berjalan tanpa diubah. Tampilan baru, tema, dan halaman admin ada di berkas proyek, jadi salin dari proyek 1.5.0 bila mau memakainya. Untuk halaman admin: `database/migrations/2026_12_23_000007_add_role_to_users_table.php` (lalu `php exora migrate`), `routes/admin.php` dan baris `require`-nya di `routes/auth.php`, alias `'admin'` di `bootstrap/http.php`, `app/Http/Controllers/Admin`, `app/Support/DeleteAccount.php`, `resources/views/admin`, menu di `layouts/panel.exo.php`, teks di `lang/`, dan bagian "Admin pages" di `public/css/app.css`.
+
+Untuk masuk dengan Google/GitHub: `config/auth.php` (bagian `social`), `database/migrations/2026_12_23_000008_create_social_accounts_table.php`, `app/Support/SocialAccounts.php`, `app/Http/Controllers/Auth/SocialController.php`, route `/auth/...` dan `/account/social/...`, `resources/views/auth/social.exo.php` beserta `@include` di halaman masuk dan daftar, bagian "Connected accounts" di halaman Keamanan, teks di `lang/`, dan panggilan `SocialAccounts::forget` di `PasswordResetController` dan `DeleteAccount`.
+
 ## Dari 1.4.1 ke 1.4.2
 
 ```

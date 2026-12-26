@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Exora\Console;
 
+use Exora\Console\Commands\AdminCommand;
 use Exora\Console\Commands\ConfigCacheCommand;
 use Exora\Console\Commands\DbBackupCommand;
 use Exora\Console\Commands\DbTableCommand;
@@ -154,6 +155,7 @@ class Kernel
             new MakeNotificationCommand(),
             new NotificationTableCommand(),
             new MakeCrudCommand(),
+            new MakeCrudCommand(admin: true),
             new MakeRequestCommand(),
             new MakePolicyCommand(),
             new MakeFactoryCommand(),
@@ -167,6 +169,8 @@ class Kernel
             new RouteCacheCommand(),
             new RouteClearCommand(),
             new TwoFactorDisableCommand(),
+            new AdminCommand(),
+            new AdminCommand(grant: false),
             new TinkerCommand(),
             new VibeEnableCommand(),
             new VibeDisableCommand(),
