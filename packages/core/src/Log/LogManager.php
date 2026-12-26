@@ -57,6 +57,10 @@ class LogManager
             $this->app->basePath('storage' . DIRECTORY_SEPARATOR . 'logs'),
         );
 
-        return new FileLogger($directory, (string) $this->app->config('logging.level', 'debug'));
+        return new FileLogger(
+            $directory,
+            (string) $this->app->config('logging.level', 'debug'),
+            days: (int) $this->app->config('logging.days', 0),
+        );
     }
 }

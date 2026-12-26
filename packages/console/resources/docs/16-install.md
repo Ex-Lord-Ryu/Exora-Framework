@@ -153,3 +153,20 @@ server {
 ```
 
 Di produksi isi juga `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_URL` sesuai alamat situs.
+
+### Di belakang Cloudflare atau load balancer
+
+Semua pengunjung tampak beralamat sama, yaitu alamat proxy, sehingga batas percobaan login dipakai bersama. Sebutkan proxy yang dipercaya:
+
+```ini
+# Alamat atau rentang, dipisah koma
+TRUSTED_PROXIES=10.0.0.0/8
+```
+
+Alamat pengunjung lalu dibaca dari `X-Forwarded-For`, dan header `X-Forwarded-*` dari pihak lain dibuang. `TRUSTED_PROXIES=*` mempercayai siapa pun yang tersambung; pakai hanya bila server memang tidak bisa dihubungi selain lewat proxy. Cloudflare menerbitkan daftar rentang alamatnya di https://www.cloudflare.com/ips/.
+
+Proyek dari 1.4.1 atau sebelumnya: tambahkan `'trusted_proxies' => env('TRUSTED_PROXIES', ''),` di `config/app.php`.
+
+### Log
+
+Log ditulis per hari di `storage/logs`. `LOG_DAYS=14` menghapus yang lebih lama; `0` menyimpan semuanya. Proyek lama: tambahkan `'days' => (int) (env('LOG_DAYS') ?? 14),` di `config/logging.php`.

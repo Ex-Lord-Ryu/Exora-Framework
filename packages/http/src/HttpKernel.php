@@ -121,6 +121,7 @@ class HttpKernel
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $config = fn (string $key, mixed $default): mixed => $this->app->has('config') ? $this->app->config($key, $default) : $default;
+        $request = TrustedProxies::apply($request, $config('app.trusted_proxies', '') ?: []);
         $cors = new Cors((array) $config('cors', []));
         $response = $cors->preflight($request) ?? $cors->apply($request, $this->dispatch($request));
 

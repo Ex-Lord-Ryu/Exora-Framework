@@ -10,6 +10,9 @@ return [
     // Languages a visitor may switch to; each needs lang/{code}.php.
     'locales' => explode(',', (string) (env('APP_LOCALES') ?: 'id,en')),
     'key' => env('APP_KEY', ''),
+    // Proxies in front of the site (Cloudflare, a load balancer): their
+    // addresses or ranges, comma separated, or "*" for whoever connects.
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
     // Times shown and stored, e.g. Asia/Jakarta.
     'timezone' => env('APP_TIMEZONE') ?: 'UTC',
     // Strict types in your own PHP files, including the ones "make:" writes.

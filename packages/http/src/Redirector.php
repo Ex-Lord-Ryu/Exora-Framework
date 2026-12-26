@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Exora\Http;
 
+use Exora\Core\Application;
 use Exora\Http\Router\Router;
+use Psr\Http\Message\ServerRequestInterface;
 
 class Redirector
 {
@@ -29,10 +31,42 @@ class Redirector
         return Response::redirect($this->router->url($name, $parameters), $status, $headers);
     }
 
+    /**
+     * To the page the visitor came from, when it is one of this site's. The
+     * Referer header is the sender's to write, so anything else is ignored.
+     */
     public function back(string $fallback = '/', int $status = 302): Response
     {
-        $referer = $_SERVER['HTTP_REFERER'] ?? null;
+        $app = Application::getInstance();
+        $request = $app !== null && $app->has(ServerRequestInterface::class) ? $app->make(ServerRequestInterface::class) : null;
+        $referer = $request instanceof ServerRequestInterface ? $request->getHeaderLine('Referer') : '';
 
-        return Response::redirect(is_string($referer) && $referer !== '' ? $referer : $fallback, $status);
+        return Response::redirect(
+            $request instanceof ServerRequestInterface && $this->isLocal($referer, $request) ? $referer : $fallback,
+            $status,
+        );
+    }
+
+    private function isLocal(string $url, ServerRequestInterface $request): bool
+    {
+        // Browsers read "\" as "/", which turns a path into another host.
+        if ($url === '' || str_contains($url, '\\') || preg_match('/[\x00-\x20]/', $url) === 1) {
+            return false;
+        }
+
+        if (str_starts_with($url, '/')) {
+            return !str_starts_with($url, '//');
+        }
+
+        $parts = parse_url($url);
+
+        if ($parts === false || isset($parts['user']) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) {
+            return false;
+        }
+
+        $uri = $request->getUri();
+
+        return strcasecmp($parts['host'] ?? '', $uri->getHost()) === 0
+            && ($parts['port'] ?? null) === $uri->getPort();
     }
 }

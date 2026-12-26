@@ -27,7 +27,7 @@ class SkeletonConfigTest extends TestCase
         $this->assertSame('sqlite', $database['default']);
         $this->assertStringEndsWith('database.sqlite', $database['connections']['sqlite']['database']);
         $this->assertSame(120, $this->load('session')['lifetime']);
-        $this->assertSame(['default' => 'file', 'level' => 'debug'], $this->load('logging'));
+        $this->assertSame(['default' => 'file', 'level' => 'debug', 'days' => 14], $this->load('logging'));
         $this->assertSame('claude-sonnet-5-5', $this->load('ai')['providers']['anthropic']['model']);
         $this->assertSame('gpt-4o-mini', $this->load('ai')['providers']['openai']['model']);
         $this->assertSame('log', $this->load('mail')['driver']);
@@ -47,7 +47,7 @@ class SkeletonConfigTest extends TestCase
         $this->assertSame('utf8mb4', $database['connections']['mysql']['charset']);
         $this->assertNull($database['connections']['mysql']['unix_socket']);
         $this->assertSame(120, $this->load('session')['lifetime']);
-        $this->assertSame(['default' => 'file', 'level' => 'debug'], $this->load('logging'));
+        $this->assertSame(['default' => 'file', 'level' => 'debug', 'days' => 14], $this->load('logging'));
     }
 
     public function test_variables_are_read(): void
@@ -66,7 +66,7 @@ class SkeletonConfigTest extends TestCase
         $this->assertSame('latin1', $mysql['charset']);
         $this->assertSame('/tmp/mysql.sock', $mysql['unix_socket']);
         $this->assertSame(30, $this->load('session')['lifetime']);
-        $this->assertSame(['default' => 'stderr', 'level' => 'error'], $this->load('logging'));
+        $this->assertSame(['default' => 'stderr', 'level' => 'error', 'days' => 14], $this->load('logging'));
 
         // A provider-specific model wins; AI_MODEL stays as the fallback.
         $providers = $this->load('ai')['providers'];

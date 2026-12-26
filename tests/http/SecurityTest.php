@@ -44,6 +44,17 @@ class SecurityTest extends TestCase
         $this->kernel = new HttpKernel($this->app, $router);
     }
 
+    public function test_the_kernel_applies_the_list_of_trusted_proxies(): void
+    {
+        $this->app->make(Router::class)->get('/ip', static fn (Request $request): string => $request->ip());
+        $config = $this->app->make('config');
+        $this->assertInstanceOf(Repository::class, $config);
+        $config->set('app.trusted_proxies', '10.0.0.1');
+        $request = (new Request('GET', 'http://shop.test/ip', ['REMOTE_ADDR' => '10.0.0.1']))->withHeader('X-Forwarded-For', '198.51.100.7');
+
+        $this->assertSame('198.51.100.7', (string) $this->kernel->handle($request)->getBody());
+    }
+
     protected function tearDown(): void
     {
         Application::setInstance(null);

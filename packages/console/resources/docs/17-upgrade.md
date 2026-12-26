@@ -1,5 +1,16 @@
 # Upgrade
 
+## Dari 1.4.1 ke 1.4.2
+
+```
+composer update exora/exora
+```
+
+Tidak ada migration baru.
+
+- `redirect()->back()` sekarang hanya kembali ke alamat di situs ini.
+- Di belakang reverse proxy atau Cloudflare: tambahkan `TRUSTED_PROXIES`, dan untuk membatasi log `LOG_DAYS`. Proyek lama perlu baris konfigurasinya, lihat panduan `16-install`. Tanpa baris itu perilakunya tetap seperti sebelumnya.
+
 ## Dari 1.4.0 ke 1.4.1
 
 ```
