@@ -6,6 +6,7 @@ namespace Exora\Console\Commands;
 
 use Exora\Ai\AiManager;
 use Exora\Ai\Contracts\AiProvider;
+use Exora\Ai\Http\HttpException;
 use Exora\Console\Input;
 use Exora\Console\Mcp\Tools;
 use Exora\Console\Output;
@@ -64,6 +65,10 @@ class VibeRunCommand extends VibeCommand
             return $this->work($request, $input, $output);
         } catch (\RuntimeException $e) {
             $output->error(Diff::visible($e->getMessage()));
+
+            if ($e instanceof HttpException && $e->status === 401) {
+                $this->explainRejectedKey($output);
+            }
 
             return 1;
         }
@@ -187,12 +192,50 @@ class VibeRunCommand extends VibeCommand
             ));
         }
 
+        $to = $this->host($name, $config);
+
         $output->comment(Locale::choose(
-            "Permintaanmu, file yang dibaca AI, dan skema database dikirim ke {$name} ({$model}). .env tidak.",
-            "Your request, the files the AI reads, and the database schema are sent to {$name} ({$model}). .env is not.",
+            "Permintaanmu, file yang dibaca AI, dan skema database dikirim ke {$to} ({$model}). .env tidak.",
+            "Your request, the files the AI reads, and the database schema are sent to {$to} ({$model}). .env is not.",
         ));
 
         return $manager->provider();
+    }
+
+    /**
+     * Where requests really go: a compatible service is not the provider the
+     * driver is named after.
+     *
+     * @param array<mixed> $config
+     */
+    private function host(string $name, array $config): string
+    {
+        $address = (string) ($config['base_url'] ?? '');
+
+        return (string) (parse_url($address, PHP_URL_HOST) ?: match ($config['driver'] ?? $name) {
+            'anthropic' => 'api.anthropic.com',
+            'openai' => 'api.openai.com',
+            default => $name,
+        });
+    }
+
+    private function explainRejectedKey(Output $output): void
+    {
+        $app = $this->app();
+        $manager = $app->has(AiManager::class) ? $app->make(AiManager::class) : null;
+
+        if (!$manager instanceof AiManager) {
+            return;
+        }
+
+        $name = $manager->getDefaultProvider();
+        $to = $this->host($name, (array) $app->config("ai.providers.{$name}", []));
+        $prefix = strtoupper($name);
+
+        $output->writeln(Locale::choose(
+            "Key ditolak oleh {$to}. Periksa {$prefix}_API_KEY, dan {$prefix}_BASE_URL bila key itu dari penyedia lain.",
+            "{$to} rejected the key. Check {$prefix}_API_KEY, and {$prefix}_BASE_URL if the key is from another service.",
+        ));
     }
 
     private function confirmed(Output $output, string $question): bool

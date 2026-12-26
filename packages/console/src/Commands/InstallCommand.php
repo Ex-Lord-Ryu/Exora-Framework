@@ -27,6 +27,7 @@ use Exora\Database\Schema;
  *   php exora install --preset=auth|web|api --db=sqlite|mysql|pgsql
  *   php exora install --db=mysql --create-db     create a missing database
  *   php exora install --lang=en --strict --git --vibe
+ *   php exora install --db=mysql --db-name=shop --db-user=shop --no-migrate
  *
  * For exora/installer, which asks first: --no-strict, --no-git, and
  * --no-ask-db (take the database settings as given).
@@ -39,7 +40,7 @@ class InstallCommand extends DatabaseCommand
 {
     protected string $name = 'install';
 
-    protected string $description = 'Set up a project (--preset, --db, --create-db, --lang, --strict, --git, --vibe)';
+    protected string $description = 'Set up a project (--preset, --db, --create-db, --migrate, --lang, --strict, --git, --vibe)';
 
     private const DATABASES = ['sqlite', 'mysql', 'pgsql'];
 
@@ -61,6 +62,7 @@ class InstallCommand extends DatabaseCommand
     {
         $interactive = !$input->hasOption('no-interaction') && !$input->hasOption('n') && ($this->interactive ?? $this->isTerminal());
         $this->ensureEnvFile();
+        $this->readEnvironment();
 
         $presets = $this->presets();
         $preset = $this->option($input, 'preset', ['auth', 'web', 'api']);
@@ -128,6 +130,8 @@ class InstallCommand extends DatabaseCommand
             false,
         )));
 
+        $migrate = $this->wantsMigration($input, $output, $interactive, $presets !== null, $manager, $driver);
+
         // Every question is answered; only now are files changed.
         $this->writeEnv($env + ($language === null ? [] : ['APP_LOCALE' => $language]));
 
@@ -146,9 +150,9 @@ class InstallCommand extends DatabaseCommand
             $this->makeStrict();
         }
 
-        $this->migrate($output, $manager);
+        $this->migrate($output, $manager, $migrate);
 
-        if ($interactive && $preset === 'auth' && $this->isLocal() && class_exists('Database\\Seeders\\DatabaseSeeder')) {
+        if ($interactive && $migrate && $preset === 'auth' && $this->isLocal() && class_exists('Database\\Seeders\\DatabaseSeeder')) {
             if ($this->ask($output, Locale::choose('Buat akun contoh? (y/t)', 'Create a sample account? (y/n)'), Locale::choose('t', 'n')) === 'y') {
                 (new SeedCommand())->handle($input, $output);
             }
@@ -156,13 +160,6 @@ class InstallCommand extends DatabaseCommand
 
         // Before Git, so the first commit has it.
         if ($vibe) {
-            // The application may have started before there was an .env.
-            $config = $this->app()->make('config');
-
-            if ($config instanceof Repository) {
-                $config->set('app.env', 'local');
-            }
-
             (new VibeEnableCommand())->handle($input, $output);
         }
 
@@ -175,6 +172,13 @@ class InstallCommand extends DatabaseCommand
             "Proyek siap ({$preset}, {$driver}). Jalankan: php exora serve",
             "The project is ready ({$preset}, {$driver}). Run: php exora serve",
         ));
+
+        if (!$migrate) {
+            $output->writeln(Locale::choose(
+                'Tabel belum dibuat. Sebelum dipakai: php exora migrate',
+                'The tables are not there yet. Before using it: php exora migrate',
+            ));
+        }
 
         if (!$chosen && $presets !== null) {
             $output->writeln(Locale::choose(
@@ -339,9 +343,10 @@ class InstallCommand extends DatabaseCommand
         }
 
         $env = null;
-        // Settings already given are tried first, and asked only if they fail.
-        $ask = $interactive && !$input->hasOption('no-ask-db');
-        $createAsked = $input->hasOption('create-db');
+        $given = $this->givenSettings($input);
+        // Choosing a server database is asking for one: create it when it is
+        // missing. Without anyone to ask, --create-db has to say so.
+        $createAsked = $interactive || $input->hasOption('create-db');
 
         // Bounded, so input that keeps failing can never loop for ever.
         for ($attempt = 1; $attempt <= 30; $attempt++) {
@@ -361,7 +366,7 @@ class InstallCommand extends DatabaseCommand
                 continue;
             }
 
-            $env ??= $this->settings($output, $driver, $current, $ask);
+            $env ??= ($driver === 'sqlite' ? [] : $given) + $this->settings($driver, $current);
             $config = $this->connection($driver, $env);
             $manager = new DatabaseManager(['default' => $driver, 'connections' => [$driver => $config]]);
 
@@ -379,7 +384,6 @@ class InstallCommand extends DatabaseCommand
                 $failure = $e;
             }
 
-            // --create-db is the consent when there is nobody to ask.
             if ($missing && $createAsked) {
                 $createAsked = false;
 
@@ -415,7 +419,7 @@ class InstallCommand extends DatabaseCommand
             } elseif ($action === 'credentials') {
                 $env = $this->askFor($output, ['DB_HOST', 'DB_PORT', 'DB_USERNAME', 'DB_PASSWORD'], $env);
             } elseif ($action === 'switch') {
-                [$driver, $env, $ask] = [$this->chooseDatabase($output, 'sqlite'), null, true];
+                [$driver, $env] = [$this->chooseDatabase($output, 'sqlite'), null];
             }
         }
 
@@ -509,9 +513,32 @@ class InstallCommand extends DatabaseCommand
     }
 
     /**
+     * --db-host and its like. There is no option for the password: it would
+     * stay in the terminal's history.
+     *
+     * @return array<string, string>
+     */
+    private function givenSettings(Input $input): array
+    {
+        $given = [];
+
+        foreach (['db-host' => 'DB_HOST', 'db-port' => 'DB_PORT', 'db-name' => 'DB_DATABASE', 'db-user' => 'DB_USERNAME'] as $option => $key) {
+            $value = $input->option($option);
+
+            if (is_string($value) && $value !== '') {
+                $given[$key] = $value;
+            }
+        }
+
+        return $given;
+    }
+
+    /**
+     * The values in .env, or the usual ones for this kind of database.
+     *
      * @return array<string, string> the .env lines for this database
      */
-    private function settings(Output $output, string $driver, string $current, bool $interactive): array
+    private function settings(string $driver, string $current): array
     {
         if ($driver === 'sqlite') {
             // A DB_DATABASE left from a server database is not a file name.
@@ -534,7 +561,7 @@ class InstallCommand extends DatabaseCommand
             $env[$key] = $value !== '' && ($same || $current === 'sqlite') ? $value : $default;
         }
 
-        return $interactive ? $this->askFor($output, array_keys($defaults), $env) : $env;
+        return $env;
     }
 
     /**
@@ -582,13 +609,65 @@ class InstallCommand extends DatabaseCommand
         ] + ($driver === 'mysql' ? ['charset' => 'utf8mb4'] : []);
     }
 
-    private function migrate(Output $output, DatabaseManager $manager): void
+    /**
+     * --migrate and --no-migrate answer; without anyone to ask, migrate. A
+     * server database that already holds tables is not touched unasked.
+     */
+    private function wantsMigration(Input $input, Output $output, bool $interactive, bool $firstSetup, DatabaseManager $manager, string $driver): bool
+    {
+        if ($input->hasOption('no-migrate')) {
+            return false;
+        }
+
+        if (!$interactive) {
+            return true;
+        }
+
+        if ($firstSetup && $driver !== 'sqlite' && $this->holdsTables($manager, $driver)) {
+            $output->comment(Locale::choose(
+                'Database ini sudah berisi tabel. Pastikan memang untuk proyek ini.',
+                'This database already holds tables. Make sure it is meant for this project.',
+            ));
+
+            return $this->confirm($output, Locale::choose('Tetap jalankan migrate?', 'Run the migrations anyway?'), false);
+        }
+
+        return $input->hasOption('migrate')
+            || $this->confirm($output, Locale::choose('Jalankan migrate sekarang?', 'Run the migrations now?'), true);
+    }
+
+    private function holdsTables(DatabaseManager $manager, string $driver): bool
+    {
+        $schema = $driver === 'mysql' ? 'database()' : 'current_schema()';
+        $statement = $manager->connection()->pdo()->query("select count(*) from information_schema.tables where table_schema = {$schema}");
+
+        return $statement !== false && (int) $statement->fetchColumn() > 0;
+    }
+
+    /**
+     * The application may have started before there was an .env, and would
+     * then still think it runs in production.
+     */
+    private function readEnvironment(): void
+    {
+        $config = $this->app()->make('config');
+
+        if ($config instanceof Repository) {
+            $config->set('app.env', (string) Dotenv::get('APP_ENV', 'production'));
+        }
+    }
+
+    private function migrate(Output $output, DatabaseManager $manager, bool $run): void
     {
         // Migrations use the Schema facade, so it must point at the new database.
         DB::setManager($manager);
         Schema::setManager($manager);
         Model::setConnectionResolver($manager);
         $this->app()->instance(DatabaseManager::class, $manager);
+
+        if (!$run) {
+            return;
+        }
 
         $ran = (new Migrator($manager->connection(), $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations')))->run();
 

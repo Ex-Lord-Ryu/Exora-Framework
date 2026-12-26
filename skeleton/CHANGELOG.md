@@ -7,6 +7,17 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-26
+
+### Ditambah
+
+- `public/.htaccess` untuk Apache (Laragon, XAMPP, cPanel).
+- `ANTHROPIC_BASE_URL` dan `ANTHROPIC_AUTH` di `config/ai.php`.
+
+### Diubah
+
+- Blok AI di `.env.example` dikelompokkan per penyedia.
+
 ## [1.4.0] - 2026-12-24
 
 ### Ditambah

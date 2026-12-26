@@ -99,7 +99,9 @@ class AiManager
                 $http,
                 $apiKey,
                 $model !== '' ? $model : AnthropicProvider::DEFAULT_MODEL,
-                (string) ($config['base_url'] ?? 'https://api.anthropic.com'),
+                // An empty value in .env means the official address.
+                (string) (($config['base_url'] ?? '') ?: 'https://api.anthropic.com'),
+                bearer: ($config['auth'] ?? '') === 'bearer',
             );
         }
 
@@ -108,7 +110,7 @@ class AiManager
                 $http,
                 $apiKey,
                 $model !== '' ? $model : OpenAiCompatibleProvider::DEFAULT_MODEL,
-                (string) ($config['base_url'] ?? 'https://api.openai.com/v1'),
+                (string) (($config['base_url'] ?? '') ?: 'https://api.openai.com/v1'),
             );
         }
 

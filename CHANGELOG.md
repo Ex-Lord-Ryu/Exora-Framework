@@ -6,6 +6,28 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-26
+
+### Diubah
+
+- `php exora install`: jenis database cukup dipilih; host, port, user, dan
+  password ditanya hanya bila koneksi gagal. Database yang belum ada langsung
+  dibuat, dan migrate ditanyakan (`--migrate`, `--no-migrate`).
+- `php exora vibe` menyebut alamat tujuan sebelum mengirim data.
+
+### Ditambah
+
+- `--db-host`, `--db-port`, `--db-name`, `--db-user`.
+- `ANTHROPIC_BASE_URL` dan `ANTHROPIC_AUTH` untuk penyedia yang kompatibel.
+- Panduan menjalankan di Apache dan nginx; peringatan `doctor` bila
+  `public/.htaccess` tidak ada.
+
+### Diperbaiki
+
+- Apache menjawab 404 untuk semua route selain `/`: skeleton tidak punya
+  `public/.htaccess`.
+- Akun contoh tidak dibuat lewat `exora new` walau `APP_ENV=local`.
+
 ## [1.4.0] - 2026-12-24
 
 Panduan pindah dari 1.3.x: `packages/console/resources/docs/17-upgrade.md`.

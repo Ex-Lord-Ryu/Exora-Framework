@@ -205,8 +205,8 @@ class InstallCommandTest extends TestCase
     public function test_a_failed_connection_offers_another_database(): void
     {
         $this->unreachable();
-        // Language, kind, MySQL, host, port, name, user, password; then "another database", SQLite.
-        [$code, $output] = $this->answer("\n2\n2\n127.0.0.1\n1\ntoko\nroot\n\n4\n1\n");
+        // Language, kind, MySQL; it fails; then "another database", SQLite.
+        [$code, $output] = $this->answer("\n2\n2\n4\n1\n", '--db-port=1', '--db-name=toko');
 
         $this->assertSame(0, $code, $output);
         $this->assertStringContainsString('(web, sqlite)', $output);
@@ -217,7 +217,7 @@ class InstallCommandTest extends TestCase
     public function test_running_out_of_answers_quits_without_changing_anything(): void
     {
         $this->unreachable();
-        [$code, $output] = $this->answer("\n2\n2\n127.0.0.1\n1\ntoko\nroot\n\n");
+        [$code, $output] = $this->answer("\n2\n2\n", '--db-port=1', '--db-name=toko');
 
         $this->assertSame(1, $code, $output);
         $this->assertStringContainsString('Tidak ada yang diubah', $output);
@@ -254,11 +254,21 @@ class InstallCommandTest extends TestCase
             $this->assertSame(1, $code, $output);
             $this->assertStringContainsString('--create-db', $output);
 
-            // Language, kind, database, the five settings as they are, then Enter: create.
+            // Language, kind, database: choosing it is enough to have it made.
             Dotenv::clear();
-            [$code, $output] = $this->answer("\n2\n{$number}\n\n\n\n\n\n\n");
+            [$code, $output] = $this->answer("\n2\n{$number}\n");
             $this->assertSame(0, $code, $output);
             $this->assertStringContainsString("Database \"{$name}\" dibuat", $output);
+            $this->assertStringNotContainsString('DB_HOST', $output);
+            $this->assertStringNotContainsString('Database belum ada', $output);
+
+            // It now holds tables: a first setup asks before touching it again.
+            $this->restorePresets();
+            Dotenv::clear();
+            [$code, $output] = $this->answer("\n2\n{$number}\n");
+            $this->assertSame(0, $code, $output);
+            $this->assertStringContainsString('sudah berisi tabel', $output);
+            $this->assertStringContainsString('php exora migrate', $output);
 
             // Existing: connects, creates nothing.
             [$code, $output] = $this->command(new InstallCommand(interactive: false), '--create-db');
@@ -290,6 +300,11 @@ class InstallCommandTest extends TestCase
         DatabaseCreator::create(['driver' => 'mysql', 'database' => 'a"b']);
     }
 
+    private function restorePresets(): void
+    {
+        $this->copy(dirname(__DIR__, 2) . '/skeleton/install', $this->base . '/install');
+    }
+
     private function unreachable(): void
     {
         if (!extension_loaded('pdo_mysql')) {
@@ -300,14 +315,14 @@ class InstallCommandTest extends TestCase
     /**
      * @return array{int, string}
      */
-    private function answer(string $answers): array
+    private function answer(string $answers, string ...$arguments): array
     {
         $stream = fopen('php://memory', 'r+b');
         $this->assertNotFalse($stream);
         fwrite($stream, $answers);
         rewind($stream);
 
-        return $this->command(new InstallCommand($stream, true));
+        return $this->command(new InstallCommand($stream, true), ...$arguments);
     }
 
     public function test_new_projects_have_no_strict_types_unless_asked(): void
@@ -400,7 +415,7 @@ class InstallCommandTest extends TestCase
     {
         $stream = fopen('php://memory', 'r+b');
         $this->assertNotFalse($stream);
-        [$code, $output] = $this->command(new InstallCommand($stream, true), '--preset=web', '--lang=en', '--db=sqlite', '--no-strict', '--no-git', '--no-vibe', '--no-ask-db');
+        [$code, $output] = $this->command(new InstallCommand($stream, true), '--preset=web', '--lang=en', '--db=sqlite', '--no-strict', '--no-git', '--no-vibe', '--migrate');
 
         $this->assertSame(0, $code, $output);
         $this->assertStringNotContainsString('?', $output);
@@ -414,6 +429,28 @@ class InstallCommandTest extends TestCase
         $this->assertSame(0, $code, $output);
         $this->assertStringContainsString('exora:vibe:start', (string) file_get_contents($this->base . '/AGENTS.md'));
         $this->assertFileExists($this->base . '/.mcp.json');
+    }
+
+    public function test_a_new_project_gets_its_sample_account(): void
+    {
+        ob_start();
+        // Language, kind, database, strict, repository, assistants, migrate, sample account.
+        [$code, $output] = $this->answer("1\n1\n1\nn\nn\nn\ny\ny\n");
+        $printed = (string) ob_get_clean();
+
+        $this->assertSame(0, $code, $output);
+        $this->assertMatchesRegularExpression('/Password: [a-f0-9]{12}/', $printed);
+        $this->boot();
+        $this->assertSame(1, DB::table('users')->count());
+    }
+
+    public function test_migrating_can_be_left_for_later(): void
+    {
+        [$code, $output] = $this->command(new InstallCommand(interactive: false), '--no-migrate');
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('php exora migrate', $output);
+        $this->assertStringNotContainsString('Migrated:', $output);
     }
 
     public function test_errors_have_advice(): void

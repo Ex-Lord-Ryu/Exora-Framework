@@ -46,6 +46,13 @@ class DoctorCommand extends DatabaseCommand
             $this->check($output, $folder, is_dir($path) && is_writable($path), Locale::choose('Buat foldernya dan beri izin tulis.', 'Create the folder and make it writable.'));
         }
 
+        if (!is_file($app->basePath('public/.htaccess'))) {
+            $this->warn($output, 'public/.htaccess', Locale::choose(
+                'Tanpa ini Apache hanya membuka halaman depan. Lihat panduan 16-install. Nginx tidak memerlukannya.',
+                'Without it Apache only opens the home page. See the 16-install guide. Nginx does not need it.',
+            ));
+        }
+
         $this->database($output, $driver);
         $this->redis($output);
 

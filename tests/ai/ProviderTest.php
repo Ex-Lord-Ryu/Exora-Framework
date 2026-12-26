@@ -87,6 +87,22 @@ class ProviderTest extends TestCase
         $this->assertSame(7, $response->outputTokens());
     }
 
+    public function test_a_compatible_service_gets_its_own_address_and_key_header(): void
+    {
+        $manager = new \Exora\Ai\AiManager(new \Exora\Core\Container\Container(), ['providers' => [
+            'proxy' => ['driver' => 'anthropic', 'api_key' => 'k', 'base_url' => 'https://proxy.test/anthropic', 'auth' => 'bearer'],
+            'empty' => ['driver' => 'anthropic', 'api_key' => 'k', 'base_url' => ''],
+        ]]);
+        $address = static fn (string $name): string => (string) (new \ReflectionMethod(AnthropicProvider::class, 'endpoint'))->invoke($manager->provider($name), '/v1/messages');
+        $headers = static fn (string $name): array => (array) (new \ReflectionMethod(AnthropicProvider::class, 'headers'))->invoke($manager->provider($name));
+
+        $this->assertSame('https://proxy.test/anthropic/v1/messages', $address('proxy'));
+        $this->assertSame('Bearer k', $headers('proxy')['Authorization']);
+        $this->assertArrayNotHasKey('x-api-key', $headers('proxy'));
+        $this->assertSame('https://api.anthropic.com/v1/messages', $address('empty'));
+        $this->assertSame('k', $headers('empty')['x-api-key']);
+    }
+
     public function test_anthropic_formats_tool_results_and_assistant_tool_use(): void
     {
         $http = new RecordingHttpClient();
