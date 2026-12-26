@@ -90,6 +90,10 @@ Date::parse($order->created_at)->ago();    // 3 hari yang lalu
 atau `datetime` sudah berupa `Date`. Zona waktu diatur `APP_TIMEZONE`
 (`config/app.php`, kunci `timezone`).
 
+## Halaman admin
+
+`php exora make:admin Product name:string price:integer` seperti `make:crud`, tetapi halamannya ada di `/admin/products`, hanya untuk admin, dengan pencarian dan urutan kolom. `php exora admin:add <email>` menunjuk admin. Lihat panduan Session & Auth.
+
 ## make:crud
 
 ```bash

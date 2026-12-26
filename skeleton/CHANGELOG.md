@@ -9,6 +9,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Panel admin: peran admin, halaman Pengguna, `php exora admin:add`, dan
+  `php exora make:admin`.
 - Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan
   `APP_THEME_PICKER`.
 

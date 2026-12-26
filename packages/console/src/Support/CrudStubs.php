@@ -175,6 +175,95 @@ class %Class%Controller
 PHP;
     }
 
+    public static function adminController(): string
+    {
+        return <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\%Class%Request;
+use App\Models\%Class%;
+use App\Support\ActivityLog;
+use Exora\Http\Request;
+use Exora\Http\Response;
+use Exora\View\View;
+
+class %Class%Controller
+{
+    public function index(Request $request): View
+    {
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
+        // Only these columns: the name goes into the query.
+        $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
+        $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
+        $query = %Class%::query()->orderBy($sort, $direction);
+%search%
+        return view('%views%.index', ['%many%' => $query->paginate(15), 'search' => $search, 'sort' => $sort, 'direction' => $direction]);
+    }
+
+    public function create(): View
+    {
+        return view('%views%.form', ['%one%' => new %Class%()]);
+    }
+
+    public function store(%Class%Request $request): Response
+    {
+        %Class%::create($this->values($request));
+
+        return $this->done(__('Saved.'));
+    }
+
+    public function edit(int $id): View
+    {
+        return view('%views%.form', ['%one%' => %Class%::findOrFail($id)]);
+    }
+
+    public function update(%Class%Request $request, int $id): Response
+    {
+        $%one% = %Class%::findOrFail($id);
+        $%one%->fill($this->values($request));
+        $%one%->save();
+
+        return $this->done(__('Saved.'));
+    }
+
+    public function destroy(int $id): Response
+    {
+        %Class%::findOrFail($id)->delete();
+
+        return $this->done(__('Deleted.'));
+    }
+
+    /**
+     * Only checked input reaches the database.
+     *
+     * @return array<string, mixed>
+     */
+    private function values(%Class%Request $request): array
+    {
+        $data = $request->validated();
+
+        return [
+            %values%
+        ];
+    }
+
+    private function done(string $message): Response
+    {
+        session()->flash('status', $message);
+        ActivityLog::record(auth('session')->user()->getAuthIdentifier(), 'admin_data', app(Request::class));
+
+        return Response::redirect('/%uri%');
+    }
+}
+
+PHP;
+    }
+
     public static function apiController(): string
     {
         return <<<'PHP'
@@ -290,6 +379,79 @@ PHP;
         @endif
     </div>
 @endsection
+
+EXO;
+    }
+
+    public static function adminIndex(): string
+    {
+        return <<<'EXO'
+@extends('%layout%')
+
+@section('title', __('%Titles%'))
+
+@section('content')
+    @php
+        $page = static fn (array $change): string => '/%uri%?' . http_build_query($change + ['q' => $search, 'sort' => $sort, 'dir' => $direction]);
+        $sorted = static fn (string $column): string => $page(['sort' => $column, 'dir' => $sort === $column && $direction === 'asc' ? 'desc' : 'asc']);
+        $mark = static fn (string $column): string => $sort !== $column ? '' : ($direction === 'asc' ? ' ▲' : ' ▼');
+    @endphp
+    <div class="%wrapper%">
+        <div class="crud__head">
+            <h2>{{ __('%Titles%') }}</h2>
+            <a class="button button--small" href="/%uri%/create">{{ __('Add') }}</a>
+        </div>
+%status%%searchform%
+        @if($%many%->total() === 0)
+            <p class="empty">{{ $search === '' ? __('No data yet.') : __('Nothing found.') }}</p>
+        @else
+            <div class="table" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+                <table>
+                    <thead>
+                        <tr>
+                            %sortheadings%
+                            <th scope="col">{{ __('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($%many% as $%one%)
+                            <tr>
+                                %cells%
+                                <td><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            @if($%many%->lastPage() > 1)
+                <nav class="pager" aria-label="{{ __('Pages') }}">
+                    @if($%many%->currentPage() > 1)
+                        <a class="button button--secondary button--small" href="{{ $page(['page' => $%many%->currentPage() - 1]) }}">{{ __('Previous') }}</a>
+                    @endif
+                    <span class="muted">{{ __('Page :page of :last', ['page' => $%many%->currentPage(), 'last' => $%many%->lastPage()]) }}</span>
+                    @if($%many%->hasMorePages())
+                        <a class="button button--secondary button--small" href="{{ $page(['page' => $%many%->currentPage() + 1]) }}">{{ __('Next') }}</a>
+                    @endif
+                </nav>
+            @endif
+        @endif
+    </div>
+@endsection
+
+EXO;
+    }
+
+    public static function searchForm(): string
+    {
+        return <<<'EXO'
+
+        <form class="search" method="get" action="/%uri%" role="search">
+            <div class="field__control">
+                <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search') }}" aria-label="{{ __('Search') }}">
+            </div>
+            <button type="submit" class="button button--secondary">{{ __('Search') }}</button>
+        </form>
 
 EXO;
     }

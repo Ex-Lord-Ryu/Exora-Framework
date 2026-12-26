@@ -346,9 +346,6 @@ class Builder
     }
 
     /**
-     * @param array<int|string, mixed> $bindings
-     */
-    /**
      * The column holds the text, whatever the letter case, on every database.
      * "%" and "_" in the text match as themselves.
      */
@@ -365,6 +362,9 @@ class Builder
         return $this->whereContains($column, $text, 'or');
     }
 
+    /**
+     * @param array<int|string, mixed> $bindings
+     */
     public function whereRaw(string $sql, array $bindings = [], string $boolean = 'and'): static
     {
         $this->wheres[] = [

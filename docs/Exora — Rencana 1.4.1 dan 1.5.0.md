@@ -165,3 +165,12 @@ Belum dijanjikan. Dipilih setelah Exora dipakai untuk satu aplikasi sungguhan.
 | Realtime (WebSocket/broadcast) | Butuh proses server terpisah; perlu rancangan sendiri                                     | besar  |
 
 Saran urutan: panel admin, OAuth, baru realtime.
+
+## 1.5.0: panel admin (tahap 3)
+
+Dua peran (`user` dan `admin`); berkas dibuatkan di proyek dan bisa diubah.
+
+- [x] Kolom `role`, middleware `admin`, `php exora admin:add` dan `admin:remove`.
+- [x] Halaman Pengguna: cari, jadikan atau cabut admin, hapus. Akun sendiri tidak bisa diubah, sehingga selalu ada admin.
+- [x] `php exora make:admin`: cari, urutkan kolom, halaman, tambah, ubah, hapus, menu, dan test.
+- [x] Perubahan data dari halaman admin tercatat di aktivitas.

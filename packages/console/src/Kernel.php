@@ -155,6 +155,7 @@ class Kernel
             new MakeNotificationCommand(),
             new NotificationTableCommand(),
             new MakeCrudCommand(),
+            new MakeCrudCommand(admin: true),
             new MakeRequestCommand(),
             new MakePolicyCommand(),
             new MakeFactoryCommand(),

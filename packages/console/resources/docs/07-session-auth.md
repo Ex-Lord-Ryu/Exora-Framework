@@ -168,3 +168,23 @@ Proyek yang dibuat sebelum 1.4: salin dari skeleton 1.4 migration
 `TwoFactorController`, view `auth/two-factor` dan `account/two-factor`, bagian
 2FA di halaman Keamanan, route-nya, dan perubahan `LoginController` serta
 `SecurityController`.
+
+## Admin
+
+Kolom `role` di tabel `users` berisi `user` atau `admin`. Admin pertama ditunjuk dari terminal:
+
+```bash
+php exora admin:add kamu@example.com
+php exora admin:remove orang@example.com
+```
+
+Halaman di bawah `/admin` hanya untuk admin (middleware `admin`, dipakai setelah `auth`). `/admin/users` mencari pengguna, memberi atau mencabut peran admin, dan menghapus akun. Akun sendiri tidak bisa diubah dari sana, sehingga selalu ada admin.
+
+Halaman admin untuk data sendiri:
+
+```bash
+php exora make:admin Product name:string price:integer
+php exora migrate
+```
+
+Hasilnya model, migration, controller, halaman (cari, urutkan kolom, tambah, ubah, hapus), route di `routes/admin.php`, menu, dan test. Semuanya berkas biasa yang bisa diubah.
