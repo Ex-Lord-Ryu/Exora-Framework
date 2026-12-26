@@ -108,7 +108,11 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Run tests
-        run: composer test
+        run: composer test -- --log-junit build/junit.xml
+
+      - name: Show the failed tests
+        if: failure()
+        run: php scripts/ci-annotate.php build/junit.xml
 
       - name: Create and use a new project
         shell: bash
