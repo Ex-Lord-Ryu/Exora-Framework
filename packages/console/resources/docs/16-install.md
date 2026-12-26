@@ -94,3 +94,62 @@ foto profil, tidak ikut.
 
 Menjalankan `database/seeders/DatabaseSeeder.php`. Seeder bawaan membuat akun
 `demo@example.com` dengan password acak, dan hanya bila `APP_ENV=local`.
+
+## Menjalankan di web server
+
+Arahkan *document root* ke folder `public/`, bukan folder proyek. Bila folder proyek yang dibuka, `.env` bisa diunduh siapa saja.
+
+`php exora serve` hanya untuk pengembangan.
+
+### Apache (Laragon, XAMPP, cPanel)
+
+`public/.htaccess` sudah ada di proyek baru. Proyek yang dibuat sebelum 1.4.1 belum punya; tanpa file itu semua alamat selain `/` menjawab 404. Buat `public/.htaccess`:
+
+```apache
+# For Apache (Laragon, XAMPP, cPanel). The document root must be this folder.
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Apache with CGI or FastCGI drops this header; API tokens need it.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Everything that is not a file goes to the application.
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+```
+
+Apache harus memuat `mod_rewrite` dan mengizinkan `.htaccess` (`AllowOverride All`).
+
+### Nginx
+
+```nginx
+server {
+    listen 80;
+    server_name toko.test;
+    root /var/www/toko/public;
+    index index.php;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    # Only index.php runs; other PHP files and hidden files are not served.
+    location ~ \.php$ { return 404; }
+    location ~ /\.(?!well-known) { deny all; }
+}
+```
+
+Di produksi isi juga `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_URL` sesuai alamat situs.
