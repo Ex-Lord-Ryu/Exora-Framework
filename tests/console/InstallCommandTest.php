@@ -337,7 +337,8 @@ class InstallCommandTest extends TestCase
         $this->assertSame(0, $code, $output);
 
         foreach ($files as $file) {
-            $this->assertSame(1, substr_count((string) file_get_contents($this->base . '/' . $file), "\ndeclare(strict_types=1);\n"), $file);
+            // Git on Windows checks files out with CRLF.
+            $this->assertSame(1, preg_match_all('/^declare\(strict_types=1\);\r?$/m', (string) file_get_contents($this->base . '/' . $file)), $file);
         }
 
         $this->assertStringContainsString("'strict' => true", (string) file_get_contents($this->base . '/config/app.php'));
