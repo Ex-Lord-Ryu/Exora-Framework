@@ -4,22 +4,22 @@ Berasal dari uji `exora new` oleh pengguna (MySQL, preset auth, Windows, PHP 8.4
 
 ## Temuan
 
-| # | Temuan | Penyebab | Letak |
-| --- | --- | --- | --- |
-| 1 | Akun contoh ditolak ("hanya dibuat bila APP_ENV=local") padahal `.env` berisi `local` | Aplikasi boot sebelum `.env` ada, sehingga `config('app.env')` masih `production`. Jenisnya sama dengan bug `--vibe` | framework |
-| 2 | Belasan pesan `Deprecated` sebelum pertanyaan pertama | `bin/exora` memuat autoload global Composer, sehingga berkas paket global lain ikut dimuat | installer |
-| 3 | Terlalu banyak pertanyaan database (host, port, nama, user, password) | Semua ditanya di awal | installer, framework |
-| 4 | Muncul "Error: Database belum ada" lalu menu 6 pilihan | Database baru dianggap kegagalan | framework |
-| 5 | Migrate langsung jalan tanpa ditanya | Tidak ada pertanyaannya | installer, framework |
-| 6 | Output Composer panjang menenggelamkan pertanyaan dan hasil | Diteruskan apa adanya | installer |
+| #   | Temuan                                                                                | Penyebab                                                                                                             | Letak                |
+| --- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1   | Akun contoh ditolak ("hanya dibuat bila APP_ENV=local") padahal `.env` berisi `local` | Aplikasi boot sebelum `.env` ada, sehingga `config('app.env')` masih `production`. Jenisnya sama dengan bug `--vibe` | framework            |
+| 2   | Belasan pesan `Deprecated` sebelum pertanyaan pertama                                 | `bin/exora` memuat autoload global Composer, sehingga berkas paket global lain ikut dimuat                           | installer            |
+| 3   | Terlalu banyak pertanyaan database (host, port, nama, user, password)                 | Semua ditanya di awal                                                                                                | installer, framework |
+| 4   | Muncul "Error: Database belum ada" lalu menu 6 pilihan                                | Database baru dianggap kegagalan                                                                                     | framework            |
+| 5   | Migrate langsung jalan tanpa ditanya                                                  | Tidak ada pertanyaannya                                                                                              | installer, framework |
+| 6   | Output Composer panjang menenggelamkan pertanyaan dan hasil                           | Diteruskan apa adanya                                                                                                | installer            |
 
 ## Hasil pemeriksaan menyeluruh (2026-12-26)
 
 ### Mendesak (1.4.1)
 
-- [ ] **`public/.htaccess` tidak ada.** Di Apache (Laragon, XAMPP, cPanel) semua route selain `/` menjawab 404. Terbukti: `exora-coba.test/login` 404. Perlu `.htaccess` di skeleton, panduan untuk proyek lama, dan pemeriksaan di `doctor`. Uji dengan Apache sungguhan, termasuk header `Authorization`.
-- [ ] Contoh konfigurasi nginx (`try_files`) dan panduan deploy: document root harus `public/`, supaya `.env` tidak bisa diunduh.
-- [ ] Akun contoh lewat `exora new`: terbukti nol user (lihat temuan 1).
+- [x] **`public/.htaccess` tidak ada.** Di Apache (Laragon, XAMPP, cPanel) semua route selain `/` menjawab 404. Terbukti: `exora-coba.test/login` 404. Perlu `.htaccess` di skeleton, panduan untuk proyek lama, dan pemeriksaan di `doctor`. Uji dengan Apache sungguhan, termasuk header `Authorization`.
+- [x] Contoh konfigurasi nginx (`try_files`) dan panduan deploy: document root harus `public/`, supaya `.env` tidak bisa diunduh.
+- [x] Akun contoh lewat `exora new`: terbukti nol user (lihat temuan 1).
 
 ### Penting sebelum dipakai di produksi
 
@@ -42,26 +42,26 @@ Berasal dari uji `exora new` oleh pengguna (MySQL, preset auth, Windows, PHP 8.4
 
 ## 1.4.1 dan installer 1.0.1: perbaikan
 
-- [ ] Akun contoh: setelah `.env` dibuat, `app.env` di konfigurasi ikut diperbarui (sekali, untuk vibe dan seeder). Test: `install` pada proyek tanpa `.env`, jawab `y`, akun ada.
-- [ ] `bin/exora` tidak lagi memuat autoload global; installer tidak punya dependensi.
-- [ ] Database: setelah jenis dipilih tidak ada pertanyaan lain. Bawaan `127.0.0.1`, port standar, user `root` (MySQL) atau `postgres`, password kosong, nama dari nama folder (`exora` bila nama folder tidak bisa dipakai).
-- [ ] Database belum ada: langsung dibuat, satu baris keterangan, tanpa pesan error.
-- [ ] Koneksi gagal (password salah, server mati): baru menu pemulihan yang sekarang.
-- [ ] Database sudah ada dan berisi tabel: beri tahu, dan bawaan migrate menjadi "tidak".
-- [ ] Tanya "Jalankan migrate sekarang?" (bawaan ya). Bila tidak: akun contoh tidak ditanya, dan pesan akhir menyebut `php exora migrate`.
-- [ ] Opsi untuk yang butuh: `--db-host`, `--db-port`, `--db-name`, `--db-user`, `--migrate`, `--no-migrate`. Password tidak lewat opsi (tersimpan di riwayat terminal).
+- [x] Akun contoh: setelah `.env` dibuat, `app.env` di konfigurasi ikut diperbarui (sekali, untuk vibe dan seeder). Test: `install` pada proyek tanpa `.env`, jawab `y`, akun ada.
+- [x] `bin/exora` tidak lagi memuat autoload global; installer tidak punya dependensi.
+- [x] Database: setelah jenis dipilih tidak ada pertanyaan lain. Bawaan `127.0.0.1`, port standar, user `root` (MySQL) atau `postgres`, password kosong, nama dari nama folder (`exora` bila nama folder tidak bisa dipakai).
+- [x] Database belum ada: langsung dibuat, satu baris keterangan, tanpa pesan error.
+- [x] Koneksi gagal (password salah, server mati): baru menu pemulihan yang sekarang.
+- [x] Database sudah ada dan berisi tabel: beri tahu, dan bawaan migrate menjadi "tidak".
+- [x] Tanya "Jalankan migrate sekarang?" (bawaan ya). Bila tidak: akun contoh tidak ditanya, dan pesan akhir menyebut `php exora migrate`.
+- [x] Opsi untuk yang butuh: `--db-host`, `--db-port`, `--db-name`, `--db-user`, `--migrate`, `--no-migrate`. Password tidak lewat opsi (tersimpan di riwayat terminal).
 
 ### Provider AI pihak ketiga
 
 Temuan: key penyedia pihak ketiga yang kompatibel dengan Anthropic dikirim ke `api.anthropic.com` dan ditolak (`invalid x-api-key`). `AiManager` sudah membaca `base_url`, tetapi `config/ai.php` di skeleton tidak menyediakannya.
 
-- [ ] `ANTHROPIC_BASE_URL` di `config/ai.php`, `.env.example`, dan panduan AI. Kosong = Anthropic asli. Diisi tanpa `/v1`.
-- [ ] Pemberitahuan sebelum data dikirim menyebut **alamat tujuan**, bukan hanya nama provider.
-- [ ] Pesan `401` menyebut alamat yang dipakai dan variabel yang perlu dicek.
-- [ ] Penyedia yang meminta `Authorization: Bearer` alih-alih `x-api-key`: sediakan pilihan.
+- [x] `ANTHROPIC_BASE_URL` di `config/ai.php`, `.env.example`, dan panduan AI. Kosong = Anthropic asli. Diisi tanpa `/v1`.
+- [x] Pemberitahuan sebelum data dikirim menyebut **alamat tujuan**, bukan hanya nama provider.
+- [x] Pesan `401` menyebut alamat yang dipakai dan variabel yang perlu dicek.
+- [x] Penyedia yang meminta `Authorization: Bearer` alih-alih `x-api-key`: sediakan pilihan.
 - [ ] Uji `php exora vibe` (termasuk pemakaian alat dan thinking) dengan minimal satu penyedia pihak ketiga; yang tidak didukung ditulis di panduan.
 
-- [ ] Blok AI di `.env.example` dikelompokkan per provider, diberi jarak dan komentar, supaya tidak salah isi:
+- [x] Blok AI di `.env.example` dikelompokkan per provider, diberi jarak dan komentar, supaya tidak salah isi:
 
 ```ini
 # ===== AI (optional) =====
@@ -81,7 +81,7 @@ OPENAI_MODEL=
 OPENAI_BASE_URL=
 ```
 
-- [ ] `config/ai.php`: nilai kosong di kedua `*_BASE_URL` berarti alamat resmi (`?:`, bukan bawaan `env()`).
+- [x] `config/ai.php`: nilai kosong di kedua `*_BASE_URL` berarti alamat resmi (`?:`, bukan bawaan `env()`).
 
 ## 1.5.0 dan installer 1.1.0: tampilan
 
@@ -112,10 +112,10 @@ Sasaran: terasa serapi `laravel new`.
 
 Belum dijanjikan. Dipilih setelah Exora dipakai untuk satu aplikasi sungguhan.
 
-| Fitur | Isi | Besar |
-| --- | --- | --- |
-| Panel admin otomatis | Lanjutan `make:crud`: daftar, cari, ubah, hapus dari model, hak akses lewat policy | sedang |
-| Login Google/GitHub (OAuth) | Tombol masuk, tautkan ke akun yang ada, tanpa mengambil alih akun hanya karena email sama | sedang |
-| Realtime (WebSocket/broadcast) | Butuh proses server terpisah; perlu rancangan sendiri | besar |
+| Fitur                          | Isi                                                                                       | Besar  |
+| ------------------------------ | ----------------------------------------------------------------------------------------- | ------ |
+| Panel admin otomatis           | Lanjutan `make:crud`: daftar, cari, ubah, hapus dari model, hak akses lewat policy        | sedang |
+| Login Google/GitHub (OAuth)    | Tombol masuk, tautkan ke akun yang ada, tanpa mengambil alih akun hanya karena email sama | sedang |
+| Realtime (WebSocket/broadcast) | Butuh proses server terpisah; perlu rancangan sendiri                                     | besar  |
 
 Saran urutan: panel admin, OAuth, baru realtime.
