@@ -27,7 +27,7 @@ class StorageLinkCommand extends Command
         $link = $app->basePath('public' . DIRECTORY_SEPARATOR . 'storage');
 
         if (file_exists($link) || is_link($link)) {
-            if (realpath($link) === realpath($target)) {
+            if ($this->isSameDirectory($link, $target)) {
                 $output->info(Locale::choose('public/storage sudah tersambung.', 'public/storage is already linked.'));
 
                 return 0;
@@ -59,6 +59,25 @@ class StorageLinkCommand extends Command
         ));
 
         return 0;
+    }
+
+    /**
+     * The same directory on disk. Windows can spell one path in several ways
+     * (short names, letter case), so the text alone is not enough.
+     */
+    private function isSameDirectory(string $link, string $target): bool
+    {
+        clearstatcache(true);
+
+        if (realpath($link) !== false && realpath($link) === realpath($target)) {
+            return true;
+        }
+
+        $first = @stat($link);
+        $second = @stat($target);
+
+        return $first !== false && $second !== false && $first['ino'] !== 0
+            && $first['ino'] === $second['ino'] && $first['dev'] === $second['dev'];
     }
 
     private function link(string $target, string $link): bool

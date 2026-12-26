@@ -18,6 +18,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 ### Diperbaiki
 
 - `redirect()->back()` mengikuti `Referer` ke situs mana pun.
+- Windows: `storage:link` yang dijalankan ulang bisa menganggap tautan yang
+  benar sebagai salah.
 
 ## [1.4.1] - 2026-12-26
 
