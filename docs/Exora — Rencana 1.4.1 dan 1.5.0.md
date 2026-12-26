@@ -180,4 +180,5 @@ Dua peran (`user` dan `admin`); berkas dibuatkan di proyek dan bisa diubah.
 - [x] Alur OAuth 2 dengan `state` sekali pakai dan PKCE di paket `auth`; tombol muncul hanya bila kredensial diisi.
 - [x] Email yang sama saja tidak membuka akun yang sudah ada; 2FA tetap diminta.
 - [x] Sambungkan (dengan password) dan putuskan dari halaman Keamanan; ganti password lewat email memutus sambungan.
-- [ ] Uji dengan akun Google dan GitHub sungguhan (butuh aplikasi OAuth milik pengguna).
+- [x] Uji dengan akun Google sungguhan: pengguna, 2026-12-26, berjalan normal.
+- [ ] Uji dengan akun GitHub sungguhan.
