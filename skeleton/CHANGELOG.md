@@ -7,6 +7,12 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-26
+
+### Ditambah
+
+- `TRUSTED_PROXIES` di `config/app.php`, dan `LOG_DAYS` (bawaan 14) di `config/logging.php`.
+
 ## [1.4.1] - 2026-12-26
 
 ### Ditambah

@@ -6,6 +6,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-26
+
+### Ditambah
+
+- `TRUSTED_PROXIES`: alamat pengunjung yang benar di belakang reverse proxy
+  atau Cloudflare.
+- `LOG_DAYS`: log harian yang sudah lama dihapus.
+- CI di Windows, dan uji proyek baru di belakang Apache.
+
+### Diperbaiki
+
+- `redirect()->back()` mengikuti `Referer` ke situs mana pun.
+- Windows: `storage:link` yang dijalankan ulang bisa menganggap tautan yang
+  benar sebagai salah.
+
 ## [1.4.1] - 2026-12-26
 
 ### Diubah

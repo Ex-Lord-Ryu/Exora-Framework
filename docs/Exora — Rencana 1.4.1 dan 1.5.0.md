@@ -23,15 +23,15 @@ Berasal dari uji `exora new` oleh pengguna (MySQL, preset auth, Windows, PHP 8.4
 
 ### Penting sebelum dipakai di produksi
 
-- [ ] **Belum ada pengaturan trusted proxy.** Di belakang reverse proxy atau Cloudflare semua pengunjung beralamat sama, sehingga batas percobaan login, daftar, dan lupa password dipakai bersama. `X-Forwarded-Proto` juga dipercaya dari siapa saja.
-- [ ] `redirect()->back()` memakai `Referer` apa adanya (bisa mengarah ke situs luar) dan membaca `$_SERVER`, bukan request.
-- [ ] Log harian di `storage/logs` tidak pernah dihapus: beri batas jumlah hari.
+- [x] **Belum ada pengaturan trusted proxy.** Di belakang reverse proxy atau Cloudflare semua pengunjung beralamat sama, sehingga batas percobaan login, daftar, dan lupa password dipakai bersama. `X-Forwarded-Proto` juga dipercaya dari siapa saja.
+- [x] `redirect()->back()` memakai `Referer` apa adanya (bisa mengarah ke situs luar) dan membaca `$_SERVER`, bukan request.
+- [x] Log harian di `storage/logs` tidak pernah dihapus: beri batas jumlah hari.
 
 ### Jaring pengaman
 
-- [ ] CI framework hanya Ubuntu. Tambahkan Windows.
-- [ ] Uji lewat Apache di CI, bukan hanya `php exora serve`.
-- [ ] Uji `install` mode interaktif sampai pertanyaan terakhir.
+- [x] CI framework hanya Ubuntu. Tambahkan Windows.
+- [x] Uji lewat Apache di CI, bukan hanya `php exora serve`.
+- [x] Uji `install` mode interaktif sampai pertanyaan terakhir.
 
 ### Sudah diperiksa dan baik
 

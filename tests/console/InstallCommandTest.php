@@ -196,7 +196,8 @@ class InstallCommandTest extends TestCase
         $this->assertSame(0, $code, $output);
         file_put_contents($this->base . '/storage/app/public/a.txt', 'isi');
         $this->assertSame('isi', file_get_contents($this->base . '/public/storage/a.txt'));
-        $this->assertSame(0, $this->command(new StorageLinkCommand())[0]);
+        [$code, $output] = $this->command(new StorageLinkCommand());
+        $this->assertSame(0, $code, $output . ' link=' . realpath($this->base . '/public/storage') . ' target=' . realpath($this->base . '/storage/app/public'));
 
         $link = $this->base . '/public/storage';
         PHP_OS_FAMILY === 'Windows' ? rmdir($link) : unlink($link);
@@ -337,7 +338,8 @@ class InstallCommandTest extends TestCase
         $this->assertSame(0, $code, $output);
 
         foreach ($files as $file) {
-            $this->assertSame(1, substr_count((string) file_get_contents($this->base . '/' . $file), "\ndeclare(strict_types=1);\n"), $file);
+            // Git on Windows checks files out with CRLF.
+            $this->assertSame(1, preg_match_all('/^declare\(strict_types=1\);\r?$/m', (string) file_get_contents($this->base . '/' . $file)), $file);
         }
 
         $this->assertStringContainsString("'strict' => true", (string) file_get_contents($this->base . '/config/app.php'));

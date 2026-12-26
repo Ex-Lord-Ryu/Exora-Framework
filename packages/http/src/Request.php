@@ -506,7 +506,8 @@ class Request implements ServerRequestInterface
 
     public function ip(): string
     {
-        return (string) ($this->serverParams['REMOTE_ADDR'] ?? '127.0.0.1');
+        // Set by TrustedProxies when the connection comes from a proxy.
+        return (string) ($this->getAttribute('client_ip') ?? $this->serverParams['REMOTE_ADDR'] ?? '127.0.0.1');
     }
 
     public function userAgent(): string

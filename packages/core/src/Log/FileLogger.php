@@ -30,6 +30,8 @@ class FileLogger extends AbstractLogger
         protected string $directory,
         protected string $minimumLevel = LogLevel::DEBUG,
         protected string $channel = 'exora',
+        // Daily files older than this many days are removed; 0 keeps them all.
+        protected int $days = 0,
     ) {
     }
 
@@ -57,7 +59,24 @@ class FileLogger extends AbstractLogger
             $this->formatException($context['exception'] ?? null),
         );
 
+        // Once a day is enough: when the day's file is about to be started.
+        if ($this->days > 0 && !is_file($this->path())) {
+            $this->prune();
+        }
+
         @file_put_contents($this->path(), $line, FILE_APPEND | LOCK_EX);
+    }
+
+    protected function prune(): void
+    {
+        $oldest = date('Y-m-d', time() - $this->days * 86400);
+        $pattern = '/^' . preg_quote($this->channel, '/') . '-(\d{4}-\d{2}-\d{2})\.log$/';
+
+        foreach (scandir($this->directory) ?: [] as $name) {
+            if (preg_match($pattern, $name, $match) === 1 && $match[1] < $oldest) {
+                @unlink(rtrim($this->directory, '/\\') . DIRECTORY_SEPARATOR . $name);
+            }
+        }
     }
 
     public function path(): string

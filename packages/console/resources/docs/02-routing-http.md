@@ -168,3 +168,11 @@ $fake = Http::fake(['https://api.example.com/*' => ['ok' => true]]);
 $fake->sent();   // method, url, headers, body
 Http::reset();
 ```
+
+## Kembali ke halaman sebelumnya
+
+```php
+return redirect()->back('/keranjang');
+```
+
+Hanya alamat di situs ini yang diikuti. `Referer` dari situs lain, atau yang kosong, diganti dengan alamat cadangan.
