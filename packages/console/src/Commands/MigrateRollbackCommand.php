@@ -19,16 +19,12 @@ class MigrateRollbackCommand extends DatabaseCommand
         $steps = $input->option('step');
         $steps = is_string($steps) ? (int) $steps : null;
 
-        $rolledBack = $this->migrator()->rollback($steps);
+        $rolledBack = $this->migrator()->rollback($steps, static fn (string $name, float $seconds) => $output->task($name, $seconds));
 
         if ($rolledBack === []) {
             $output->info('Nothing to rollback.');
 
             return 0;
-        }
-
-        foreach ($rolledBack as $migration) {
-            $output->writeln("Rolled back: {$migration}");
         }
 
         $output->success(count($rolledBack) . ' migration(s) rolled back.');

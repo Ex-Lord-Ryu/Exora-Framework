@@ -452,7 +452,7 @@ class InstallCommandTest extends TestCase
 
         $this->assertSame(0, $code, $output);
         $this->assertStringContainsString('php exora migrate', $output);
-        $this->assertStringNotContainsString('Migrated:', $output);
+        $this->assertStringNotContainsString('_create_', $output);
     }
 
     public function test_errors_have_advice(): void

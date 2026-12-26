@@ -151,7 +151,16 @@ class InstallCommand extends DatabaseCommand
         }
 
         $output->newLine();
-        $this->done($output, Locale::choose("Database {$driver} tersambung", "Connected to the {$driver} database"));
+        $output->task(Locale::choose("Menyambungkan database {$driver}", "Connecting to the {$driver} database"));
+        $output->task(Locale::choose('Menulis pengaturan ke .env', 'Writing the settings to .env'));
+
+        if ($presets !== null) {
+            $output->task(Locale::choose("Menyiapkan berkas proyek ({$preset})", "Preparing the project files ({$preset})"));
+        }
+
+        if ($strict) {
+            $output->task(Locale::choose('Menyalakan mode ketat', 'Turning strict mode on'));
+        }
         $this->migrate($output, $manager, $migrate);
 
         if ($interactive && $migrate && $preset === 'auth' && $this->isLocal() && class_exists('Database\\Seeders\\DatabaseSeeder')) {
@@ -162,7 +171,9 @@ class InstallCommand extends DatabaseCommand
 
         // Before Git, so the first commit has it.
         if ($vibe) {
+            $started = microtime(true);
             (new VibeEnableCommand())->handle($input, $output);
+            $output->task(Locale::choose('Menyiapkan asisten AI', 'Preparing for AI assistants'), microtime(true) - $started);
         }
 
         if ($git) {
@@ -302,7 +313,7 @@ class InstallCommand extends DatabaseCommand
         }
 
         if (Git::commit($path, 'Initial commit')) {
-            $this->done($output, Locale::choose('Repo Git dibuat dengan commit pertama', 'Git repository created with a first commit'));
+            $output->task(Locale::choose('Membuat repo Git dan commit pertama', 'Creating the Git repository and first commit'));
 
             return;
         }
@@ -671,22 +682,10 @@ class InstallCommand extends DatabaseCommand
             return;
         }
 
-        $ran = (new Migrator($manager->connection(), $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations')))->run();
-
-        $count = count($ran);
-        $this->done($output, Locale::choose("Migrate selesai ({$count} berkas)", "Migrations run ({$count} files)"));
-    }
-
-    /**
-     * A finished step, with a green mark on a terminal that shows color.
-     */
-    private function done(Output $output, string $text): void
-    {
-        $stream = $output->getStream();
-        $color = (string) getenv('NO_COLOR') === '' && stream_isatty($stream)
-            && (PHP_OS_FAMILY !== 'Windows' || sapi_windows_vt100_support($stream, true));
-
-        $output->writeln('  ' . ($color ? "\033[32m✓\033[0m" : 'OK') . ' ' . $text);
+        $output->newLine();
+        $output->writeln('  ' . Locale::choose('Menjalankan migrate', 'Running the migrations'));
+        (new Migrator($manager->connection(), $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations')))
+            ->run(static fn (string $name, float $seconds) => $output->task($name, $seconds));
     }
 
     private function ensureEnvFile(): void

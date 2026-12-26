@@ -210,7 +210,7 @@ class ConsoleTest extends TestCase
 
         [$code, $out] = $this->runConsole(['migrate']);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Migrated:', $out);
+        $this->assertMatchesRegularExpression('/_create_\w+ \.{3,} \d+ms (SELESAI|DONE)/', $out);
 
         [$code, $out] = $this->runConsole(['migrate']);
         $this->assertSame(0, $code, $out);
@@ -226,7 +226,7 @@ class ConsoleTest extends TestCase
 
         [$code, $out] = $this->runConsole(['migrate:rollback']);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Rolled back:', $out);
+        $this->assertMatchesRegularExpression('/_create_\w+ \.{3,} \d+ms (SELESAI|DONE)/', $out);
     }
 
     public function test_migrate_runs_all_committed_example_migrations(): void

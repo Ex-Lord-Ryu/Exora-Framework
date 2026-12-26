@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Exora\Console;
 
+use Exora\Core\Support\Locale;
+
 class Output
 {
     /** @var resource */
@@ -56,6 +58,28 @@ class Output
     public function line(string $line = ''): void
     {
         $this->writeln($line);
+    }
+
+    /**
+     * A finished step: its name, a row of dots, the time it took, and a mark.
+     *
+     *   2026_12_23_000001_create_users_table ........... 12ms DONE
+     */
+    public function task(string $label, ?float $seconds = null): void
+    {
+        $color = (string) getenv('NO_COLOR') === '' && stream_isatty($this->stream)
+            && (PHP_OS_FAMILY !== 'Windows' || (function_exists('sapi_windows_vt100_support') && sapi_windows_vt100_support($this->stream, true)));
+        $paint = static fn (string $text, string $style): string => $color ? "\033[{$style}m{$text}\033[0m" : $text;
+
+        $status = Locale::choose('SELESAI', 'DONE');
+        $time = match (true) {
+            $seconds === null => '',
+            $seconds < 1 => round($seconds * 1000) . 'ms ',
+            default => number_format($seconds, 1) . 's ',
+        };
+        $dots = max(3, 72 - mb_strlen($label) - mb_strlen($time) - mb_strlen($status));
+
+        $this->writeln('  ' . $label . ' ' . $paint(str_repeat('.', $dots), '2') . ' ' . $paint($time, '2') . $paint($status, '32;1'));
     }
 
     public function newLine(int $count = 1): void

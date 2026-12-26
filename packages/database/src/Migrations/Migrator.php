@@ -94,9 +94,11 @@ class Migrator
     /**
      * Run all pending migrations. Returns the names that ran.
      *
+     * @param (callable(string, float): void)|null $each told each name and its seconds, as it finishes
+     *
      * @return list<string>
      */
-    public function run(): array
+    public function run(?callable $each = null): array
     {
         $this->ensureRepository();
 
@@ -110,6 +112,7 @@ class Migrator
         $ran = [];
 
         foreach ($pending as $name) {
+            $started = microtime(true);
             $migration = $this->resolve($name);
             $migration->up();
 
@@ -119,6 +122,10 @@ class Migrator
             ]);
 
             $ran[] = $name;
+
+            if ($each !== null) {
+                $each($name, microtime(true) - $started);
+            }
         }
 
         return $ran;
@@ -127,9 +134,11 @@ class Migrator
     /**
      * Roll back the last batch, or the given number of migrations.
      *
+     * @param (callable(string, float): void)|null $each told each name and its seconds, as it finishes
+     *
      * @return list<string> names that were rolled back
      */
-    public function rollback(?int $steps = null): array
+    public function rollback(?int $steps = null, ?callable $each = null): array
     {
         $ran = $this->getRan();
 
@@ -149,11 +158,16 @@ class Migrator
 
         foreach ($toRollback as $row) {
             $name = $row['migration'];
+            $started = microtime(true);
             $migration = $this->resolve($name);
             $migration->down();
 
             $this->connection->table($this->table)->where('migration', '=', $name)->delete();
             $rolledBack[] = $name;
+
+            if ($each !== null) {
+                $each($name, microtime(true) - $started);
+            }
         }
 
         return $rolledBack;
