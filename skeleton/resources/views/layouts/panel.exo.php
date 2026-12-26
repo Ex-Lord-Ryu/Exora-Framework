@@ -14,6 +14,11 @@
             @include('components.nav-link', ['href' => '/dashboard', 'label' => __('Dashboard')])
             @include('components.nav-link', ['href' => '/profile', 'label' => __('Profile')])
             @include('components.nav-link', ['href' => '/account/security', 'label' => __('Security')])
+            @if(auth('session')->user()?->getAttribute('role') === 'admin')
+                <span class="side__label">{{ __('Admin') }}</span>
+                @include('components.nav-link', ['href' => '/admin/users', 'label' => __('Users')])
+                {{-- make:admin adds links here --}}
+            @endif
         </nav>
     </header>
     <div class="side__backdrop" data-side-close></div>

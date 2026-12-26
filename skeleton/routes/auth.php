@@ -54,3 +54,5 @@ Route::group(['middleware' => ['auth']], function (): void {
     Route::post('/account/two-factor/disable', [TwoFactorController::class, 'destroy']);
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });
+
+require __DIR__ . '/admin.php';

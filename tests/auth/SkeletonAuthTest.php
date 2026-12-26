@@ -121,6 +121,40 @@ class SkeletonAuthTest extends TestCase
         }
     }
 
+    public function test_admin_pages_are_for_administrators_only(): void
+    {
+        $this->assertRedirect('/login', $this->send('GET', '/admin/users'));
+        $this->register();
+        $this->assertSame(403, $this->send('GET', '/admin/users')->getStatusCode());
+        $this->assertStringNotContainsString('/admin/users', (string) $this->send('GET', '/dashboard')->getBody());
+
+        $users = fn () => $this->connection()->table('users');
+        $users()->where('email', '=', 'budi@toko.test')->update(['role' => 'admin']);
+        $users()->insert(['name' => 'Sari_100%', 'email' => 'sari@toko.test', 'password' => 'x', 'role' => 'user']);
+        $sari = $users()->where('email', '=', 'sari@toko.test')->first()['id'] ?? 0;
+        $budi = $users()->where('email', '=', 'budi@toko.test')->first()['id'] ?? 0;
+
+        $this->assertStringContainsString('/admin/users', (string) $this->send('GET', '/dashboard')->getBody());
+        $found = (string) $this->send('GET', '/admin/users?q=SARI')->getBody();
+        $this->assertStringContainsString('sari@toko.test', $found);
+        $this->assertStringNotContainsString('<td>budi@toko.test</td>', $found);
+        // "%" and "_" are searched for, not used as wildcards.
+        $this->assertStringContainsString('sari@toko.test', (string) $this->send('GET', '/admin/users?q=' . urlencode('_100%'))->getBody());
+        $this->assertStringNotContainsString('<td>budi@toko.test</td>', (string) $this->send('GET', '/admin/users?q=' . urlencode('%'))->getBody());
+
+        $this->assertRedirect('/admin/users', $this->post("/admin/users/{$sari}/role", ['role' => 'admin']));
+        $this->assertSame('admin', $users()->where('id', '=', $sari)->first()['role'] ?? null);
+
+        // Never yourself, so an administrator always remains.
+        $this->assertSame(403, $this->post("/admin/users/{$budi}/role", ['role' => 'user'])->getStatusCode());
+        $this->assertSame(403, $this->post("/admin/users/{$budi}/delete")->getStatusCode());
+        $this->assertSame(404, $this->post('/admin/users/999999/delete')->getStatusCode());
+
+        $this->assertRedirect('/admin/users', $this->post("/admin/users/{$sari}/delete"));
+        $this->assertNull($users()->where('id', '=', $sari)->first());
+        $this->assertNotNull($users()->where('id', '=', $budi)->first());
+    }
+
     public function test_register_logs_in_and_logout_ends_it(): void
     {
         $this->assertRedirect('/dashboard', $this->register());
@@ -602,7 +636,7 @@ class SkeletonAuthTest extends TestCase
         });
         $kernel = new HttpKernel($app, $router);
         $kernel->middlewareGroup('web', [StartSession::class, VerifyCsrfToken::class]);
-        $kernel->aliasMiddleware(['auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
+        $kernel->aliasMiddleware(['admin' => \Exora\Auth\Middleware\EnsureUserIsAdmin::class, 'auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
 
         $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer]));
 

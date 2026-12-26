@@ -348,6 +348,23 @@ class Builder
     /**
      * @param array<int|string, mixed> $bindings
      */
+    /**
+     * The column holds the text, whatever the letter case, on every database.
+     * "%" and "_" in the text match as themselves.
+     */
+    public function whereContains(string $column, string $text, string $boolean = 'and'): static
+    {
+        $this->assertColumn($column);
+        $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($text)) . '%';
+
+        return $this->whereRaw('lower(' . $this->grammar->wrap($column) . ") like ? escape '!'", [$like], $boolean);
+    }
+
+    public function orWhereContains(string $column, string $text): static
+    {
+        return $this->whereContains($column, $text, 'or');
+    }
+
     public function whereRaw(string $sql, array $bindings = [], string $boolean = 'and'): static
     {
         $this->wheres[] = [
