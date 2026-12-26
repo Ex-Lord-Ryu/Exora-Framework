@@ -18,5 +18,6 @@
         @include('components.field', ['name' => 'password_confirmation', 'label' => __('Repeat password'), 'type' => 'password', 'autocomplete' => 'new-password'])
         <button type="submit" class="button button--block">{{ __('Create account') }}</button>
     </form>
+    @include('auth.social')
     <p class="form-foot muted">{{ __('Already have an account?') }} <a href="/login">{{ __('Log in') }}</a></p>
 @endsection

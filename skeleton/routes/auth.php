@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\SocialController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\DashboardController;
 use Exora\Http\Route;
@@ -23,6 +24,11 @@ Route::group(['middleware' => ['guest']], function (): void {
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'email']);
 });
+
+// Sign in with Google or GitHub. Outside "guest": the same address also
+// connects a service to the account that is signed in.
+Route::get('/auth/{provider}', [SocialController::class, 'redirect']);
+Route::get('/auth/{provider}/callback', [SocialController::class, 'callback']);
 
 // Outside "guest": an emailed link must open even while signed in.
 Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
@@ -52,6 +58,8 @@ Route::group(['middleware' => ['auth']], function (): void {
     Route::post('/account/two-factor/confirm', [TwoFactorController::class, 'confirm']);
     Route::post('/account/two-factor/codes', [TwoFactorController::class, 'codes']);
     Route::post('/account/two-factor/disable', [TwoFactorController::class, 'destroy']);
+    Route::post('/account/social/{provider}', [SocialController::class, 'connect']);
+    Route::post('/account/social/{provider}/disconnect', [SocialController::class, 'disconnect']);
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });
 

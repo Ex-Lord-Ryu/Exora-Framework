@@ -9,6 +9,8 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ### Ditambah
 
+- Masuk dengan Google dan GitHub (OAuth, dengan PKCE), serta sambungkan atau
+  putuskan dari halaman Keamanan.
 - Panel admin: peran admin, halaman Pengguna, `php exora admin:add`, dan
   `php exora make:admin`.
 - Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan

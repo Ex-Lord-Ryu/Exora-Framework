@@ -15,6 +15,8 @@ $accounts = [
     'routes/auth.php',
     'app/Support/ActivityLog.php',
     'app/Support/DeleteAccount.php',
+    'app/Support/SocialAccounts.php',
+    'database/migrations/2026_12_23_000008_create_social_accounts_table.php',
     'app/Http/Controllers/Admin',
     'resources/views/admin',
     'routes/admin.php',

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Account;
 
 use App\Support\ActivityLog;
 use App\Support\DeleteAccount;
+use App\Support\SocialAccounts;
+use Exora\Auth\OAuth\SocialLogin;
 use Exora\Auth\TwoFactor;
 use Exora\Http\Request;
 use Exora\Http\Response;
@@ -11,7 +13,7 @@ use Exora\View\View;
 
 class SecurityController extends AccountController
 {
-    public function show(TwoFactor $twoFactor): View
+    public function show(TwoFactor $twoFactor, SocialLogin $social): View
     {
         $enabled = $twoFactor->enabled($this->user());
 
@@ -19,6 +21,8 @@ class SecurityController extends AccountController
             'twoFactor' => $enabled,
             'showTwoFactor' => $enabled || $twoFactor->available(),
             'backupCodes' => (array) session('backup_codes', []),
+            'services' => $social->enabled(),
+            'connected' => $social->enabled() === [] ? [] : SocialAccounts::of($this->user()->getAuthIdentifier()),
         ]);
     }
 

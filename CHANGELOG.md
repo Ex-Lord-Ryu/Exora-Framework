@@ -8,6 +8,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
+- Masuk dengan Google dan GitHub (OAuth, dengan PKCE), serta sambungkan atau
+  putuskan dari halaman Keamanan.
 - Panel admin: peran admin, halaman Pengguna, `php exora admin:add`, dan
   `php exora make:admin`.
 - Hasil perintah `php exora` tampil sebagai baris bertitik selebar terminal;

@@ -88,7 +88,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['activities', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+        foreach (['activities', 'social_accounts', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -99,6 +99,7 @@ class SkeletonAuthTest extends TestCase
             $this->dropTables();
         }
 
+        \Exora\Http\Client\Http::reset();
         Application::setInstance(null);
         \Exora\Database\Schema::setManager(null);
         \Exora\Database\DB::setManager(null);
@@ -153,6 +154,116 @@ class SkeletonAuthTest extends TestCase
         $this->assertRedirect('/admin/users', $this->post("/admin/users/{$sari}/delete"));
         $this->assertNull($users()->where('id', '=', $sari)->first());
         $this->assertNotNull($users()->where('id', '=', $budi)->first());
+    }
+
+    public function test_social_sign_in_is_offered_only_when_set_up(): void
+    {
+        $this->assertStringNotContainsString('/auth/google', (string) $this->send('GET', '/login')->getBody());
+        $this->assertSame(404, $this->send('GET', '/auth/google')->getStatusCode());
+    }
+
+    public function test_google_sign_in_creates_an_account_once(): void
+    {
+        $this->useGoogle();
+        $this->assertStringContainsString('href="/auth/google"', (string) $this->send('GET', '/login')->getBody());
+
+        $this->assertRedirect('/dashboard', $this->google(['sub' => 'g-1', 'email' => 'Ani@Toko.test', 'email_verified' => true, 'name' => 'Ani']));
+        $user = $this->connection()->table('users')->first();
+        $this->assertSame('ani@toko.test', $user['email'] ?? null);
+        $this->assertNotNull($user['email_verified_at'] ?? null);
+
+        // The same Google account again, even after its address changed.
+        $this->post('/logout');
+        $this->assertRedirect('/dashboard', $this->google(['sub' => 'g-1', 'email' => 'new@toko.test', 'email_verified' => true]));
+        $this->assertSame(1, $this->connection()->table('users')->count());
+    }
+
+    public function test_an_email_alone_never_opens_an_existing_account(): void
+    {
+        $this->useGoogle();
+        $this->register();
+        $this->post('/logout');
+        $claim = ['sub' => 'g-2', 'email' => 'budi@toko.test', 'email_verified' => true, 'name' => 'Budi'];
+
+        // Not verified here: whoever registered it may not own the address.
+        $this->assertRedirect('/login', $this->google($claim));
+        $this->assertRedirect('/login', $this->send('GET', '/dashboard'));
+        $this->assertSame(0, $this->connection()->table('social_accounts')->count());
+
+        // Not verified at Google: not used at all.
+        $this->assertRedirect('/login', $this->google(['sub' => 'g-3', 'email' => 'x@toko.test', 'email_verified' => false]));
+        $this->assertSame(1, $this->connection()->table('users')->count());
+
+        $this->connection()->table('users')->where('email', '=', 'budi@toko.test')->update(['email_verified_at' => date('Y-m-d H:i:s')]);
+        $this->assertRedirect('/dashboard', $this->google($claim));
+        $this->assertSame(1, $this->connection()->table('users')->count());
+        $this->assertSame(1, $this->connection()->table('social_accounts')->count());
+    }
+
+    public function test_a_callback_needs_the_state_of_this_visitor(): void
+    {
+        $this->useGoogle();
+        $fake = \Exora\Http\Client\Http::fake();
+
+        $this->send('GET', '/auth/google');
+        $this->assertRedirect('/login', $this->send('GET', '/auth/google/callback?code=abc&state=someone-elses'));
+        $this->assertRedirect('/login', $this->send('GET', '/auth/google/callback?code=abc'));
+        $this->assertSame([], $fake->sent());
+    }
+
+    public function test_google_is_connected_and_disconnected_from_the_security_page(): void
+    {
+        $this->useGoogle();
+        $this->register();
+
+        $this->post('/account/social/google', ['connect_password' => 'wrong']);
+        $this->assertSame(0, $this->connection()->table('social_accounts')->count());
+
+        $response = $this->post('/account/social/google', ['connect_password' => 'rahasia123']);
+        $this->assertStringStartsWith('https://accounts.google.com/', $response->getHeaderLine('Location'));
+        $this->assertRedirect('/account/security', $this->answerGoogle($response->getHeaderLine('Location'), ['sub' => 'g-9', 'email' => 'other@toko.test', 'email_verified' => true]));
+        $this->assertSame(1, $this->connection()->table('social_accounts')->count());
+
+        $this->post('/logout');
+        $this->assertRedirect('/dashboard', $this->google(['sub' => 'g-9']));
+
+        $this->assertStringContainsString('/account/social/google/disconnect', (string) $this->send('GET', '/account/security')->getBody());
+        $this->assertRedirect('/account/security', $this->post('/account/social/google/disconnect'));
+        $this->assertSame(0, $this->connection()->table('social_accounts')->count());
+    }
+
+    private function useGoogle(): void
+    {
+        file_put_contents($this->base . '/.env', "GOOGLE_CLIENT_ID=test-id\nGOOGLE_CLIENT_SECRET=test-secret\n", FILE_APPEND);
+        Dotenv::clear();
+    }
+
+    /**
+     * @param array<string, mixed> $who what Google says about the visitor
+     */
+    private function google(array $who): ResponseInterface
+    {
+        $response = $this->send('GET', '/auth/google');
+
+        return $this->answerGoogle($response->getHeaderLine('Location'), $who);
+    }
+
+    /**
+     * @param array<string, mixed> $who
+     */
+    private function answerGoogle(string $location, array $who): ResponseInterface
+    {
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame('https://toko.test/auth/google/callback', $query['redirect_uri'] ?? null);
+        $this->assertSame('S256', $query['code_challenge_method'] ?? null);
+
+        \Exora\Http\Client\Http::fake([
+            'https://oauth2.googleapis.com/token' => ['access_token' => 'token'],
+            'https://openidconnect.googleapis.com/v1/userinfo' => $who,
+        ]);
+        $state = is_string($query['state'] ?? null) ? $query['state'] : '';
+
+        return $this->send('GET', '/auth/google/callback?code=abc&state=' . $state);
     }
 
     public function test_register_logs_in_and_logout_ends_it(): void

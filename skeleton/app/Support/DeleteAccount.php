@@ -20,6 +20,7 @@ class DeleteAccount
 
         $twoFactor->disable($user);
         ActivityLog::forget($id);
+        SocialAccounts::forget($id);
         DB::table((string) config('auth.remember_table', 'remember_tokens'))->where('user_id', '=', $id)->delete();
         DB::table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $email)->delete();
         DB::table((string) config('auth.verification_table', 'email_verification_tokens'))->where('email', '=', $email)->delete();

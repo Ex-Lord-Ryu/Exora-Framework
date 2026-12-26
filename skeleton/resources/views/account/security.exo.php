@@ -28,6 +28,28 @@
                 </form>
             </section>
 
+            @if($services !== [])
+                <section class="card">
+                    <h3>{{ __('Connected accounts') }}</h3>
+                    <p class="muted">{{ __('Signed up with Google or GitHub? To get a password, log out and use "Forgot your password?".') }}</p>
+                    @foreach($services as $name => $label)
+                        @if(in_array($name, $connected, true))
+                            <form method="post" action="/account/social/{{ $name }}/disconnect">
+                                {!! csrf_field() !!}
+                                <p>{{ __(':service is connected.', ['service' => $label]) }}</p>
+                                <button type="submit" class="button button--secondary">{{ __('Disconnect :service', ['service' => $label]) }}</button>
+                            </form>
+                        @else
+                            <form method="post" action="/account/social/{{ $name }}">
+                                {!! csrf_field() !!}
+                                @include('components.field', ['name' => 'connect_password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
+                                <button type="submit" class="button button--secondary">{{ __('Connect :service', ['service' => $label]) }}</button>
+                            </form>
+                        @endif
+                    @endforeach
+                </section>
+            @endif
+
             @if($showTwoFactor)
                 <section class="card">
                     <h3>{{ __('Two-factor authentication') }}</h3>

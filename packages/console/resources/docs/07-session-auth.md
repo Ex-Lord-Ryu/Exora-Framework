@@ -169,6 +169,29 @@ Proyek yang dibuat sebelum 1.4: salin dari skeleton 1.4 migration
 2FA di halaman Keamanan, route-nya, dan perubahan `LoginController` serta
 `SecurityController`.
 
+## Masuk dengan Google atau GitHub
+
+Isi di `.env`, lalu tombolnya muncul sendiri di halaman masuk dan daftar:
+
+```
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+```
+
+- **Google:** di Google Cloud Console buat "OAuth client ID" jenis "Web application". Isi "Authorized redirect URI" dengan `APP_URL/auth/google/callback`.
+- **GitHub:** di Settings -> Developer settings -> OAuth Apps buat aplikasi baru. Isi "Authorization callback URL" dengan `APP_URL/auth/github/callback`.
+
+`APP_URL` harus sama dengan alamat yang dibuka di browser (termasuk `127.0.0.1` atau `localhost`), karena sesi terikat pada alamat itu.
+
+Aturannya:
+
+- Pengunjung baru dengan email terverifikasi di layanan itu langsung mendapat akun.
+- Email yang sama saja tidak membuka akun yang sudah ada. Penyambungan otomatis hanya bila email itu juga sudah diverifikasi di aplikasi ini; kalau belum, masuk dengan password lalu sambungkan dari halaman Keamanan.
+- Autentikasi dua langkah tetap diminta.
+- Mengganti password lewat "Lupa password?" memutus semua sambungan.
+
 ## Admin
 
 Kolom `role` di tabel `users` berisi `user` atau `admin`. Admin pertama ditunjuk dari terminal:

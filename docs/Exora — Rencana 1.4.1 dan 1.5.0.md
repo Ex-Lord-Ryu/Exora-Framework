@@ -174,3 +174,10 @@ Dua peran (`user` dan `admin`); berkas dibuatkan di proyek dan bisa diubah.
 - [x] Halaman Pengguna: cari, jadikan atau cabut admin, hapus. Akun sendiri tidak bisa diubah, sehingga selalu ada admin.
 - [x] `php exora make:admin`: cari, urutkan kolom, halaman, tambah, ubah, hapus, menu, dan test.
 - [x] Perubahan data dari halaman admin tercatat di aktivitas.
+
+## 1.5.0: masuk dengan Google dan GitHub (tahap 4)
+
+- [x] Alur OAuth 2 dengan `state` sekali pakai dan PKCE di paket `auth`; tombol muncul hanya bila kredensial diisi.
+- [x] Email yang sama saja tidak membuka akun yang sudah ada; 2FA tetap diminta.
+- [x] Sambungkan (dengan password) dan putuskan dari halaman Keamanan; ganti password lewat email memutus sambungan.
+- [ ] Uji dengan akun Google dan GitHub sungguhan (butuh aplikasi OAuth milik pengguna).

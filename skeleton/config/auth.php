@@ -17,5 +17,10 @@ return [
     'two_factor' => env('AUTH_TWO_FACTOR', false),
     // Where attempt limits are counted. Tests use a folder of their own.
     'rate_limit_path' => env('RATE_LIMIT_PATH') ?: dirname(__DIR__) . '/storage/rate-limits',
+    // "Sign in with ..." buttons appear once both values of a service are set.
+    'social' => [
+        'google' => ['client_id' => env('GOOGLE_CLIENT_ID'), 'client_secret' => env('GOOGLE_CLIENT_SECRET')],
+        'github' => ['client_id' => env('GITHUB_CLIENT_ID'), 'client_secret' => env('GITHUB_CLIENT_SECRET')],
+    ],
     'policies' => [],
 ];
