@@ -92,7 +92,7 @@ Sasaran: terasa serapi `laravel new`.
 - [x] Langkah ditampilkan satu baris per langkah (unduh, pasang, database, migrate) dengan tanda selesai. Output Composer hanya muncul bila gagal atau dengan `-v`.
 - [x] Ringkasan akhir: folder, database, akun contoh, perintah berikutnya, alamat lokal.
 - [x] Tanpa warna bila bukan terminal atau `NO_COLOR` diisi.
-- [ ] Pilih dengan tombol panah: **uji kelayakan dulu**. Linux, macOS, dan WSL memakai `stty`. Windows asli tidak bisa membaca tombol dari PHP biasa (FFI mati di bawaan Laragon); calon jalannya skrip PowerShell kecil. Daftar bernomor tetap jadi cadangan. **Linux sudah jadi dan diuji (2026-12-26); Windows menunggu uji pengguna.**
+- [x] Pilih dengan tombol panah: **uji kelayakan dulu**. Linux, macOS, dan WSL memakai `stty`. Windows asli tidak bisa membaca tombol dari PHP biasa (FFI mati di bawaan Laragon); calon jalannya skrip PowerShell kecil. Daftar bernomor tetap jadi cadangan. **Linux sudah jadi dan diuji (2026-12-26); Windows diuji pengguna dengan skrip uji dan sudah dipasang.**
 - [x] Installer tetap tanpa dependensi.
 
 ## Selesai jika (1.4.1 dan tampilan)
