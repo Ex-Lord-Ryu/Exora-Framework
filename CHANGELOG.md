@@ -6,6 +6,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+### Diubah
+
+- Tampilan lebih nyaman di mata: hitam-putih dengan kontras yang lebih lembut,
+  menu samping tidak lagi hitam pekat, dan kartu dasbor tanpa garis kotak-kotak.
+  Proyek lama tidak berubah; untuk mengambilnya, salin `public/css/app.css`.
+
 ## [1.4.2] - 2026-12-26
 
 ### Ditambah

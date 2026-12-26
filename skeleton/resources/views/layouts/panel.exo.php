@@ -5,7 +5,7 @@
 <a class="skip-link" href="#konten">{{ __('Skip to content') }}</a>
 
 <div class="panel">
-    <header class="side invert" id="menu-samping">
+    <header class="side" id="menu-samping">
         <div class="side__top">
             <a class="brand" href="/dashboard"><span class="brand__mark" aria-hidden="true"></span>{{ config('app.name', 'Exora') }}</a>
             <button type="button" class="icon-button side__close" data-side-close hidden aria-label="{{ __('Close menu') }}">&times;</button>

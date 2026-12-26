@@ -8,7 +8,7 @@
         <p class="muted">{{ __('You are signed in as :email.', ['email' => $user->email]) }}</p>
 
         <div class="stats">
-            <a class="stat invert grid-bg" href="/profile">
+            <a class="stat stat--primary" href="/profile">
                 <span class="muted">{{ __('Profile') }}</span>
                 <strong>{{ $hasPhoto ? __('Complete') : __('Incomplete') }}</strong>
                 <span class="muted">{{ $hasPhoto ? __('Change your name, email, or photo.') : __('Add a photo to complete it.') }}</span>

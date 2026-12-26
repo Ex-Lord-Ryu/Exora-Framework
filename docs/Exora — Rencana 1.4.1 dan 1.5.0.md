@@ -108,6 +108,25 @@ Sasaran: terasa serapi `laravel new`.
 - [ ] Dokumentasi online dari 19 halaman panduan yang sudah ada (mis. GitHub Pages), satu sumber, tidak disalin manual.
 - [ ] `composer.json` untuk paket `excel`, `pdf`, `notification`, dan `redis`.
 
+## 1.5.0: tampilan aplikasi yang nyaman di mata
+
+Masukan pengguna (2026-12-26): tampilan hitam-putih disukai, tetapi melelahkan mata bila dipakai lama. Gaya monokrom **dipertahankan**, kontrasnya yang dilunakkan.
+
+| | Latar | Teks | Teks pendukung |
+| --- | --- | --- | --- |
+| Terang, sekarang | `#ffffff` | `#0a0a0a` | `#5c5c5c` |
+| Terang, usulan | `#f3f3f4` (kartu `#fbfbfc`) | `#262628` | `#5a5a5e` |
+| Gelap, sekarang | `#0a0a0a` | `#f4f4f4` | `#a3a3a3` |
+| Gelap, usulan | `#18181b` (kartu `#212125`) | `#d4d4d8` | `#9d9da3` |
+
+- [x] Warna usulan di `skeleton/public/css/app.css`, terang dan gelap.
+- [x] Bidang terbalik (`.invert`, hitam pekat di samping putih) dilunakkan di halaman yang dipakai lama: dasbor, profil, pengaturan.
+- [x] Garis latar (grid) dihilangkan dari dasbor.
+- [ ] Jarak antar baris dan ukuran teks di dasbor diperiksa.
+- [x] Warna status (berhasil, peringatan, gagal) yang lembut, agar tidak semua bergantung pada hitam-putih.
+- [x] Kontras teks tetap minimal 4.5:1.
+- [ ] Pengguna mencoba contohnya lebih dulu sebelum diterapkan ke semua halaman.
+
 ## 1.5.0: kandidat fitur
 
 Belum dijanjikan. Dipilih setelah Exora dipakai untuk satu aplikasi sungguhan.
