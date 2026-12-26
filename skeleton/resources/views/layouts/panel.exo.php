@@ -24,6 +24,7 @@
                 aria-controls="menu-samping" aria-expanded="false" aria-label="{{ __('Open menu') }}">&#9776;</button>
             <div class="topbar__end">
                 @include('components.language-switcher')
+                @include('components.theme-picker')
                 @include('components.theme-toggle')
                 @include('components.user-menu')
             </div>

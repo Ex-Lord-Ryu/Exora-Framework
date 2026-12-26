@@ -167,4 +167,11 @@ return [
     'Make new backup codes' => 'Make new backup codes',
     'New backup codes made. The old ones no longer work.' => 'New backup codes made. The old ones no longer work.',
     'Ask for a code from your phone at login, so a stolen password is not enough. Other devices will be signed out.' => 'Ask for a code from your phone at login, so a stolen password is not enough. Other devices will be signed out.',
+    'Color theme' => 'Color theme',
+    'Monochrome' => 'Monochrome',
+    'Ocean' => 'Ocean',
+    'Forest' => 'Forest',
+    'Teal' => 'Teal',
+    'Honey' => 'Honey',
+    'Tangerine' => 'Tangerine',
 ];

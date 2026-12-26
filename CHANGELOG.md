@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+### Ditambah
+
+- Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan
+  `APP_THEME_PICKER`.
+
 ### Diubah
 
 - Tampilan lebih nyaman di mata: hitam-putih dengan kontras yang lebih lembut,

@@ -1,5 +1,22 @@
 # Frontend
 
+## Tema warna
+
+Ada enam tema, masing-masing terang dan gelap: `mono` (hitam putih, bawaan), `ocean`, `forest`, `teal`, `amber`, dan `orange`. Pengunjung memilih lewat tombol bulat di sebelah tombol terang/gelap; pilihannya diingat di browser.
+
+```ini
+APP_THEME=ocean          # tema bawaan aplikasi
+APP_THEME_PICKER=false   # sembunyikan pilihan, semua orang memakai APP_THEME
+```
+
+Menambah tema sendiri:
+
+1. Di `public/css/app.css`, salin satu blok `:root[data-palette="..."]`, ganti nama dan warnanya. Tiap warna ditulis `light-dark(terang, gelap)`.
+2. Tambahkan baris `.swatch--nama` untuk bulatan warnanya.
+3. Daftarkan di `resources/views/components/theme-picker.exo.php`.
+
+Jaga kontras teks terhadap latar minimal 4,5 : 1. `light-dark()` memerlukan browser keluaran 2024 ke atas.
+
 ## Client TypeScript (`@exora/client`)
 
 ```ts

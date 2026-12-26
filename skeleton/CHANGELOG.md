@@ -7,6 +7,11 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
 ## [Unreleased]
 
+### Ditambah
+
+- Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan
+  `APP_THEME_PICKER`.
+
 ### Diubah
 
 - Tampilan lebih nyaman di mata: hitam-putih dengan kontras yang lebih lembut,

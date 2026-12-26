@@ -167,4 +167,11 @@ return [
     'Make new backup codes' => 'Buat kode cadangan baru',
     'New backup codes made. The old ones no longer work.' => 'Kode cadangan baru sudah dibuat. Yang lama tidak berlaku lagi.',
     'Ask for a code from your phone at login, so a stolen password is not enough. Other devices will be signed out.' => 'Minta kode dari ponsel saat masuk, sehingga kata sandi yang dicuri saja tidak cukup. Perangkat lain akan dikeluarkan.',
+    'Color theme' => 'Warna tema',
+    'Monochrome' => 'Hitam putih',
+    'Ocean' => 'Laut',
+    'Forest' => 'Hutan',
+    'Teal' => 'Toska',
+    'Honey' => 'Madu',
+    'Tangerine' => 'Jingga',
 ];

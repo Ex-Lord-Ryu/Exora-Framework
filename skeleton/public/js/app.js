@@ -2,8 +2,8 @@
 (function () {
     var root = document.documentElement;
 
-    function saved() {
-        try { return localStorage.getItem('theme'); } catch (e) { return null; }
+    function saved(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
     }
 
     function current() {
@@ -13,8 +13,14 @@
     // Marks that JavaScript runs, for the side menu and dialogs.
     root.classList.add('js');
 
-    var theme = saved();
+    var theme = saved('theme');
     if (theme === 'dark' || theme === 'light') { root.dataset.theme = theme; }
+
+    // The visitor's colour theme, unless the application fixes it.
+    var fallback = root.dataset.palette || 'mono';
+    root.dataset.palette = fallback;
+    var palette = saved('palette');
+    if (!root.hasAttribute('data-palette-fixed') && /^[a-z0-9-]+$/.test(palette || '')) { root.dataset.palette = palette; }
 
     // The new theme spreads in a circle from the button, where supported.
     function spread(button, apply) {
@@ -55,6 +61,35 @@
             });
 
             try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
+        });
+    }
+
+    function palettePicker(picker) {
+        var buttons = Array.prototype.slice.call(picker.querySelectorAll('[data-palette-value]'));
+
+        function mark() {
+            buttons.forEach(function (button) {
+                button.setAttribute('aria-pressed', String(button.dataset.paletteValue === root.dataset.palette));
+            });
+        }
+
+        // A saved theme that no longer exists falls back to the default.
+        if (!buttons.some(function (button) { return button.dataset.paletteValue === root.dataset.palette; })) {
+            root.dataset.palette = fallback;
+        }
+
+        mark();
+        picker.hidden = false;
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                spread(picker.querySelector('summary'), function () {
+                    root.dataset.palette = button.dataset.paletteValue;
+                    mark();
+                });
+                picker.open = false;
+
+                try { localStorage.setItem('palette', button.dataset.paletteValue); } catch (e) { /* private mode */ }
+            });
         });
     }
 
@@ -174,6 +209,7 @@
         document.querySelectorAll('[data-menu]').forEach(popup);
         document.querySelectorAll('dialog.modal').forEach(modal);
         document.querySelectorAll('[data-theme-toggle]').forEach(themeButton);
+        document.querySelectorAll('[data-palette-picker]').forEach(palettePicker);
         document.querySelectorAll('[data-reveal]').forEach(revealButton);
         document.querySelectorAll('input[data-resize]').forEach(shrink);
     });

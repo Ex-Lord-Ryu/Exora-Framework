@@ -30,6 +30,8 @@ class SkeletonConfigTest extends TestCase
         $this->assertSame(['default' => 'file', 'level' => 'debug', 'days' => 14], $this->load('logging'));
         $this->assertSame('claude-sonnet-5-5', $this->load('ai')['providers']['anthropic']['model']);
         $this->assertSame('gpt-4o-mini', $this->load('ai')['providers']['openai']['model']);
+        $this->assertSame('mono', $this->load('app')['theme']);
+        $this->assertTrue($this->load('app')['theme_picker']);
         $this->assertSame('log', $this->load('mail')['driver']);
         $this->assertSame(587, $this->load('mail')['smtp']['port']);
         $this->assertSame('tls', $this->load('mail')['smtp']['encryption']);
@@ -48,6 +50,28 @@ class SkeletonConfigTest extends TestCase
         $this->assertNull($database['connections']['mysql']['unix_socket']);
         $this->assertSame(120, $this->load('session')['lifetime']);
         $this->assertSame(['default' => 'file', 'level' => 'debug', 'days' => 14], $this->load('logging'));
+    }
+
+    public function test_the_theme_can_be_chosen_and_the_picker_turned_off(): void
+    {
+        Dotenv::set('APP_THEME', 'ocean');
+        Dotenv::set('APP_THEME_PICKER', 'false');
+
+        $this->assertSame('ocean', $this->load('app')['theme']);
+        $this->assertFalse($this->load('app')['theme_picker']);
+    }
+
+    public function test_every_theme_in_the_picker_has_its_colours(): void
+    {
+        $css = (string) file_get_contents($this->path('public/css/app.css'));
+        preg_match_all("/'([a-z]+)' => __\(/", (string) file_get_contents($this->path('resources/views/components/theme-picker.exo.php')), $themes);
+
+        $this->assertCount(6, $themes[1]);
+
+        foreach ($themes[1] as $theme) {
+            $this->assertStringContainsString('data-palette="' . $theme . '"]', $css);
+            $this->assertStringContainsString('.swatch--' . $theme, $css);
+        }
     }
 
     public function test_variables_are_read(): void

@@ -129,7 +129,7 @@ Masukan pengguna (2026-12-26): tampilan hitam-putih disukai, tetapi melelahkan m
 
 ## 1.5.0: tema bawaan
 
-Disetujui pengguna (2026-12-26) setelah mencoba contohnya: enam tema, masing-masing terang dan gelap, dengan **Hitam putih sebagai bawaan**. Belum dipasang.
+Disetujui pengguna (2026-12-26) setelah mencoba contohnya: enam tema, masing-masing terang dan gelap, dengan **Hitam putih sebagai bawaan**. Sudah dipasang (tahap 1).
 
 | Tema | Mode | `bg` | `surface` | `ink` | `muted` | `line` | `soft` | `field` | `accent` | `on-accent` | `success` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -146,13 +146,13 @@ Disetujui pengguna (2026-12-26) setelah mencoba contohnya: enam tema, masing-mas
 | Jingga (`orange`) | terang | `#f3f1f0` | `#fcfbfa` | `#2e2a28` | `#605854` | `#e0dbd8` | `#eae6e3` | `#7b716c` | `#a04a12` | `#fff6f0` | `#2f6f4f` |
 | Jingga (`orange`) | gelap | `#1a1817` | `#23201e` | `#dcd6d3` | `#a59c97` | `#37322f` | `#2d2927` | `#7b716c` | `#eea26c` | `#2b1405` | `#8cc9a8` |
 
-- [ ] Palet di `app.css` lewat atribut `data-palette`; warna aksen untuk tombol utama, menu aktif, dan avatar.
-- [ ] Merah khusus tema Jingga (terang `#a81f45`, gelap `#f4829f`) supaya tombol hapus tidak mirip tombol utama.
-- [ ] Pemilih tema di bilah atas, di samping tombol terang/gelap, di semua tata letak (panel, publik, masuk).
-- [ ] Pilihan pengguna disimpan di browser dan diterapkan sebelum halaman tampil (tanpa kedip).
-- [ ] `config/app.php`: tema bawaan, dan pilihan untuk menyembunyikan pemilih.
-- [ ] Nama tema di kode berbahasa Inggris; nama tampil ikut locale.
-- [ ] Panduan menambah tema sendiri (satu blok warna).
+- [x] Palet di `app.css` lewat atribut `data-palette`; warna aksen untuk tombol utama, menu aktif, dan avatar.
+- [x] Merah khusus tema Jingga (terang `#a81f45`, gelap `#f4829f`) supaya tombol hapus tidak mirip tombol utama.
+- [x] Pemilih tema di bilah atas, di samping tombol terang/gelap, di semua tata letak (panel, publik, masuk).
+- [x] Pilihan pengguna disimpan di browser dan diterapkan sebelum halaman tampil (tanpa kedip).
+- [x] `config/app.php`: tema bawaan, dan pilihan untuk menyembunyikan pemilih.
+- [x] Nama tema di kode berbahasa Inggris; nama tampil ikut locale.
+- [x] Panduan menambah tema sendiri (satu blok warna).
 
 ## 1.5.0: kandidat fitur
 
