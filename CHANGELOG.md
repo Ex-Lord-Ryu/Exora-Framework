@@ -4,7 +4,7 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-26
 
 ### Ditambah
 

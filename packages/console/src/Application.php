@@ -17,7 +17,7 @@ class Application
 
     public function __construct(
         protected string $name = 'Exora',
-        protected string $version = '1.4.2',
+        protected string $version = '1.5.0',
     ) {
         $this->add(new Commands\ListCommand($this));
     }
