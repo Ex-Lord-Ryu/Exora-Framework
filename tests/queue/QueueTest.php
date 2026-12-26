@@ -259,17 +259,17 @@ class QueueTest extends TestCase
 
         [$code, $out] = $run(['queue:work', '--once']);
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Processed 1 job(s).', $out);
+        $this->assertStringContainsString('Processed 1 job(s) ...', $out);
 
         [$code, $out] = $run(['queue:failed']);
         $this->assertStringContainsString('CounterJob', $out);
 
         CounterJob::$failUntilAttempt = 0;
         [$code, $out] = $run(['queue:retry', 'all']);
-        $this->assertStringContainsString('Retried 1 failed job(s).', $out);
+        $this->assertStringContainsString('Retried 1 failed job(s) ...', $out);
 
         [$code, $out] = $run(['queue:work', '--once']);
-        $this->assertStringContainsString('Processed 1 job(s).', $out);
+        $this->assertStringContainsString('Processed 1 job(s) ...', $out);
         $this->assertSame(0, count($manager->failedJobs()));
     }
 }

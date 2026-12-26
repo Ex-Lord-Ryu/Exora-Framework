@@ -8,8 +8,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Ditambah
 
-- `install`, `migrate`, `migrate:rollback`, dan `db:seed` menampilkan tiap
-  langkah sebagai baris bertitik dengan lamanya.
+- Hasil perintah `php exora` tampil sebagai baris bertitik selebar terminal;
+  migration dan seeder disertai lamanya.
 - Enam tema warna yang bisa dipilih pengunjung: `APP_THEME` dan
   `APP_THEME_PICKER`.
 

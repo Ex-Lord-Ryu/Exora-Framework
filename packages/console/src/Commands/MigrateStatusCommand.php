@@ -6,6 +6,7 @@ namespace Exora\Console\Commands;
 
 use Exora\Console\Input;
 use Exora\Console\Output;
+use Exora\Core\Support\Locale;
 use Exora\Database\Migrations\Migrator;
 
 class MigrateStatusCommand extends DatabaseCommand
@@ -21,23 +22,19 @@ class MigrateStatusCommand extends DatabaseCommand
             $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations'),
         );
 
-        $rows = [];
+        $migrations = $migrator->status();
 
-        foreach ($migrator->status() as $status) {
-            $rows[] = [
-                $status['migration'],
-                $status['ran'] ? 'Yes' : 'No',
-                $status['batch'] !== null ? (string) $status['batch'] : '-',
-            ];
-        }
-
-        if ($rows === []) {
+        if ($migrations === []) {
             $output->info('No migrations found.');
 
             return 0;
         }
 
-        $output->table(['Migration', 'Ran', 'Batch'], $rows);
+        foreach ($migrations as $status) {
+            $status['ran']
+                ? $output->row($status['migration'], Locale::choose('SUDAH', 'RAN'), '32;1', '[' . $status['batch'] . ']')
+                : $output->row($status['migration'], Locale::choose('BELUM', 'PENDING'), '33;1');
+        }
 
         return 0;
     }

@@ -199,7 +199,7 @@ class SchedulerTest extends TestCase
 
         $this->assertSame(0, $code);
         $this->assertSame(1, $ran);
-        $this->assertStringContainsString('1 scheduled task(s) ran.', $text);
+        $this->assertStringContainsString('1 scheduled task(s) ran ...', $text);
 
         $stream = fopen('php://memory', 'r+b');
 

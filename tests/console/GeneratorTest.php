@@ -156,7 +156,7 @@ class GeneratorTest extends TestCase
         $this->assertNotNull($command);
         [$code, $output] = $this->make($command);
         $this->assertSame(0, $code);
-        $this->assertStringContainsString('Done.', $output);
+        $this->assertStringContainsString('Done ...', $output);
     }
 
     public function test_the_table_name_is_read_from_the_migration_name(): void
