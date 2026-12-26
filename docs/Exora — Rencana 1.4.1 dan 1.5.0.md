@@ -181,4 +181,4 @@ Dua peran (`user` dan `admin`); berkas dibuatkan di proyek dan bisa diubah.
 - [x] Email yang sama saja tidak membuka akun yang sudah ada; 2FA tetap diminta.
 - [x] Sambungkan (dengan password) dan putuskan dari halaman Keamanan; ganti password lewat email memutus sambungan.
 - [x] Uji dengan akun Google sungguhan: pengguna, 2026-12-26, berjalan normal.
-- [ ] Uji dengan akun GitHub sungguhan.
+- [x] Uji dengan akun GitHub sungguhan: pengguna, 2026-12-26, berjalan normal.
