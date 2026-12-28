@@ -175,6 +175,7 @@ abstract class Grammar
             $this->compileHaving($query),
             $this->compileOrders($query),
             $this->compileLimit($query->limit, $query->offset),
+            (string) $query->lock,
         ], static fn (string $part): bool => $part !== '');
 
         return implode(' ', $parts);
@@ -234,10 +235,6 @@ abstract class Grammar
 
     protected function compileWheres(Builder $query): string
     {
-        if ($query->wheres === []) {
-            return '';
-        }
-
         $parts = [];
 
         foreach ($query->wheres as $where) {
@@ -245,7 +242,39 @@ abstract class Grammar
             $parts[] = ($parts === [] ? '' : $where['boolean'] . ' ') . $sql;
         }
 
-        return 'where ' . implode(' ', $parts);
+        $sql = implode(' ', $parts);
+
+        if ($query->scope !== null) {
+            $scope = $this->{'where' . $query->scope['type']}($query, $query->scope);
+            $sql = match (true) {
+                $sql === '' => $scope,
+                $this->hasAlternatives($query->wheres) => "{$scope} and ({$sql})",
+                default => "{$scope} and {$sql}",
+            };
+        }
+
+        return $sql === '' ? '' : 'where ' . $sql;
+    }
+
+    /**
+     * Whether an "or" may be among these conditions (raw SQL might hold one).
+     *
+     * @param list<array<string, mixed>> $wheres
+     */
+    public function hasAlternatives(array $wheres): bool
+    {
+        foreach ($wheres as $index => $where) {
+            if (($index > 0 && $where['boolean'] === 'or') || $where['type'] === 'Raw') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function compileLock(bool $skipLocked): string
+    {
+        return '';
     }
 
     /**

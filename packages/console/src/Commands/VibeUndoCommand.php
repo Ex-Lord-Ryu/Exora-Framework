@@ -18,6 +18,8 @@ class VibeUndoCommand extends VibeCommand
 
     protected string $description = 'Put the files back to the last checkpoint ([id] --force); not the database';
 
+    protected ?array $accepts = ['force'];
+
     /**
      * @param resource|null $stdin
      * @param bool|null     $interactive null: ask only when stdin is a terminal

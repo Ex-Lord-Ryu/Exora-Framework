@@ -42,6 +42,8 @@ class InstallCommand extends DatabaseCommand
 
     protected string $description = 'Set up a project (--preset, --db, --create-db, --migrate, --lang, --strict, --git, --vibe)';
 
+    protected ?array $accepts = ['preset', 'db', 'lang', 'strict', 'no-strict', 'git', 'no-git', 'vibe', 'no-vibe', 'migrate', 'no-migrate', 'create-db', 'no-ask-db', 'db-host', 'db-port', 'db-name', 'db-user'];
+
     private const DATABASES = ['sqlite', 'mysql', 'pgsql'];
 
     private const PORTS = ['mysql' => '3306', 'pgsql' => '5432'];

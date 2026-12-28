@@ -23,7 +23,14 @@ class AuthServiceProvider extends ServiceProvider
 
             $table = (string) $app->config('auth.table', 'users');
 
-            return new DatabaseUserProvider($manager->connection(), $table);
+            // "auth.model": your own user class, a subclass of User.
+            $model = $app->config('auth.model', User::class);
+
+            if (!is_string($model) || !is_a($model, User::class, true)) {
+                throw new \RuntimeException('The auth.model setting must name a class that extends ' . User::class . '.');
+            }
+
+            return new DatabaseUserProvider($manager->connection(), $table, $model);
         });
 
         $this->app->singleton(SessionGuardStore::class, function (Application $app): SessionGuardStore {

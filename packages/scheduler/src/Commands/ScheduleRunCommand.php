@@ -16,6 +16,8 @@ class ScheduleRunCommand extends Command
 
     protected string $description = 'Run the scheduled tasks that are due';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

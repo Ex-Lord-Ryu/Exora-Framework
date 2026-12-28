@@ -21,6 +21,8 @@ class LangTranslateCommand extends LangCommand
 
     protected string $description = 'Translate the empty lines of lang/{code}.php with AI (--style=formal)';
 
+    protected ?array $accepts = ['style'];
+
     private const BATCH = 40;
 
     public function handle(Input $input, Output $output): int

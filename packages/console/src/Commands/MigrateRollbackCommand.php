@@ -14,8 +14,16 @@ class MigrateRollbackCommand extends DatabaseCommand
 
     protected string $description = 'Roll back the last database migration batch';
 
+    protected ?array $accepts = ['step', 'force'];
+
     public function handle(Input $input, Output $output): int
     {
+        if (\Exora\Core\Application::getInstance()?->isProduction() && !$input->hasOption('force')) {
+            $output->error('Rolling back changes production data. Add --force if that is what you want.');
+
+            return 1;
+        }
+
         $steps = $input->option('step');
         $steps = is_string($steps) ? (int) $steps : null;
 

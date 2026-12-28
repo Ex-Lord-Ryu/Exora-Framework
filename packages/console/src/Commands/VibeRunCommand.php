@@ -29,6 +29,8 @@ class VibeRunCommand extends VibeCommand
 
     protected string $description = 'Let the AI change the project, after you approve the difference ("request" --no-test)';
 
+    protected ?array $accepts = ['no-test'];
+
     /** @var resource|null */
     private $stdin;
 

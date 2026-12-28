@@ -31,6 +31,22 @@ abstract class Command
         return $this->aliases;
     }
 
+    /**
+     * The options the command understands; any other one is refused. null
+     * accepts everything, for commands that do not list theirs.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $accepts = null;
+
+    /**
+     * @return list<string>|null
+     */
+    public function accepts(): ?array
+    {
+        return $this->accepts;
+    }
+
     abstract public function handle(Input $input, Output $output): int;
 
     /**

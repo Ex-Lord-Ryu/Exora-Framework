@@ -25,6 +25,8 @@ class MakeCrudCommand extends Command
 
     protected string $description = 'Create model, migration, controller, pages, routes, and test (--api, --public)';
 
+    protected ?array $accepts = ['api', 'public'];
+
     private const INDONESIAN = [
         'Add' => 'Tambah',
         'Edit' => 'Ubah',

@@ -17,6 +17,8 @@ class MakeControllerCommand extends Command
 
     protected string $description = 'Create a new controller class';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $name = $input->argument(0);

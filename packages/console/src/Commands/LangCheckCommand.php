@@ -14,6 +14,8 @@ class LangCheckCommand extends LangCommand
 
     protected string $description = 'Report texts that are not translated, or no longer used';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $catalog = $this->catalog();

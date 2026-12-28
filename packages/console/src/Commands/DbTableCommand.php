@@ -13,6 +13,8 @@ class DbTableCommand extends DatabaseCommand
 
     protected string $description = 'Inspect the columns of a database table';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $table = $input->argument(0);

@@ -16,6 +16,8 @@ class QueueFlushCommand extends Command
 
     protected string $description = 'Delete all failed queue jobs';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

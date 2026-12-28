@@ -15,6 +15,8 @@ class VibeCheckpointsCommand extends VibeCommand
 
     protected string $description = 'List the saved checkpoints';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $this->localFromEnv();

@@ -198,7 +198,10 @@ class BelongsToMany extends Relation
             return 0;
         }
 
-        $this->parent->getConnection()->table($this->table)->insert($rows);
+        // One insert per row: each may carry its own pivot columns.
+        foreach ($rows as $row) {
+            $this->parent->getConnection()->table($this->table)->insert($row);
+        }
 
         return count($rows);
     }

@@ -77,7 +77,6 @@ class QueueManager
     {
         $job = $record->job;
         $startedAt = microtime(true);
-        $exception = null;
 
         // Only reachable when earlier attempts never reported back (dead worker).
         if ($record->attempts > max(1, $record->maxTries)) {
@@ -88,16 +87,18 @@ class QueueManager
 
         try {
             $job->handle();
-
-            if ((microtime(true) - $startedAt) > $record->timeout) {
-                throw new QueueException('Job [' . $job::class . "] exceeded timeout of {$record->timeout}s.");
-            }
-
-            $this->driver->delete($record);
         } catch (\Throwable $e) {
-            $exception = $e;
             $this->handleFailure($record, $e);
+
+            return;
         }
+
+        // The work is done: a slow job is reported, never run again.
+        if ((microtime(true) - $startedAt) > $record->timeout) {
+            error_log('Job [' . $job::class . "] took longer than its timeout of {$record->timeout}s.");
+        }
+
+        $this->driver->delete($record);
     }
 
     protected function handleFailure(JobRecord $record, \Throwable $e): void

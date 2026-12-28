@@ -15,6 +15,8 @@ class RouteListCommand extends Command
 
     protected string $description = 'List all registered routes';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

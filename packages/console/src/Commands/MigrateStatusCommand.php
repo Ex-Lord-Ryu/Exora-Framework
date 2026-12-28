@@ -15,6 +15,8 @@ class MigrateStatusCommand extends DatabaseCommand
 
     protected string $description = 'Show the status of each migration';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $migrator = new Migrator(

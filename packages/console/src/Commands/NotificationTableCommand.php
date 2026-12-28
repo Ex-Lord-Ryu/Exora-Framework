@@ -18,6 +18,8 @@ class NotificationTableCommand extends Command
 
     protected string $description = 'Create the migration of the notifications table';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $folder = app()->basePath('database/migrations');

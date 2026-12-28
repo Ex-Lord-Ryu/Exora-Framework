@@ -18,6 +18,8 @@ class MakeJobCommand extends Command
 
     protected string $description = 'Create a new queued job class';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $name = $input->argument(0);

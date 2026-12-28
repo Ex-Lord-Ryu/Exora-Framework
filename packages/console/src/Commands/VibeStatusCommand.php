@@ -14,6 +14,8 @@ class VibeStatusCommand extends VibeCommand
 
     protected string $description = 'Whether the project is prepared for AI assistants';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $vibe = $this->vibe();

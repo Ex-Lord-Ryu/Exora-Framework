@@ -16,6 +16,8 @@ class QueueRetryCommand extends Command
 
     protected string $description = 'Retry a failed queue job by id (or "all")';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

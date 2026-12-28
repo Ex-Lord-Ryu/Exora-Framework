@@ -14,6 +14,8 @@ class LangAddCommand extends LangCommand
 
     protected string $description = 'Create or complete lang/{code}.php with every text of the application';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $code = $this->code($input, $output);

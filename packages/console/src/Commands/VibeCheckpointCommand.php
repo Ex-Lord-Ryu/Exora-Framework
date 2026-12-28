@@ -15,6 +15,8 @@ class VibeCheckpointCommand extends VibeCommand
 
     protected string $description = 'Save the project files, to go back to with vibe:undo ("label")';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         if (!$this->localFromEnv()) {

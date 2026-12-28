@@ -14,6 +14,8 @@ class ServeCommand extends Command
 
     protected string $description = 'Serve the application on the PHP development server';
 
+    protected ?array $accepts = ['host', 'port'];
+
     public function handle(Input $input, Output $output): int
     {
         $host = $input->option('host', '127.0.0.1');

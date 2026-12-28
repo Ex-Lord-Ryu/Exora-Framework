@@ -38,6 +38,16 @@ class Builder
     /** @var list<array{column: string, direction: string}> */
     public array $orders = [];
 
+    /**
+     * A condition that no orWhere() may escape: the soft-delete filter of a
+     * model query. It takes no bindings.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $scope = null;
+
+    public ?string $lock = null;
+
     public ?int $limit = null;
 
     public ?int $offset = null;
@@ -75,14 +85,18 @@ class Builder
     // ---------------------------------------------------------------------
 
     /**
-     * @param list<string|Expression>|string|Expression $columns
+     * select('name', 'email') and select(['name', 'email']) are the same.
+     *
+     * @param list<string|Expression>|string|Expression ...$columns
      */
-    public function select(array|string|Expression $columns = ['*']): static
+    public function select(array|string|Expression ...$columns): static
     {
         $this->columns = [];
 
-        foreach (is_array($columns) ? $columns : [$columns] as $column) {
-            $this->columns[] = $this->resolveColumn($column);
+        foreach ($columns === [] ? ['*'] : $columns as $given) {
+            foreach (is_array($given) ? $given : [$given] as $column) {
+                $this->columns[] = $this->resolveColumn($column);
+            }
         }
 
         return $this;
@@ -226,6 +240,32 @@ class Builder
         }
 
         return $this->where($column, $operator, $value, 'or');
+    }
+
+    /**
+     * Puts the conditions so far in parentheses, so that one added next holds
+     * for all of them.
+     */
+    public function groupWheres(): static
+    {
+        if ($this->grammar->hasAlternatives($this->wheres)) {
+            $group = new self($this->connection, $this->grammar, $this->from);
+            $group->wheres = $this->wheres;
+            $this->wheres = [['type' => 'Nested', 'query' => $group, 'boolean' => 'and']];
+        }
+
+        return $this;
+    }
+
+    /**
+     * Keep the selected rows until the transaction ends. SQLite has no row
+     * locks and ignores this.
+     */
+    public function lockForUpdate(bool $skipLocked = false): static
+    {
+        $this->lock = $this->grammar->compileLock($skipLocked);
+
+        return $this;
     }
 
     protected function whereNested(Closure $callback, string $boolean): static
@@ -706,7 +746,27 @@ class Builder
 
         if (array_is_list($values) && is_array($values[0])) {
             /** @var list<array<string, mixed>> $rows */
-            $rows = $values;
+            $rows = [];
+
+            // Every row in the column order of the first one.
+            foreach ($values as $number => $row) {
+                $ordered = [];
+
+                foreach (array_keys($values[0]) as $column) {
+                    if (!array_key_exists($column, $row)) {
+                        throw new InvalidArgumentException("Row [{$number}] of the insert has no column [{$column}].");
+                    }
+
+                    $ordered[$column] = $row[$column];
+                }
+
+                if (count($row) !== count($ordered)) {
+                    throw new InvalidArgumentException("Row [{$number}] of the insert has columns the first row does not.");
+                }
+
+                $rows[] = $ordered;
+            }
+
             $sql = $this->grammar->compileInsertBatch($this, $rows);
             $bindings = [];
 
@@ -857,7 +917,7 @@ class Builder
      */
     protected function resolveColumn(string|Expression $column): string|Expression
     {
-        if ($column instanceof Expression) {
+        if ($column instanceof Expression || $column === '*') {
             return $column;
         }
 

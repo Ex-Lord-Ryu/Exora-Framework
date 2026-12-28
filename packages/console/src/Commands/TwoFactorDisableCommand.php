@@ -21,6 +21,8 @@ class TwoFactorDisableCommand extends Command
 
     protected string $description = 'Turn two-factor authentication off for one account: two-factor:disable <email>';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $email = strtolower(trim((string) $input->argument(0)));

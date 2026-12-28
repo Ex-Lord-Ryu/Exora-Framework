@@ -15,6 +15,8 @@ class DbBackupCommand extends DatabaseCommand
 
     protected string $description = 'Copy the database to storage/backups (--path=, --keep=N, --binary=)';
 
+    protected ?array $accepts = ['binary', 'path', 'keep'];
+
     public function handle(Input $input, Output $output): int
     {
         $connection = $this->manager()->connection();

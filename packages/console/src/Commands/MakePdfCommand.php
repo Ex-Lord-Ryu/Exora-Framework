@@ -18,6 +18,8 @@ class MakePdfCommand extends Command
 
     protected string $description = 'Create a new PDF template class';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $class = $input->argument(0);

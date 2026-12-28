@@ -15,8 +15,16 @@ class SeedCommand extends DatabaseCommand
 
     protected string $description = 'Run database/seeders/DatabaseSeeder.php';
 
+    protected ?array $accepts = ['force'];
+
     public function handle(Input $input, Output $output): int
     {
+        if (\Exora\Core\Application::getInstance()?->isProduction() && !$input->hasOption('force')) {
+            $output->error('Seeding changes production data. Add --force if that is what you want.');
+
+            return 1;
+        }
+
         $class = 'Database\\Seeders\\DatabaseSeeder';
 
         if (!class_exists($class)) {

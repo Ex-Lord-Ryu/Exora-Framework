@@ -16,6 +16,8 @@ class UpCommand extends Command
 
     protected string $description = 'End maintenance';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $maintenance = new Maintenance(app()->basePath());

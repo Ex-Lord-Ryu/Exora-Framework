@@ -18,6 +18,8 @@ class MakeMigrationCommand extends Command
 
     protected string $description = 'Create a new migration file';
 
+    protected ?array $accepts = ['create', 'model'];
+
     public function handle(Input $input, Output $output): int
     {
         $name = $input->argument(0);

@@ -16,6 +16,8 @@ class KeyGenerateCommand extends Command
 
     protected string $description = 'Generate an application encryption key';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

@@ -27,6 +27,9 @@ class User extends Model implements Authenticatable
     /** @var list<string> */
     protected array $fillable = ['name', 'email', 'password'];
 
+    /** @var list<string> */
+    protected array $hidden = ['password', 'api_token', 'remember_token'];
+
     /** @var array<string, string> */
     protected array $casts = [
         'id' => 'int',

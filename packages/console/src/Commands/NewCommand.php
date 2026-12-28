@@ -26,6 +26,8 @@ class NewCommand extends Command
 
     protected string $description = 'Create a new Exora application (--dev: use this framework checkout)';
 
+    protected ?array $accepts = ['dev'];
+
     public function handle(Input $input, Output $output): int
     {
         $name = $input->argument(0);

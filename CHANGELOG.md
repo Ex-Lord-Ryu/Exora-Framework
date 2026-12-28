@@ -4,6 +4,31 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [Unreleased]
+
+### Ditambah
+
+- `php exora config:clear`, `lockForUpdate()`, setelan `auth.model`, dan directive
+  `@auth`, `@guest`, `@can`, `@cannot`, `@csrf`.
+
+### Diubah
+
+- Perintah menolak opsi yang tidak dikenal; `migrate:rollback` dan `db:seed` di
+  production wajib `--force`.
+
+### Diperbaiki
+
+- `orWhere` tidak lagi menembus soft delete, `chunk()`, dan `find()`.
+- `select('a', 'b')` mengambil semua kolom yang disebut.
+- Insert banyak baris menaruh nilai menurut nama kolom.
+- JSON `User` tidak lagi memuat hash password dan token.
+- Riwayat percakapan AI tidak lagi berlipat setiap giliran.
+- `config:cache` membaca ulang berkas konfigurasi.
+- `--help` tidak lagi menjalankan perintahnya.
+- Job antrean yang selesai tetapi lambat tidak dijalankan ulang.
+- Beberapa worker antrean di MySQL tidak lagi saling mengunci.
+- `@auth` dan kawan-kawan tidak lagi tercetak apa adanya.
+
 ## [1.6.0] - 2026-12-28
 
 ### Diubah

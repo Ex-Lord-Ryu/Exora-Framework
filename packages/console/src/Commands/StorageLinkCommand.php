@@ -20,6 +20,8 @@ class StorageLinkCommand extends Command
 
     protected string $description = 'Make storage/app/public reachable at /storage';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance() ?? throw new \RuntimeException('Application has not been bootstrapped.');
