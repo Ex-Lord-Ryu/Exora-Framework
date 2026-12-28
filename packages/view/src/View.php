@@ -61,6 +61,20 @@ class View implements ArrayAccess, Countable, IteratorAggregate, JsonSerializabl
     }
 
     /**
+     * The surrounding view's variables, for @include: what was given to this
+     * view wins over a variable of the same name outside it.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function inherit(array $data): static
+    {
+        $new = clone $this;
+        $new->data = array_merge($data, $this->data);
+
+        return $new;
+    }
+
+    /**
      * Share the sections/stacks of an outer view (used for @extends and @include).
      */
     public function withContext(ViewContext $context): static
