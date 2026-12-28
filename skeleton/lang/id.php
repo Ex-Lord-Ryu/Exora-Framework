@@ -191,6 +191,7 @@ return [
     'Saved.' => 'Tersimpan.',
     'Deleted.' => 'Terhapus.',
     'Continue with :service' => 'Lanjutkan dengan :service',
+    'You are the only administrator. Make someone else an administrator first.' => 'Kamu satu-satunya admin. Jadikan orang lain admin lebih dulu.',
     'Disconnected.' => 'Sambungan diputus.',
     'Connected.' => 'Tersambung.',
     'Signing in with :service did not work. Please try again.' => 'Masuk dengan :service tidak berhasil. Silakan coba lagi.',

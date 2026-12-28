@@ -6,11 +6,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-28
+
 ## [Unreleased]
 
 ### Ditambah
 
 - Kolom `mediumText` dan `longText` di `Blueprint`.
+- Aplikasi baru: test untuk hapus akun, sambungan akun sosial, dan perubahan role.
 
 ### Diperbaiki
 
@@ -27,6 +30,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - File rate limit yang kedaluwarsa dibersihkan.
 - `install` di Windows menyembunyikan password database.
 - `make:model` menolak nama yang tidak sah.
+- Aplikasi baru: admin terakhir tidak bisa menghapus akunnya; memutus akun sosial
+  meminta password; perubahan role tidak lagi mencatat perangkat dan IP admin.
 - Bentuk jamak dan tunggal: `address`, `status`, `house`, dan sejenisnya.
 
 ### Diubah

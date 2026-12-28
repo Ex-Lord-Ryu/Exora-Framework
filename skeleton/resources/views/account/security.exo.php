@@ -43,13 +43,21 @@
             </div>
             <div class="section__body">
                     @php $unconnected = array_diff_key($services, array_flip($connected)); @endphp
-                    @foreach(array_intersect_key($services, array_flip($connected)) as $name => $label)
-                        <form class="linked" method="post" action="/account/social/{{ $name }}/disconnect">
+                    @php $linked = array_intersect_key($services, array_flip($connected)); @endphp
+                    @if($linked !== [])
+                        <form method="post" action="/account/social/{{ array_key_first($linked) }}/disconnect">
                             {!! csrf_field() !!}
-                            <span>{{ __(':service is connected.', ['service' => $label]) }}</span>
-                            <button type="submit" class="button button--secondary">{{ __('Disconnect :service', ['service' => $label]) }}</button>
+                            @foreach($linked as $name => $label)
+                                <p>{{ __(':service is connected.', ['service' => $label]) }}</p>
+                            @endforeach
+                            @include('components.field', ['name' => 'disconnect_password', 'label' => __('Password'), 'type' => 'password', 'autocomplete' => 'current-password'])
+                            <div class="buttons">
+                                @foreach($linked as $name => $label)
+                                    <button type="submit" class="button button--secondary" formaction="/account/social/{{ $name }}/disconnect">{{ __('Disconnect :service', ['service' => $label]) }}</button>
+                                @endforeach
+                            </div>
                         </form>
-                    @endforeach
+                    @endif
                     {{-- One password, then the button of the service to add. --}}
                     @if($unconnected !== [])
                         <form method="post" action="/account/social/{{ array_key_first($unconnected) }}">
