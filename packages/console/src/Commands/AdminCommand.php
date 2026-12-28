@@ -16,7 +16,6 @@ use Exora\Core\Support\Locale;
  */
 class AdminCommand extends DatabaseCommand
 {
-
     protected ?array $accepts = [];
 
     public function __construct(private readonly bool $grant = true)
