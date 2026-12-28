@@ -341,24 +341,47 @@ class Connection
     /**
      * Execute a callback inside a database transaction.
      *
+     * With $attempts above 1 the whole callback runs again after a deadlock, so
+     * it must not do anything outside the database. Only the outermost
+     * transaction repeats: a deadlock ends all of it.
+     *
      * @template T
      * @param callable(self): T $callback
      * @return T
      */
-    public function transaction(callable $callback): mixed
+    public function transaction(callable $callback, int $attempts = 1): mixed
     {
-        $this->beginTransaction();
+        for ($attempt = 1; ; $attempt++) {
+            $outermost = $this->transactions === 0;
+            $this->beginTransaction();
 
-        try {
-            $result = $callback($this);
-            $this->commit();
-        } catch (Throwable $e) {
-            $this->rollBack();
+            try {
+                $result = $callback($this);
+                $this->commit();
 
-            throw $e;
+                return $result;
+            } catch (Throwable $e) {
+                $this->rollBack();
+
+                if (!$outermost || $attempt >= $attempts || !$this->isDeadlock($e)) {
+                    throw $e;
+                }
+
+                usleep(random_int(10, 50) * 1000 * $attempt);
+            }
+        }
+    }
+
+    private function isDeadlock(Throwable $e): bool
+    {
+        for (; $e !== null; $e = $e->getPrevious()) {
+            if ($e instanceof \PDOException && (in_array((string) $e->getCode(), ['40001', '40P01'], true)
+                || str_contains($e->getMessage(), 'database is locked'))) {
+                return true;
+            }
         }
 
-        return $result;
+        return false;
     }
 
     public function beginTransaction(): void
@@ -403,7 +426,12 @@ class Connection
             return;
         }
 
-        $this->pdo()->exec('ROLLBACK TO SAVEPOINT trans' . $this->transactions);
+        try {
+            $this->pdo()->exec('ROLLBACK TO SAVEPOINT trans' . $this->transactions);
+        } catch (\PDOException) {
+            // A deadlock already ended the whole transaction; keep the first error.
+        }
+
         $this->transactions--;
     }
 
@@ -451,7 +479,12 @@ class Connection
             $statement->bindValue($index + 1, $this->prepareBinding($value), $this->bindingType($value));
         }
 
-        $statement->execute();
+        try {
+            $statement->execute();
+        } catch (\PDOException $e) {
+            throw UniqueConstraintViolationException::from($e) ?? $e;
+        }
+
         $this->logQuery($sql, $bindings, microtime(true) - $start);
 
         return $statement;

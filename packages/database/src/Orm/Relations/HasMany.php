@@ -7,6 +7,7 @@ namespace Exora\Database\Orm\Relations;
 use Exora\Core\Support\Str;
 use Exora\Database\Orm\Model;
 use Exora\Database\Orm\ModelCollection;
+use Exora\Database\Query\Builder;
 
 class HasMany extends Relation
 {
@@ -44,6 +45,11 @@ class HasMany extends Relation
         }
 
         return $this->relatedQuery()->where($this->foreignKey, '=', $value)->get();
+    }
+
+    public function constrainExistence(Builder $query, string $parent, string $related): void
+    {
+        $query->whereColumn($related . '.' . $this->foreignKey, '=', $parent . '.' . $this->localKey);
     }
 
     public function eagerLoad(array $models, string $relationName): void

@@ -30,6 +30,21 @@ Target awal (diukur pada mesin yang sama dengan OPcache aktif):
 | Dependensi runtime inti | Hanya paket interface PSR |
 | Proyek baru sampai halaman pertama | Di bawah 5 menit |
 
+## Di aplikasi
+
+`Tests\TestCase` bawaan aplikasi baru:
+
+```php
+$this->actingAs($user)->get('/dashboard');
+$this->get('/cars', ['Referer' => '/']);
+$this->post('/import', [], [], ['sheet' => $this->file('cars.csv', "a,b\n1,2")]);
+$this->json('POST', '/api/cars', ['name' => 'Brio'], ['Authorization' => 'Bearer ' . $token]);
+$this->put('/cars/1', [...]);  $this->patch(...);  $this->delete('/cars/1');
+$this->assertSessionHasErrors('name');  $this->assertSessionHasNoErrors();
+```
+
+Proyek lama: salin `tests/TestCase.php` dari proyek baru.
+
 ## Membuat test
 
 ```bash

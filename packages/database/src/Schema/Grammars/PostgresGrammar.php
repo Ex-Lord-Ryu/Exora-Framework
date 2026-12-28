@@ -106,13 +106,33 @@ class PostgresGrammar extends Grammar
         $statements = parent::compileAdd($blueprint);
 
         foreach ($blueprint->columns as $column) {
-            if ($column->references !== null) {
+            if ($column->references !== null && !$column->change) {
                 $statements[] = 'alter table ' . $this->quote($blueprint->table) . ' add '
                     . $this->foreignKeyClause($blueprint->table, $column->name, $column->references);
             }
         }
 
         return $statements;
+    }
+
+    public function compileChangeColumn(Blueprint $blueprint, ColumnDefinition $column): array
+    {
+        $alter = 'alter table ' . $this->quote($blueprint->table) . ' alter column ' . $this->quote($column->name);
+        $type = $this->typeDefinition($column);
+
+        return [
+            "{$alter} type {$type} using " . $this->quote($column->name) . "::{$type}",
+            $alter . ($column->nullable ? ' drop not null' : ' set not null'),
+            $alter . ($column->hasDefault
+                ? ' set default ' . ($column->useCurrent ? 'current_timestamp' : $this->literal($column->default))
+                : ' drop default'),
+        ];
+    }
+
+    public function compileDropForeign(string $table, string $column): string
+    {
+        // PostgreSQL named it itself.
+        return 'alter table ' . $this->quote($table) . ' drop constraint ' . $this->quote(substr($table . '_' . $column . '_fkey', 0, 63));
     }
 
     public function compileDropColumn(string $table, string $column): string

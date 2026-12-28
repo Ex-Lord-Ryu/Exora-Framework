@@ -26,6 +26,8 @@ class ColumnDefinition
 
     public ?string $after = null;
 
+    public bool $change = false;
+
     /** @var array{table: string, column: string, onDelete: ?string, onUpdate: ?string}|null */
     public ?array $references = null;
 
@@ -37,6 +39,17 @@ class ColumnDefinition
         public string $type,
         public array $parameters = [],
     ) {
+    }
+
+    /**
+     * In Schema::table(): redefine this existing column. Say everything it
+     * should be, nullable and default included.
+     */
+    public function change(): static
+    {
+        $this->change = true;
+
+        return $this;
     }
 
     public function nullable(bool $value = true): static

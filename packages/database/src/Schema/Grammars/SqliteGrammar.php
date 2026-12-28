@@ -103,6 +103,14 @@ class SqliteGrammar extends Grammar
         return $sql;
     }
 
+    /**
+     * The definition of a column as it stands in "create table".
+     */
+    public function columnDefinition(ColumnDefinition $column): string
+    {
+        return $this->columnSql($column);
+    }
+
     public function compileDropColumn(string $table, string $column): string
     {
         return 'alter table ' . $this->quote($table) . ' drop column ' . $this->quote($column);

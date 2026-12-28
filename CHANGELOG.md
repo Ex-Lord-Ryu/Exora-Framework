@@ -4,7 +4,7 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-28
 
 ### Ditambah
 
@@ -12,6 +12,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `migrate --seed` dan `--pretend`; `db:seed --class=Nama`.
 - `db:table` menampilkan tipe, index, dan foreign key.
 - `ai.conversations = database` untuk menyimpan percakapan AI.
+- `upsert`, `insertOrIgnore`, `updateOrInsert`, `when`, `whereExists`, `union`.
+- `transaction($callback, attempts: 3)` dan `UniqueConstraintViolationException`.
+- `whereHas`, `doesntHave`, `withCount`, dan event model.
+- Schema: `change()`, `dropIndex`, `dropUnique`, `dropForeign`, juga di SQLite.
+- `ValidationException::errors()`; `whereBetween` menerima array.
+- Aplikasi baru: `TestCase` dengan `actingAs`, upload, header, JSON, dan `assertSessionHasErrors`.
 
 ### Diperbaiki
 

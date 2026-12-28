@@ -34,6 +34,7 @@ class DatabaseServiceProvider extends ServiceProvider
         DB::setManager($manager);
         Schema::setManager($manager);
         Model::setConnectionResolver($manager);
+        Model::flushEventListeners();
 
         $config = $this->app->make('config');
 

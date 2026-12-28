@@ -45,9 +45,42 @@ class Builder
         $blueprint = new Blueprint($table, 'alter');
         $callback($blueprint);
 
+        if ($this->connection->getDriverName() === 'sqlite') {
+            $this->editSqlite($blueprint);
+        }
+
         foreach ($this->grammar()->compileAdd($blueprint) as $sql) {
             $this->connection->statement($sql);
         }
+    }
+
+    /**
+     * What SQLite has no statement for, taken out of the blueprint and done here.
+     */
+    private function editSqlite(Blueprint $blueprint): void
+    {
+        $editor = new SqliteTableEditor($this->connection, $blueprint->table);
+
+        $drops = $columns = [];
+
+        foreach ($blueprint->drops as $drop) {
+            if ($drop['type'] === 'foreign') {
+                $editor->dropForeign($drop['name']);
+            } else {
+                $drops[] = $drop;
+            }
+        }
+
+        foreach ($blueprint->columns as $column) {
+            if ($column->change) {
+                $editor->changeColumn($column);
+            } else {
+                $columns[] = $column;
+            }
+        }
+
+        $blueprint->drops = $drops;
+        $blueprint->columns = $columns;
     }
 
     public function drop(string $table): void

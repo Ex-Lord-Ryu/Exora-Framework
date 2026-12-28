@@ -7,6 +7,7 @@ namespace Exora\Database\Orm\Relations;
 use Exora\Core\Support\Str;
 use Exora\Database\Orm\Model;
 use Exora\Database\Orm\ModelQuery;
+use Exora\Database\Query\Builder;
 
 abstract class Relation
 {
@@ -41,6 +42,12 @@ abstract class Relation
     {
         return $this->getRelated()->newQuery();
     }
+
+    /**
+     * Tie a subquery on the related table to the outer row, for whereHas() and
+     * withCount(). $related is the name the related table has in the subquery.
+     */
+    abstract public function constrainExistence(Builder $query, string $parent, string $related): void;
 
     /**
      * Result for a single (parent) model.

@@ -51,6 +51,8 @@ use Exora\Database\Query\Paginator;
  */
 class ModelQuery
 {
+    use QueriesRelationships;
+
     protected Builder $query;
 
     /** @var list<string> */
@@ -68,6 +70,21 @@ class ModelQuery
     public function __clone()
     {
         $this->query = clone $this->query;
+    }
+
+    /**
+     * @param (\Closure(static, mixed): mixed) $then
+     * @param (\Closure(static, mixed): mixed)|null $otherwise
+     */
+    public function when(mixed $condition, \Closure $then, ?\Closure $otherwise = null): static
+    {
+        if ($condition) {
+            $then($this, $condition);
+        } elseif ($otherwise !== null) {
+            $otherwise($this, $condition);
+        }
+
+        return $this;
     }
 
     /**

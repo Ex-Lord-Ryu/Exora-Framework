@@ -124,6 +124,7 @@ Di server, arahkan document root ke `public/`.
 | `php exora lang:add ja` | Siapkan bahasa baru di `lang/` |
 | `php exora lang:check` | Cari teks yang belum diterjemahkan |
 | `php exora migrate` | Jalankan migration |
+| `php exora migrate:fresh --seed` | Kosongkan database, migrate ulang, isi data |
 | `php exora db:seed` | Akun contoh (hanya `APP_ENV=local`) |
 | `php exora storage:link` | Sajikan `storage/app/public` di `/storage` |
 | `php exora route:list` | Daftar route |

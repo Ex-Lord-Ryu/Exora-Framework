@@ -85,7 +85,7 @@ class MySqlGrammar extends Grammar
             $definitions[] = $this->columnSql($column);
 
             if ($column->references !== null) {
-                $name = $this->shorten($blueprint->table . '_' . $column->name . '_foreign');
+                $name = self::shorten($blueprint->table . '_' . $column->name . '_foreign');
                 $constraints[] = 'constraint ' . $this->quote($name) . ' ' . $this->foreignKeyClause($blueprint->table, $column->name, $column->references);
             }
         }
@@ -121,14 +121,29 @@ class MySqlGrammar extends Grammar
         $statements = parent::compileAdd($blueprint);
 
         foreach ($blueprint->columns as $column) {
-            if ($column->references !== null) {
-                $name = $this->shorten($blueprint->table . '_' . $column->name . '_foreign');
+            if ($column->references !== null && !$column->change) {
+                $name = self::shorten($blueprint->table . '_' . $column->name . '_foreign');
                 $statements[] = 'alter table ' . $this->quote($blueprint->table) . ' add constraint ' . $this->quote($name) . ' '
                     . $this->foreignKeyClause($blueprint->table, $column->name, $column->references);
             }
         }
 
         return $statements;
+    }
+
+    public function compileChangeColumn(Blueprint $blueprint, ColumnDefinition $column): array
+    {
+        return ['alter table ' . $this->quote($blueprint->table) . ' modify ' . $this->columnSql($column)];
+    }
+
+    public function compileDropIndex(string $table, string $name): string
+    {
+        return 'alter table ' . $this->quote($table) . ' drop index ' . $this->quote($name);
+    }
+
+    public function compileDropForeign(string $table, string $column): string
+    {
+        return 'alter table ' . $this->quote($table) . ' drop foreign key ' . $this->quote(self::shorten($table . '_' . $column . '_foreign'));
     }
 
     public function compileDropColumn(string $table, string $column): string
