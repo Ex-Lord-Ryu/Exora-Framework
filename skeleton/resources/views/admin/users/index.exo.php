@@ -44,13 +44,16 @@
                                                 <input type="hidden" name="role" value="{{ $user['role'] === 'admin' ? 'user' : 'admin' }}">
                                                 <button type="submit" class="button button--secondary button--small">{{ $user['role'] === 'admin' ? __('Remove admin') : __('Make admin') }}</button>
                                             </form>
-                                            <details>
-                                                <summary>{{ __('Delete') }}</summary>
-                                                <form method="post" action="/admin/users/{{ $user['id'] }}/delete">
-                                                    {!! csrf_field() !!}
-                                                    <button type="submit" class="button button--danger button--small">{{ __('Yes, delete it') }}</button>
-                                                </form>
-                                            </details>
+                                            <button type="button" class="button button--secondary button--small button--ask" popovertarget="delete-{{ $user['id'] }}">{{ __('Delete') }}</button>
+                                        </div>
+                                        <div class="confirm" id="delete-{{ $user['id'] }}" popover role="dialog" aria-labelledby="delete-{{ $user['id'] }}-title">
+                                            <h3 id="delete-{{ $user['id'] }}-title">{{ __('Delete :name?', ['name' => $user['name']]) }}</h3>
+                                            <p class="muted">{{ __('This cannot be undone.') }}</p>
+                                            <form method="post" action="/admin/users/{{ $user['id'] }}/delete">
+                                                {!! csrf_field() !!}
+                                                <button type="submit" class="button button--danger">{{ __('Yes, delete it') }}</button>
+                                            </form>
+                                            <button type="button" class="button button--secondary" popovertarget="delete-{{ $user['id'] }}" popovertargetaction="hide">{{ __('Cancel') }}</button>
                                         </div>
                                     @endif
                                 </td>

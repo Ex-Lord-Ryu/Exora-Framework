@@ -51,16 +51,20 @@
             var text = current() === 'dark' ? button.dataset.toLight : button.dataset.toDark;
             button.setAttribute('aria-label', text);
             button.title = text;
+            var name = button.querySelector('b');
+            if (name) { name.textContent = text; }
         }
 
         label();
+        // Another switch on the page may change it too.
+        document.addEventListener('exora:look', label);
         button.hidden = false;
         button.addEventListener('click', function () {
             var next = current() === 'dark' ? 'light' : 'dark';
 
             spread(button, function () {
                 root.dataset.theme = next;
-                label();
+                document.dispatchEvent(new Event('exora:look'));
             });
 
             try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
@@ -82,12 +86,13 @@
         }
 
         mark();
+        document.addEventListener('exora:look', mark);
         picker.hidden = false;
         buttons.forEach(function (button) {
             button.addEventListener('click', function () {
                 spread(button, function () {
                     root.dataset.palette = button.dataset.paletteValue;
-                    mark();
+                    document.dispatchEvent(new Event('exora:look'));
                 });
 
                 try { localStorage.setItem('palette', button.dataset.paletteValue); } catch (e) { /* private mode */ }
@@ -152,7 +157,7 @@
             panel.classList.toggle('side-open', shown);
             open.setAttribute('aria-expanded', String(shown));
             body.inert = shown;
-            (shown ? side.querySelector('nav a') : open).focus();
+            (shown ? side.querySelector('[data-side-close]') : open).focus();
         }
 
         open.hidden = false;

@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="panel__page">
-        <div class="narrow">
+        <div class="settings">
             <h2>{{ __('Two-factor authentication') }}</h2>
 
             <section class="card">

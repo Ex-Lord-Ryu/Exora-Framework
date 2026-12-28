@@ -75,6 +75,12 @@ Di HP, semua yang bisa diketuk minimal 44 px. Teks isian tetap 16 px agar iPhone
 - [x] Test, PHPStan, dan cs lulus; proyek baru `auth`, `web`, dan `api` jalan.
 - [ ] Pengguna mencoba di HP sungguhan.
 
+## Ditunda (ide setelah contoh diterapkan, 2026-12-28)
+
+- Dasbor admin menampilkan jumlah pengguna dan pendaftar terbaru.
+- Tambah pengguna dari panel admin.
+- Pencarian langsung saat mengetik; tombol Cari tetap ada tanpa JavaScript.
+
 ## Proyek lama
 
 Tampilan ada di berkas proyek, jadi `composer update` tidak mengubah proyek lama. Panduan upgrade akan memuat daftar berkas yang perlu disalin.

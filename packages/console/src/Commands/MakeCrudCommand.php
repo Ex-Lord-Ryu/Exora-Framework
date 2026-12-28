@@ -44,6 +44,7 @@ class MakeCrudCommand extends Command
         'Yes' => 'Ya',
         'No' => 'Tidak',
         'Search' => 'Cari',
+        'Sort by' => 'Urutkan',
         'Nothing found.' => 'Tidak ditemukan.',
     ];
 

@@ -238,4 +238,6 @@ return [
     'Installer' => 'Installer',
     'Report a problem' => 'Laporkan masalah',
     'In this project' => 'Di proyek ini',
+    'Delete :name?' => 'Hapus :name?',
+    'This cannot be undone.' => 'Tidak bisa dikembalikan.',
 ];

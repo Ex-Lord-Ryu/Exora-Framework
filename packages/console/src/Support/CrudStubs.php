@@ -407,7 +407,7 @@ EXO;
         @else
             <div class="table table--cards" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
                 <table>
-                    <thead>
+                    <thead data-label="{{ __('Sort by') }}">
                         <tr>
                             %sortheadings%
                             <th scope="col">{{ __('Actions') }}</th>

@@ -238,4 +238,6 @@ return [
     'Installer' => 'Installer',
     'Report a problem' => 'Report a problem',
     'In this project' => 'In this project',
+    'Delete :name?' => 'Delete :name?',
+    'This cannot be undone.' => 'This cannot be undone.',
 ];
