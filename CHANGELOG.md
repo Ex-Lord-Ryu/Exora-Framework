@@ -6,6 +6,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-28
+
 ### Diperbaiki
 
 - `php exora --version` ditolak sebagai opsi tidak dikenal sejak 1.6.1.
