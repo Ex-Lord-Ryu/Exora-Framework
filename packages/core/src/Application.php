@@ -13,7 +13,7 @@ use Exora\Core\Log\LogManager;
 
 class Application extends Container
 {
-    public const VERSION = '1.5.0';
+    public const VERSION = '1.6.0';
 
     public const ENV_LOCAL = 'local';
     public const ENV_PRODUCTION = 'production';
