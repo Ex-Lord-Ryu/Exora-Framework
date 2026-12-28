@@ -70,10 +70,11 @@ Di HP, semua yang bisa diketuk minimal 44 px. Teks isian tetap 16 px agar iPhone
 
 ### Tahap 6: pemeriksaan
 
-- [ ] Tangkapan layar semua halaman di 360, 390, 768, 1366, dan 1920 px; tanpa gulir menyamping.
-- [ ] Keyboard: urutan fokus benar dan fokus selalu terlihat. Kontras teks minimal 4.5:1 di enam tema.
+- [x] Halaman diperiksa otomatis di 360, 390, 768, 1366, dan 1920 px: tanpa gulir menyamping.
+- [x] Fokus keyboard terlihat. Kontras teks minimal 4.5:1 di enam tema, terang dan gelap.
+- [ ] Urutan fokus dicoba langsung dengan keyboard.
 - [x] Test, PHPStan, dan cs lulus; proyek baru `auth`, `web`, dan `api` jalan.
-- [ ] Pengguna mencoba di HP sungguhan.
+- [ ] Pengguna mencoba di HP sungguhan. (2026-12-28: dicoba dengan tampilan HP di browser, puas.)
 
 ## Ditunda (ide setelah contoh diterapkan, 2026-12-28)
 

@@ -465,6 +465,14 @@ main { flex: 1; }
 .swatch--orange { background: linear-gradient(135deg, #f3f1f0 50%, #a04a12 50%); }
 
 /* ---------- Admin pages ---------- */
+/* The colour dots and the account button are tapped too. */
+@media (max-width: 820px), (pointer: coarse) {
+    .palette { gap: 0; }
+    .palette button { width: var(--control); height: var(--control); }
+    .menu__list { width: 18rem; }
+    .topbar__end .menu summary { justify-content: center; min-width: var(--control); min-height: var(--control); }
+}
+
 .search { display: flex; gap: 0.5rem; max-width: 28rem; margin-bottom: 1rem; }
 .search .field__control { flex: 1; }
 .row-actions .button--ask { color: var(--c-danger); }
