@@ -128,6 +128,14 @@ class ViewTest extends TestCase
         $this->assertStringContainsString('<div class="card"><b>Inside</b></div>', $html);
     }
 
+    public function test_what_an_include_is_given_wins_over_the_outer_view(): void
+    {
+        $this->template('label', '[{{ $label }} {{ $other }}]');
+        $this->template('outer', '@include("label", ["label" => "Password"])');
+
+        $this->assertSame('[Password kept]', trim($this->factory->make('outer', ['label' => 'Google', 'other' => 'kept'])->render()));
+    }
+
     public function test_include_if_and_stack_push(): void
     {
         $this->template('layouts.app', '<html>@stack("scripts")</html>');

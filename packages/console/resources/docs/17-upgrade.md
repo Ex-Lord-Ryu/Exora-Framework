@@ -1,5 +1,15 @@
 # Upgrade
 
+## Dari 1.5.0 ke 1.6.0
+
+```
+composer update exora/exora
+```
+
+`@include` dengan data kini mendahulukan data yang dikirim atas variabel bernama sama di halaman induk. Jalankan `php exora view:clear` bila perlu.
+
+Tampilan baru ada di berkas proyek, jadi proyek lama tidak berubah. Untuk memakainya, salin dari proyek 1.6.0: `public/css/app.css`, `public/js/app.js`, seluruh `resources/views/components` dan `resources/views/layouts`, `dashboard.exo.php`, `account/`, `admin/users`, `auth/social.exo.php`, `app/Http/Controllers/DashboardController.php`, dan teks baru di `lang/`.
+
 ## Dari 1.4.2 ke 1.5.0
 
 ```

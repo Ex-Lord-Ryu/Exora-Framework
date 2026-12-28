@@ -16,6 +16,9 @@
     var theme = saved('theme');
     if (theme === 'dark' || theme === 'light') { root.dataset.theme = theme; }
 
+    // A side menu narrowed earlier stays narrow.
+    if (saved('side') === 'mini') { root.classList.add('side-mini'); }
+
     // The visitor's colour theme, unless the application fixes it.
     var fallback = root.dataset.palette || 'mono';
     root.dataset.palette = fallback;
@@ -48,16 +51,20 @@
             var text = current() === 'dark' ? button.dataset.toLight : button.dataset.toDark;
             button.setAttribute('aria-label', text);
             button.title = text;
+            var name = button.querySelector('b');
+            if (name) { name.textContent = text; }
         }
 
         label();
+        // Another switch on the page may change it too.
+        document.addEventListener('exora:look', label);
         button.hidden = false;
         button.addEventListener('click', function () {
             var next = current() === 'dark' ? 'light' : 'dark';
 
             spread(button, function () {
                 root.dataset.theme = next;
-                label();
+                document.dispatchEvent(new Event('exora:look'));
             });
 
             try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
@@ -79,14 +86,14 @@
         }
 
         mark();
+        document.addEventListener('exora:look', mark);
         picker.hidden = false;
         buttons.forEach(function (button) {
             button.addEventListener('click', function () {
-                spread(picker.querySelector('summary'), function () {
+                spread(button, function () {
                     root.dataset.palette = button.dataset.paletteValue;
-                    mark();
+                    document.dispatchEvent(new Event('exora:look'));
                 });
-                picker.open = false;
 
                 try { localStorage.setItem('palette', button.dataset.paletteValue); } catch (e) { /* private mode */ }
             });
@@ -150,7 +157,7 @@
             panel.classList.toggle('side-open', shown);
             open.setAttribute('aria-expanded', String(shown));
             body.inert = shown;
-            (shown ? side.querySelector('nav a') : open).focus();
+            (shown ? side.querySelector('[data-side-close]') : open).focus();
         }
 
         open.hidden = false;
@@ -170,6 +177,24 @@
                 body.inert = false;
             }
         });
+    }
+
+    function collapse(button) {
+        function mark() { button.setAttribute('aria-pressed', String(root.classList.contains('side-mini'))); }
+
+        mark();
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            var mini = root.classList.toggle('side-mini');
+            mark();
+
+            try { localStorage.setItem('side', mini ? 'mini' : 'wide'); } catch (e) { /* private mode */ }
+        });
+    }
+
+    // A success message leaves by itself; longer ones stay longer.
+    function toast(message) {
+        setTimeout(function () { message.remove(); }, 3500 + message.textContent.length * 50);
     }
 
     // The user menu closes on an outside click or Escape.
@@ -206,6 +231,8 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('[data-side-open]').forEach(sideMenu);
+        document.querySelectorAll('[data-side-collapse]').forEach(collapse);
+        document.querySelectorAll('[data-toast]').forEach(toast);
         document.querySelectorAll('[data-menu]').forEach(popup);
         document.querySelectorAll('dialog.modal').forEach(modal);
         document.querySelectorAll('[data-theme-toggle]').forEach(themeButton);

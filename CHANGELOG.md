@@ -4,6 +4,23 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.6.0] - 2026-12-28
+
+### Diubah
+
+- Tampilan bawaan lebih ringkas: menu samping berikon yang bisa diciutkan,
+  navigasi bawah dan tabel berbentuk daftar di HP, pengaturan dua kolom, dan
+  pengaturan bahasa serta tema dalam satu menu. Halaman `make:crud` dan
+  `make:admin` mengikuti.
+- Halaman Tentang menjelaskan isi Exora dan menaut ke repositorinya di GitHub.
+- Menghapus pengguna di panel admin memakai kotak konfirmasi.
+
+### Diperbaiki
+
+- `@include` dengan data: data yang dikirim kini menang atas variabel bernama
+  sama di halaman induk. Akibat bug ini isian password di halaman Keamanan
+  berlabel "Google".
+
 ## [1.5.0] - 2026-12-26
 
 ### Ditambah

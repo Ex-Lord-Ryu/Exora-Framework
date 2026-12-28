@@ -276,9 +276,9 @@ class Compiler
 
                 // Includes & components
             case 'include':
-                return "<?php echo \$__env->make({$expr})->with(get_defined_vars())->withContext(\$__ctx)->render(); ?>";
+                return "<?php echo \$__env->make({$expr})->inherit(get_defined_vars())->withContext(\$__ctx)->render(); ?>";
             case 'includeIf':
-                return "<?php if (\$__env->exists({$this->firstArgument($expr)})): echo \$__env->make({$expr})->with(get_defined_vars())->withContext(\$__ctx)->render(); endif; ?>";
+                return "<?php if (\$__env->exists({$this->firstArgument($expr)})): echo \$__env->make({$expr})->inherit(get_defined_vars())->withContext(\$__ctx)->render(); endif; ?>";
             case 'component':
                 return "<?php \$__ctx->startComponent({$expr}); ?>";
             case 'endcomponent':

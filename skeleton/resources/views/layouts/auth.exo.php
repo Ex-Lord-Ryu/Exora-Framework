@@ -6,11 +6,7 @@
     <div class="auth__panel invert grid-bg">
         <div class="auth__bar">
             <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"></span>{{ config('app.name', 'Exora') }}</a>
-            <div class="auth__tools">
-                @include('components.language-switcher')
-                @include('components.theme-picker')
-                @include('components.theme-toggle')
-            </div>
+            @include('components.settings-menu')
         </div>
         <div>
             <h1>@yield('heading')</h1>

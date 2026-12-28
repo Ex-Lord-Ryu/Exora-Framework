@@ -1,1 +1,1 @@
-<div class="alert {{ ($type ?? '') === 'danger' ? 'alert--danger' : '' }}" role="{{ ($type ?? '') === 'danger' ? 'alert' : 'status' }}">{{ $message }}</div>
+<div class="alert {{ ($type ?? '') === 'danger' ? 'alert--danger' : '' }}" role="{{ ($type ?? '') === 'danger' ? 'alert' : 'status' }}"{{ ($toast ?? false) ? ' data-toast' : '' }}>{{ $message }}</div>
