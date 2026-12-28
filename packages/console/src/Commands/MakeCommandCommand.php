@@ -14,6 +14,8 @@ class MakeCommandCommand extends GeneratorCommand
 
     protected string $description = 'Create a console command (--command=app:name)';
 
+    protected ?array $accepts = ['command', 'model'];
+
     protected string $stub = 'command';
 
     protected function location(Input $input): array

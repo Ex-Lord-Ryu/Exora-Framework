@@ -16,6 +16,8 @@ class DownCommand extends Command
 
     protected string $description = 'Show the maintenance page (--secret=, --retry=seconds)';
 
+    protected ?array $accepts = ['secret', 'retry'];
+
     public function handle(Input $input, Output $output): int
     {
         $secret = $input->option('secret');

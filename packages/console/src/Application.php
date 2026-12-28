@@ -17,7 +17,7 @@ class Application
 
     public function __construct(
         protected string $name = 'Exora',
-        protected string $version = '1.6.0',
+        protected string $version = '1.6.1',
     ) {
         $this->add(new Commands\ListCommand($this));
     }
@@ -62,6 +62,16 @@ class Application
         return $this->commands;
     }
 
+    protected function help(Command $command, Output $output): void
+    {
+        $output->writeln("{$command->name()}  {$command->description()}");
+        $options = $command->accepts();
+
+        if ($options !== null && $options !== []) {
+            $output->writeln('Options: ' . implode(' ', array_map(static fn (string $option): string => '--' . $option, $options)));
+        }
+    }
+
     /**
      * @param list<string>|null $argv
      */
@@ -87,6 +97,26 @@ class Application
         }
 
         $input = new Input(['exora', ...$tokens]);
+
+        // Asking for help must never run anything.
+        if ($input->hasOption('help') || $input->hasOption('h')) {
+            $this->help($command, $output);
+
+            return 0;
+        }
+
+        $accepts = $command->accepts();
+
+        if ($accepts !== null) {
+            $unknown = array_diff(array_map('strval', array_keys($input->options())), $accepts, ['no-interaction', 'n']);
+
+            if ($unknown !== []) {
+                $output->error("Unknown option [--{$unknown[array_key_first($unknown)]}] for {$command->name()}.");
+                $this->help($command, $output);
+
+                return 1;
+            }
+        }
 
         try {
             return $command->handle($input, $output);

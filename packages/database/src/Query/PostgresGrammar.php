@@ -53,4 +53,9 @@ class PostgresGrammar extends Grammar
     {
         return str_replace('like', 'ilike', parent::operator($operator));
     }
+
+    public function compileLock(bool $skipLocked): string
+    {
+        return $skipLocked ? 'for update skip locked' : 'for update';
+    }
 }

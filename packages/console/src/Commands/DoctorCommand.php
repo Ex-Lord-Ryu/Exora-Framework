@@ -20,6 +20,8 @@ class DoctorCommand extends DatabaseCommand
 
     protected string $description = 'Check PHP, settings, folders, and the database';
 
+    protected ?array $accepts = [];
+
     private int $failures = 0;
 
     public function handle(Input $input, Output $output): int

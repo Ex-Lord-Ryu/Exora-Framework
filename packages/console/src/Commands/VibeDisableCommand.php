@@ -14,6 +14,8 @@ class VibeDisableCommand extends VibeCommand
 
     protected string $description = 'Remove what vibe:enable added';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $this->vibe()->disable();

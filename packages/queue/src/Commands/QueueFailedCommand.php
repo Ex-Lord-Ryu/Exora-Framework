@@ -16,6 +16,8 @@ class QueueFailedCommand extends Command
 
     protected string $description = 'List failed queue jobs';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

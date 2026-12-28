@@ -22,6 +22,8 @@ class DocsCheckCommand extends Command
 
     protected string $description = 'Check documentation location, naming, and changelog format';
 
+    protected ?array $accepts = [];
+
     /** @var list<string> */
     protected array $allowedRootFiles = ['README.md', 'AGENTS.md', 'CHANGELOG.md'];
 

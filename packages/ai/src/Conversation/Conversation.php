@@ -83,8 +83,8 @@ class Conversation
         $result = $agent->run($input, $history);
         $result->conversationId = $this->id;
 
-        // Persist new messages after the user message (skip the user message itself).
-        foreach (array_slice($result->messages, 1) as $message) {
+        // The result starts with the history and the user message, stored already.
+        foreach (array_slice($result->messages, count($history) + 1) as $message) {
             $this->store->append($this->id, $message->toArray());
         }
 

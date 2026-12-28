@@ -1,5 +1,21 @@
 # Upgrade
 
+## Dari 1.6.0 ke 1.6.1
+
+```
+composer update exora/exora
+php exora view:clear
+php exora config:clear
+```
+
+Yang perlu diperhatikan:
+
+- Perintah menolak opsi yang tidak dikenal; `--help` hanya menampilkan bantuan.
+- `migrate:rollback` dan `db:seed` di production wajib `--force`.
+- `insert()` banyak baris menolak baris yang kolomnya berbeda dari baris pertama.
+- `User` bawaan tidak lagi menyertakan `password`, `api_token`, dan `remember_token` di JSON.
+- `@auth`, `@guest`, `@can`, `@cannot`, `@csrf` kini dijalankan. `@switch` ditolak.
+
 ## Dari 1.5.0 ke 1.6.0
 
 ```

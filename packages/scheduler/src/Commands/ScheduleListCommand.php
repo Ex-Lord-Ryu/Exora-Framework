@@ -16,6 +16,8 @@ class ScheduleListCommand extends Command
 
     protected string $description = 'List all scheduled tasks';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

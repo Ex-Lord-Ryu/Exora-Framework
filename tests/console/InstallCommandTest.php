@@ -157,7 +157,7 @@ class InstallCommandTest extends TestCase
         $env = $this->base . '/.env';
         file_put_contents($env, str_replace('APP_ENV=local', 'APP_ENV=production', (string) file_get_contents($env)));
         ob_start();
-        $this->command(new SeedCommand());
+        $this->command(new SeedCommand(), '--force');
         $this->assertStringContainsString('hanya dibuat', (string) ob_get_clean());
         $this->boot();
         $this->assertSame(0, DB::table('users')->count());

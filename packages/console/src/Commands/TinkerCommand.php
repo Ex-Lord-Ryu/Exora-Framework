@@ -22,6 +22,8 @@ class TinkerCommand extends Command
 
     protected string $description = 'Run PHP inside the application (--execute="code", --force in production)';
 
+    protected ?array $accepts = ['force', 'execute'];
+
     /** @var array<string, mixed> variables kept between lines */
     private array $variables = [];
 

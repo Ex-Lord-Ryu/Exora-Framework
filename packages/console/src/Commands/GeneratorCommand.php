@@ -18,6 +18,8 @@ use Exora\Core\Support\Locale;
  */
 abstract class GeneratorCommand extends Command
 {
+    protected ?array $accepts = ['model'];
+
     protected string $stub = '';
 
     /** Added to the class name when it is not there, such as "Policy". */

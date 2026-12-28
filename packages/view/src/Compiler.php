@@ -155,7 +155,7 @@ class Compiler
             $name = $match[1];
 
             // Leave e-mail addresses (word@domain.tld) untouched unless the token is a known directive.
-            if ($pos > 0 && preg_match('/[A-Za-z0-9_]/', $template[$pos - 1]) === 1 && !$this->isDirective($name)) {
+            if ($pos > 0 && preg_match('/[A-Za-z0-9_]/', $template[$pos - 1]) === 1 && (!$this->isDirective($name) || $this->isDomain($template, $name, $pos + strlen($match[0])))) {
                 $result .= substr($template, $offset, $pos - $offset + 1);
                 $offset = $pos + 1;
                 continue;
@@ -192,11 +192,27 @@ class Compiler
         'foreach', 'endforeach', 'forelse', 'endforelse', 'for', 'endfor', 'while', 'endwhile', 'break', 'continue',
         'extends', 'section', 'show', 'endsection', 'stop', 'yield', 'parent', 'include', 'includeIf',
         'component', 'endcomponent', 'push', 'endpush', 'stack', 'json', 'php', 'method', 'error', 'enderror',
+        ...self::ACCESS_DIRECTIVES,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    protected const ACCESS_DIRECTIVES = [
+        'auth', 'endauth', 'guest', 'endguest', 'can', 'endcan', 'cannot', 'endcannot', 'csrf', 'switch', 'endswitch',
     ];
 
     protected function isDirective(string $name): bool
     {
         return in_array($name, self::BUILTIN_DIRECTIVES, true) || isset($this->directives[$name]);
+    }
+
+    /**
+     * "info@auth.com" is an address, not the @auth directive.
+     */
+    private function isDomain(string $template, string $name, int $after): bool
+    {
+        return in_array($name, self::ACCESS_DIRECTIVES, true) && substr($template, $after, 1) === '.';
     }
 
     protected function compileDirective(string $name, ?string $expression): ?string
@@ -311,11 +327,24 @@ class Compiler
                 return null;
         }
 
+        // A directive of your own with one of these names comes first.
         if (isset($this->directives[$name])) {
             return ($this->directives[$name])($expr);
         }
 
-        return null;
+        $guard = $expr !== '' ? $expr : "'session'";
+
+        return match ($name) {
+            'auth' => "<?php if (auth({$guard})->check()): ?>",
+            'guest' => "<?php if (!auth({$guard})->check()): ?>",
+            'can' => "<?php if (can({$expr})): ?>",
+            'cannot' => "<?php if (!can({$expr})): ?>",
+            'endauth', 'endguest', 'endcan', 'endcannot' => '<?php endif; ?>',
+            'csrf' => '<?php echo csrf_field(); ?>',
+            // Left as text, every case would be shown to everyone.
+            'switch', 'endswitch' => throw new ViewException('@switch is not supported; use @if and @elseif.'),
+            default => null,
+        };
     }
 
     /**

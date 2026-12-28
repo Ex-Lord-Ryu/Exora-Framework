@@ -14,6 +14,8 @@ class MigrateCommand extends DatabaseCommand
 
     protected string $description = 'Run pending database migrations';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $ran = $this->migrator()->run(static fn (string $name, float $seconds) => $output->task($name, $seconds));

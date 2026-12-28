@@ -14,6 +14,8 @@ class VibeEnableCommand extends VibeCommand
 
     protected string $description = 'Prepare the project for AI coding assistants (local only)';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         if (!$this->local()) {

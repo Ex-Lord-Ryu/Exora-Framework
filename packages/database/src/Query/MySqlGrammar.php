@@ -31,4 +31,9 @@ class MySqlGrammar extends Grammar
 
         return 'limit ' . (int) $limit;
     }
+
+    public function compileLock(bool $skipLocked): string
+    {
+        return $skipLocked ? 'for update skip locked' : 'for update';
+    }
 }

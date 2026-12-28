@@ -15,6 +15,8 @@ class ListCommand extends Command
 
     protected string $description = 'List all available commands';
 
+    protected ?array $accepts = [];
+
     public function __construct(protected Application $app)
     {
     }

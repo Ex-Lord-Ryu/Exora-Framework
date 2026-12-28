@@ -24,6 +24,8 @@ class VibeMcpCommand extends VibeCommand
 
     protected string $description = 'Read-only MCP server for AI assistants (started by the assistant)';
 
+    protected ?array $accepts = ['tool', 'args'];
+
     public function handle(Input $input, Output $output): int
     {
         // Standard output carries the protocol: nothing else may appear on it.

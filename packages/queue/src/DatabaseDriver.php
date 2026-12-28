@@ -17,6 +17,8 @@ class DatabaseDriver implements QueueDriver
 {
     protected JobSerializer $serializer;
 
+    protected bool $skipLocked = true;
+
     public function __construct(
         protected Connection $connection,
         protected string $jobsTable = 'jobs',
@@ -62,78 +64,144 @@ class DatabaseDriver implements QueueDriver
     public function pop(?string $queue = null): ?JobRecord
     {
         $queue ??= 'default';
-        $now = time();
+        $this->releaseAbandoned($queue);
 
-        $this->connection->beginTransaction();
+        $row = $this->retryingDeadlocks(fn (): ?array => $this->reserve($queue));
 
-        try {
-            // A worker that died leaves its job reserved; hand it out again.
-            // retry_after must be longer than the slowest job.
-            $this->connection->table($this->jobsTable)
-                ->where('queue', '=', $queue)
-                ->where('reserved_at', '<=', $now - $this->retryAfter)
-                ->update(['reserved_at' => null]);
+        if ($row === null) {
+            return null;
+        }
 
-            $row = $this->connection->table($this->jobsTable)
-                ->where('queue', '=', $queue)
-                ->where('available_at', '<=', $now)
-                ->whereNull('reserved_at')
-                ->orderBy('id', 'asc')
-                ->first();
+        $payload = @unserialize($this->decode((string) $row['payload']), ['allowed_classes' => true]);
 
-            if ($row === null) {
+        if (!is_array($payload)) {
+            $this->connection->table($this->jobsTable)->where('id', '=', $row['id'])->delete();
+
+            throw new QueueException("Queue payload for job [{$row['id']}] is corrupted.");
+        }
+
+        return new JobRecord(
+            (int) $row['id'],
+            $this->serializer->unserialize($payload),
+            (string) $row['queue'],
+            (int) $row['attempts'],
+            (int) $row['max_tries'],
+            (int) $row['timeout'],
+            (int) $row['backoff'],
+            (int) $row['max_exceptions'],
+            (string) $row['payload'],
+        );
+    }
+
+    /**
+     * A worker that died leaves its job reserved; hand it out again.
+     * retry_after must be longer than the slowest job.
+     */
+    protected function releaseAbandoned(string $queue): void
+    {
+        $limit = time() - $this->retryAfter;
+        $ids = $this->connection->table($this->jobsTable)
+            ->where('queue', '=', $queue)
+            ->where('reserved_at', '<=', $limit)
+            ->pluck('id');
+
+        if ($ids === []) {
+            return;
+        }
+
+        // By primary key, so that other workers' rows are not locked.
+        $this->retryingDeadlocks(fn (): int => $this->connection->table($this->jobsTable)
+            ->whereIn('id', $ids)
+            ->where('reserved_at', '<=', $limit)
+            ->update(['reserved_at' => null]));
+    }
+
+    /**
+     * Takes the next waiting job for this worker.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function reserve(string $queue): ?array
+    {
+        while (true) {
+            $now = time();
+            $this->connection->beginTransaction();
+
+            try {
+                $query = $this->connection->table($this->jobsTable)
+                    ->where('queue', '=', $queue)
+                    ->where('available_at', '<=', $now)
+                    ->whereNull('reserved_at')
+                    ->orderBy('id', 'asc')
+                    ->limit(1);
+
+                if ($this->skipLocked) {
+                    $query->lockForUpdate(true);
+                }
+
+                $row = $query->get()[0] ?? null;
+
+                if ($row === null) {
+                    $this->connection->commit();
+
+                    return null;
+                }
+
+                $row['attempts'] = (int) $row['attempts'] + 1;
+
+                $updated = $this->connection->table($this->jobsTable)
+                    ->where('id', '=', $row['id'])
+                    ->whereNull('reserved_at')
+                    ->update(['reserved_at' => $now, 'attempts' => $row['attempts']]);
+
                 $this->connection->commit();
+            } catch (\Throwable $e) {
+                $this->connection->rollBack();
 
-                return null;
+                // MySQL before 8.0 and MariaDB before 10.6 have no SKIP LOCKED.
+                if ($this->skipLocked && stripos($e->getMessage(), 'syntax') !== false) {
+                    $this->skipLocked = false;
+
+                    continue;
+                }
+
+                throw $e;
             }
 
-            $attempts = (int) $row['attempts'] + 1;
-
-            $updated = $this->connection->table($this->jobsTable)
-                ->where('id', '=', $row['id'])
-                ->whereNull('reserved_at')
-                ->update([
-                    'reserved_at' => $now,
-                    'attempts' => $attempts,
-                ]);
-
-            $this->connection->commit();
-
-            if ($updated === 0) {
-                return null;
+            // Another worker was quicker: take the one after it.
+            if ($updated > 0) {
+                return $row;
             }
+        }
+    }
 
-            $payload = @unserialize($this->decode((string) $row['payload']), ['allowed_classes' => true]);
+    /**
+     * @template T
+     *
+     * @param \Closure(): T $operation
+     *
+     * @return T
+     */
+    protected function retryingDeadlocks(\Closure $operation): mixed
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $operation();
+            } catch (\Throwable $e) {
+                $busy = preg_match('/deadlock|lock wait timeout|database is locked|40001|40P01/i', $e->getMessage()) === 1;
 
-            if (!is_array($payload)) {
-                $this->connection->table($this->jobsTable)->where('id', '=', $row['id'])->delete();
+                if (!$busy || $attempt >= 10) {
+                    throw $e;
+                }
 
-                throw new QueueException("Queue payload for job [{$row['id']}] is corrupted.");
+                usleep(random_int(5_000, 20_000) * $attempt);
             }
-
-            $job = $this->serializer->unserialize($payload);
-
-            return new JobRecord(
-                (int) $row['id'],
-                $job,
-                (string) $row['queue'],
-                $attempts,
-                (int) $row['max_tries'],
-                (int) $row['timeout'],
-                (int) $row['backoff'],
-                (int) $row['max_exceptions'],
-                (string) $row['payload'],
-            );
-        } catch (\Throwable $e) {
-            $this->connection->rollBack();
-
-            throw $e;
         }
     }
 
     public function delete(JobRecord $record): void
     {
-        $this->connection->table($this->jobsTable)->where('id', '=', $record->id)->delete();
+        $this->retryingDeadlocks(fn (): int => $this->connection->table($this->jobsTable)->where('id', '=', $record->id)->delete());
     }
 
     public function release(JobRecord $record, int $delay = 0): void

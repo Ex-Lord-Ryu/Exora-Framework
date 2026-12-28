@@ -17,6 +17,8 @@ class RouteCacheCommand extends Command
 
     protected string $description = 'Cache the routes into one file (run again after changing them)';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = app();

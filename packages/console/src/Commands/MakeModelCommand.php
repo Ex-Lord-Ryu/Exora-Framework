@@ -18,6 +18,8 @@ class MakeModelCommand extends Command
 
     protected string $description = 'Create a new model class';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $name = $input->argument(0);

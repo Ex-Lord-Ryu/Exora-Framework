@@ -15,6 +15,8 @@ class ViewClearCommand extends Command
 
     protected string $description = 'Clear all compiled view files';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

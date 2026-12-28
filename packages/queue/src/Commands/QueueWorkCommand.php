@@ -16,6 +16,8 @@ class QueueWorkCommand extends Command
 
     protected string $description = 'Process jobs on the queue';
 
+    protected ?array $accepts = ['queue', 'max-jobs', 'once'];
+
     public function handle(Input $input, Output $output): int
     {
         $app = Application::getInstance();

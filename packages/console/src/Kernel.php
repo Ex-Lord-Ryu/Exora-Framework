@@ -6,6 +6,7 @@ namespace Exora\Console;
 
 use Exora\Console\Commands\AdminCommand;
 use Exora\Console\Commands\ConfigCacheCommand;
+use Exora\Console\Commands\ConfigClearCommand;
 use Exora\Console\Commands\DbBackupCommand;
 use Exora\Console\Commands\DbTableCommand;
 use Exora\Console\Commands\DocsCheckCommand;
@@ -182,6 +183,7 @@ class Kernel
             new VibeUndoCommand(),
             new RouteListCommand(),
             new ConfigCacheCommand(),
+            new ConfigClearCommand(),
             new ViewClearCommand(),
             new KeyGenerateCommand(),
             new DocsCheckCommand(),

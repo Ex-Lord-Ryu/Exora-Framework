@@ -12,6 +12,8 @@ class MakeTestCommand extends GeneratorCommand
 
     protected string $description = 'Create a test (--unit: without the application)';
 
+    protected ?array $accepts = ['unit', 'model'];
+
     protected string $suffix = 'Test';
 
     protected function location(Input $input): array

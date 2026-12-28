@@ -16,6 +16,8 @@ class RouteClearCommand extends Command
 
     protected string $description = 'Remove the route cache';
 
+    protected ?array $accepts = [];
+
     public function handle(Input $input, Output $output): int
     {
         $path = RouteCache::path(app()->basePath());

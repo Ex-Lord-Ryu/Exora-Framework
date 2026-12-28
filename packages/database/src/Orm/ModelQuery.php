@@ -31,7 +31,7 @@ use Exora\Database\Query\Paginator;
  * @method ModelQuery take(int $limit)
  * @method ModelQuery skip(int $offset)
  * @method ModelQuery forPage(int $page, int $perPage = 15)
- * @method ModelQuery select(array|string|mixed $columns = ['*'])
+ * @method ModelQuery select(array|string|mixed ...$columns)
  * @method ModelQuery selectRaw(string $expression, array<int|string, mixed> $bindings = [])
  * @method ModelQuery join(string $table, string $first, string $operator, string $second, ?string $alias = null)
  * @method ModelQuery leftJoin(string $table, string $first, string $operator, string $second, ?string $alias = null)
@@ -61,7 +61,7 @@ class ModelQuery
         $this->query = new Builder($connection ?? $model->getConnection(), null, $model->getTable());
 
         if ($model->usesSoftDeletes()) {
-            $this->query->whereNull($model->getTable() . '.' . $model->getDeletedAtColumn());
+            $this->query->scope = ['type' => 'Null', 'column' => $model->getTable() . '.' . $model->getDeletedAtColumn(), 'boolean' => 'and'];
         }
     }
 
@@ -96,20 +96,18 @@ class ModelQuery
 
     public function withTrashed(): static
     {
-        $column = $this->model->getTable() . '.' . $this->model->getDeletedAtColumn();
-
-        $this->query->wheres = array_values(array_filter(
-            $this->query->wheres,
-            static fn (array $where): bool => !(($where['type'] ?? null) === 'Null' && ($where['column'] ?? null) === $column),
-        ));
+        $this->query->scope = null;
 
         return $this;
     }
 
     public function onlyTrashed(): static
     {
-        $this->withTrashed();
-        $this->whereNotNull($this->model->getTable() . '.' . $this->model->getDeletedAtColumn());
+        $this->query->scope = [
+            'type' => 'NotNull',
+            'column' => $this->model->getTable() . '.' . $this->model->getDeletedAtColumn(),
+            'boolean' => 'and',
+        ];
 
         return $this;
     }
@@ -266,7 +264,10 @@ class ModelQuery
 
     public function find(int|string $id, string $column = 'id'): ?Model
     {
-        return (clone $this)->where($column, '=', $id)->first();
+        $query = clone $this;
+        $query->getQuery()->groupWheres();
+
+        return $query->where($column, '=', $id)->first();
     }
 
     public function findOrFail(int|string $id, string $column = 'id'): Model
@@ -323,6 +324,7 @@ class ModelQuery
             $query->reorder($keyName, 'asc')->limit($count);
 
             if ($lastId !== null && $lastId !== '') {
+                $query->getQuery()->groupWheres();
                 $query->where($keyName, '>', $lastId);
             }
 
