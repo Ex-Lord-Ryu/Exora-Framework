@@ -31,7 +31,11 @@ class Schedule
     public function command(string $command, ?string $expression = null): Event
     {
         return $this->call(static function () use ($command): void {
-            passthru($command);
+            passthru($command, $exit);
+
+            if ($exit !== 0) {
+                throw new \RuntimeException("Command [{$command}] exited with code {$exit}.");
+            }
         }, $expression);
     }
 
@@ -71,10 +75,21 @@ class Schedule
     {
         $count = 0;
 
+        $failure = null;
+
+        // One failing task does not keep the others from running.
         foreach ($this->dueEvents($now) as $event) {
-            if ($event->run()) {
-                $count++;
+            try {
+                if ($event->run()) {
+                    $count++;
+                }
+            } catch (\Throwable $e) {
+                $failure ??= $e;
             }
+        }
+
+        if ($failure !== null) {
+            throw $failure;
         }
 
         return $count;

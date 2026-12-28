@@ -262,6 +262,12 @@ final class Sheet
                 foreach ($keys as $i => $key) {
                     $column = $columns[$i];
                     $value = array_key_exists($key, $values) ? $values[$key] : (is_object($row) ? ($row->{$key} ?? null) : null);
+                    // DECIMAL columns arrive as text; a total of text is 0.
+                    if (isset($this->totals[$key]) && $this->totals[$key] !== 'count' && $column->type() !== 'text'
+                        && is_string($value) && is_numeric($value)) {
+                        $value += 0;
+                    }
+
                     [$value, $length] = self::convert($value, $column);
                     $style = $body[$i];
 

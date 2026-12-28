@@ -111,6 +111,32 @@ return new class () extends Migration {
 };
 PHP,
 
+            'migration.table' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use Exora\Database\Migrations\Migration;
+use Exora\Database\Schema;
+use Exora\Database\Schema\Blueprint;
+
+return new class () extends Migration {
+    public function up(): void
+    {
+        Schema::table('{{ table }}', function (Blueprint $table): void {
+            //
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('{{ table }}', function (Blueprint $table): void {
+            //
+        });
+    }
+};
+PHP,
+
             'middleware' => <<<'PHP'
 <?php
 

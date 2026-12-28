@@ -61,8 +61,9 @@ class ArrayStore implements CacheStore
     public function increment(string $key, int $step = 1): int
     {
         $current = $this->get($key);
-        $value = (is_int($current) ? $current : (is_numeric($current) ? (int) $current : 0)) + $step;
-        $this->put($key, $value);
+        $value = (is_numeric($current) ? (int) $current : 0) + $step;
+        $expiresAt = $this->items[$key]['expires_at'] ?? null;
+        $this->items[$key] = ['value' => $value, 'expires_at' => $expiresAt];
 
         return $value;
     }

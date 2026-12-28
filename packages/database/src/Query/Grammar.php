@@ -183,7 +183,7 @@ abstract class Grammar
 
     public function compileAggregate(Builder $query, string $function, string $column): string
     {
-        $column = $column === '*' ? '*' : $this->wrap($column);
+        $column = $column === '*' ? '*' : ($query->distinct ? 'distinct ' : '') . $this->wrap($column);
 
         $parts = array_filter([
             "select {$function}({$column}) as aggregate",
@@ -195,6 +195,11 @@ abstract class Grammar
         ], static fn (string $part): bool => $part !== '');
 
         return implode(' ', $parts);
+    }
+
+    public function compileCountOf(Builder $query): string
+    {
+        return 'select count(*) as aggregate from (' . $this->compileSelect($query) . ') as ' . $this->wrapValue('aggregate_table');
     }
 
     public function compileExists(Builder $query): string

@@ -155,52 +155,60 @@ abstract class Agent
         $finishReason = 'stop';
         $steps = 0;
 
-        for ($step = 1; $step <= $this->maxSteps; $step++) {
-            if ($this->maxTokens !== null && ($usage['input_tokens'] + $usage['output_tokens']) >= $this->maxTokens) {
-                throw new AiException('Agent stopped: token budget exceeded.');
+        try {
+            for ($step = 1; $step <= $this->maxSteps; $step++) {
+                if ($this->maxTokens !== null && ($usage['input_tokens'] + $usage['output_tokens']) >= $this->maxTokens) {
+                    throw new AiException('Agent stopped: token budget exceeded.');
+                }
+
+                if ((microtime(true) - $startedAt) > $this->timeout) {
+                    throw new AiException('Agent stopped: timeout exceeded.');
+                }
+
+                $request = new AiRequest(
+                    messages: $messages,
+                    model: $this->model,
+                    system: $this->systemPrompt($tools),
+                    tools: array_values(array_map(static fn (Tool $tool): array => $tool->toDefinition(), $tools)),
+                    options: array_merge(['max_tokens' => 1024], $this->options),
+                );
+
+                if ($this->onStepCallback !== null) {
+                    ($this->onStepCallback)(['step' => $step, 'messages' => count($messages)], $this);
+                }
+
+                $response = $provider->generate($request);
+                $steps = $step;
+
+                $usage['input_tokens'] += $response->inputTokens();
+                $usage['output_tokens'] += $response->outputTokens();
+                $finishReason = $response->finishReason;
+
+                if (!$response->hasToolCalls()) {
+                    $finalText = $response->content;
+                    $messages[] = Message::assistant($response->content);
+                    break;
+                }
+
+                // Thinking blocks must go back exactly as they came.
+                $blocks = is_array($response->raw['content'] ?? null) ? array_values($response->raw['content']) : [];
+                $messages[] = Message::assistant($response->content, $response->toolCalls, $blocks);
+
+                foreach ($response->toolCalls as $toolCall) {
+                    $result = $this->executeTool($toolCall, $tools, $executed);
+                    $messages[] = Message::toolResult($toolCall->id, $result['content'], $toolCall->name, $result['error'] !== null);
+                }
+
+                if ($step === $this->maxSteps) {
+                    throw new AiException("Agent stopped: maximum steps ({$this->maxSteps}) reached.");
+                }
+            }
+        } catch (\Throwable $e) {
+            if ($executed === []) {
+                throw $e;
             }
 
-            if ((microtime(true) - $startedAt) > $this->timeout) {
-                throw new AiException('Agent stopped: timeout exceeded.');
-            }
-
-            $request = new AiRequest(
-                messages: $messages,
-                model: $this->model,
-                system: $this->systemPrompt($tools),
-                tools: array_values(array_map(static fn (Tool $tool): array => $tool->toDefinition(), $tools)),
-                options: array_merge(['max_tokens' => 1024], $this->options),
-            );
-
-            if ($this->onStepCallback !== null) {
-                ($this->onStepCallback)(['step' => $step, 'messages' => count($messages)], $this);
-            }
-
-            $response = $provider->generate($request);
-            $steps = $step;
-
-            $usage['input_tokens'] += $response->inputTokens();
-            $usage['output_tokens'] += $response->outputTokens();
-            $finishReason = $response->finishReason;
-
-            if (!$response->hasToolCalls()) {
-                $finalText = $response->content;
-                $messages[] = Message::assistant($response->content);
-                break;
-            }
-
-            // Thinking blocks must go back exactly as they came.
-            $blocks = is_array($response->raw['content'] ?? null) ? array_values($response->raw['content']) : [];
-            $messages[] = Message::assistant($response->content, $response->toolCalls, $blocks);
-
-            foreach ($response->toolCalls as $toolCall) {
-                $result = $this->executeTool($toolCall, $tools, $executed);
-                $messages[] = Message::toolResult($toolCall->id, $result['content'], $toolCall->name, $result['error'] !== null);
-            }
-
-            if ($step === $this->maxSteps) {
-                throw new AiException("Agent stopped: maximum steps ({$this->maxSteps}) reached.");
-            }
+            throw new AgentStoppedException($e->getMessage(), array_values($messages), $e);
         }
 
         return new AgentResult($finalText, $messages, $executed, $usage, $finishReason, $steps);

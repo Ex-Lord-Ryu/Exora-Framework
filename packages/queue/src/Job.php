@@ -16,7 +16,11 @@ abstract class Job
 
     public int $backoff = 0;
 
+    /** @deprecated Has no effect; $tries limits the attempts. */
     public int $maxExceptions = 1;
+
+    /** Cache lock to release when this job is done; set by the scheduler. */
+    public ?string $lockKey = null;
 
     /**
      * Queue name; null uses the default queue.

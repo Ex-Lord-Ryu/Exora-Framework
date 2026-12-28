@@ -194,6 +194,10 @@ class AuditRegressionTest extends TestCase
         $this->assertSame(0, $command->runs);
         $this->assertSame(0, $console->run(['exora', 'wipe', '--force'], $output));
         $this->assertSame(1, $command->runs);
+
+        // "exora --version" shows the list, which carries the version.
+        $this->assertSame(0, $console->run(['exora', '--version'], $output));
+        $this->assertSame(0, $console->run(['exora', '-V'], $output));
     }
 
     public function test_access_directives_are_compiled_and_switch_is_refused(): void

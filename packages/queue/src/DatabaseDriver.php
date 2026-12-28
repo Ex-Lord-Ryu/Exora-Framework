@@ -66,31 +66,53 @@ class DatabaseDriver implements QueueDriver
         $queue ??= 'default';
         $this->releaseAbandoned($queue);
 
-        $row = $this->retryingDeadlocks(fn (): ?array => $this->reserve($queue));
+        while (($row = $this->retryingDeadlocks(fn (): ?array => $this->reserve($queue))) !== null) {
+            try {
+                $payload = @unserialize($this->decode((string) $row['payload']), ['allowed_classes' => true]);
 
-        if ($row === null) {
-            return null;
+                if (!is_array($payload)) {
+                    throw new QueueException("Queue payload for job [{$row['id']}] is corrupted.");
+                }
+
+                $job = $this->serializer->unserialize($payload);
+            } catch (\Throwable $e) {
+                // A class that was renamed or removed: keep it for queue:retry
+                // and go on with the next one.
+                $this->moveUnreadable($row, $e);
+
+                continue;
+            }
+
+            return new JobRecord(
+                (int) $row['id'],
+                $job,
+                (string) $row['queue'],
+                (int) $row['attempts'],
+                (int) $row['max_tries'],
+                (int) $row['timeout'],
+                (int) $row['backoff'],
+                (int) $row['max_exceptions'],
+                (string) $row['payload'],
+            );
         }
 
-        $payload = @unserialize($this->decode((string) $row['payload']), ['allowed_classes' => true]);
+        return null;
+    }
 
-        if (!is_array($payload)) {
-            $this->connection->table($this->jobsTable)->where('id', '=', $row['id'])->delete();
+    /**
+     * @param array<string, mixed> $row
+     */
+    protected function moveUnreadable(array $row, \Throwable $exception): void
+    {
+        error_log("Job [{$row['id']}] could not be read and was moved to failed_jobs: {$exception->getMessage()}");
 
-            throw new QueueException("Queue payload for job [{$row['id']}] is corrupted.");
-        }
-
-        return new JobRecord(
-            (int) $row['id'],
-            $this->serializer->unserialize($payload),
-            (string) $row['queue'],
-            (int) $row['attempts'],
-            (int) $row['max_tries'],
-            (int) $row['timeout'],
-            (int) $row['backoff'],
-            (int) $row['max_exceptions'],
-            (string) $row['payload'],
-        );
+        $this->connection->table($this->failedTable)->insert([
+            'queue' => (string) $row['queue'],
+            'payload' => (string) $row['payload'],
+            'exception' => str_replace("\0", '\0', $exception::class . ': ' . $exception->getMessage()),
+            'failed_at' => time(),
+        ]);
+        $this->connection->table($this->jobsTable)->where('id', '=', $row['id'])->delete();
     }
 
     /**

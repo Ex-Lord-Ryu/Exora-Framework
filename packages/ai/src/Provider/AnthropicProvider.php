@@ -10,6 +10,7 @@ use Exora\Ai\AiResponse;
 use Exora\Ai\Contracts\AiProvider;
 use Exora\Ai\Http\HttpClient;
 use Exora\Ai\Message;
+use Exora\Ai\ProviderException;
 use Exora\Ai\ToolCall;
 
 /**
@@ -56,6 +57,10 @@ class AnthropicProvider implements AiProvider
 
         foreach ($this->http->postJsonStream($this->endpoint('/v1/messages'), $payload, $this->headers()) as $event) {
             $type = (string) ($event['type'] ?? '');
+
+            if ($type === 'error') {
+                throw new ProviderException('The provider stopped the answer: ' . (string) ($event['error']['message'] ?? 'unknown error'));
+            }
 
             if ($type === 'content_block_start') {
                 $block = $event['content_block'] ?? [];

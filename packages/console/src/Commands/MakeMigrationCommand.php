@@ -18,7 +18,7 @@ class MakeMigrationCommand extends Command
 
     protected string $description = 'Create a new migration file';
 
-    protected ?array $accepts = ['create', 'model'];
+    protected ?array $accepts = ['create', 'table', 'model'];
 
     public function handle(Input $input, Output $output): int
     {
@@ -31,15 +31,29 @@ class MakeMigrationCommand extends Command
         }
 
         $create = $input->option('create');
+        $change = $input->option('table');
+        $stub = 'migration';
+
         // "create_posts_table" names the table "posts"; "Post" does too.
-        $table = is_string($create) && $create !== '' ? $create : (preg_match('/^create_(\w+?)_table$/', Str::snake($name), $match) === 1
-            ? $match[1]
-            : Str::plural(Str::snake($name)));
+        // "add_stock_to_products_table" changes the table "products".
+        if (is_string($create) && $create !== '') {
+            $table = $create;
+        } elseif (is_string($change) && $change !== '') {
+            $table = $change;
+            $stub = 'migration.table';
+        } elseif (preg_match('/^create_(\w+?)_table$/', Str::snake($name), $match) === 1) {
+            $table = $match[1];
+        } elseif (preg_match('/^(?:add|remove|drop|change|rename|update)_\w*?_(?:to|from|in|on)_(\w+?)(?:_table)?$/', Str::snake($name), $match) === 1) {
+            $table = $match[1];
+            $stub = 'migration.table';
+        } else {
+            $table = Str::plural(Str::snake($name));
+        }
 
         $file = date('Y_m_d_His') . '_' . Str::snake($name) . '.php';
         $path = app()->basePath('database/migrations/' . $file);
 
-        $content = Stub::render(Stubs::get('migration'), [
+        $content = Stub::render(Stubs::get($stub), [
             'table' => $table,
         ]);
 

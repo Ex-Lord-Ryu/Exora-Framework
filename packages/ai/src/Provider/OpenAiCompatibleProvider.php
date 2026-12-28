@@ -10,6 +10,7 @@ use Exora\Ai\AiResponse;
 use Exora\Ai\Contracts\AiProvider;
 use Exora\Ai\Http\HttpClient;
 use Exora\Ai\Message;
+use Exora\Ai\ProviderException;
 use Exora\Ai\ToolCall;
 
 /**
@@ -47,6 +48,12 @@ class OpenAiCompatibleProvider implements AiProvider
         $usage = [];
 
         foreach ($this->http->postJsonStream($this->endpoint('/chat/completions'), $payload, $this->headers()) as $event) {
+            if (isset($event['error'])) {
+                $message = is_array($event['error']) ? (string) ($event['error']['message'] ?? 'unknown error') : (string) $event['error'];
+
+                throw new ProviderException('The provider stopped the answer: ' . $message);
+            }
+
             if (isset($event['usage']) && is_array($event['usage'])) {
                 $usage = [
                     'input_tokens' => (int) ($event['usage']['prompt_tokens'] ?? 0),

@@ -98,7 +98,7 @@ class BelongsToMany extends Relation
         }
 
         $model = $this->getRelated()->newFromRow($row);
-        $model->setAttribute('pivot', $pivot);
+        $model->setRelation('pivot', $pivot);
 
         return $model;
     }

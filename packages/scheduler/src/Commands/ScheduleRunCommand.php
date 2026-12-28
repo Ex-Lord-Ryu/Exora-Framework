@@ -45,6 +45,7 @@ class ScheduleRunCommand extends Command
         }
 
         $ran = 0;
+        $failed = 0;
 
         foreach ($due as $event) {
             try {
@@ -55,12 +56,13 @@ class ScheduleRunCommand extends Command
                     $output->comment('Skipped (still running): ' . $event->getDescription());
                 }
             } catch (\Throwable $e) {
+                $failed++;
                 $output->error('Failed: ' . $event->getDescription() . ' — ' . $e->getMessage());
             }
         }
 
         $output->success("{$ran} scheduled task(s) ran.");
 
-        return 0;
+        return $failed === 0 ? 0 : 1;
     }
 }

@@ -80,7 +80,18 @@ class Conversation
             $agent->provider($this->provider);
         }
 
-        $result = $agent->run($input, $history);
+        try {
+            $result = $agent->run($input, $history);
+        } catch (\Exora\Ai\AgentStoppedException $e) {
+            foreach (array_slice($e->messages, count($history) + 1) as $message) {
+                $this->store->append($this->id, $message->toArray());
+            }
+
+            $this->store->append($this->id, Message::assistant($e->getMessage())->toArray());
+
+            throw $e;
+        }
+
         $result->conversationId = $this->id;
 
         // The result starts with the history and the user message, stored already.
