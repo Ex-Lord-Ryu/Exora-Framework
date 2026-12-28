@@ -243,7 +243,7 @@ class MakeCrudCommand extends Command
                 // The panel layout shows the message itself.
                 '%status%' => $panel ? '' : "        @if(session('status'))\n            @include('components.alert', ['message' => session('status')])\n        @endif\n",
                 '%headings%' => $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\">{{ __('{$f->label()}') }}</th>", 28),
-                '%cells%' => $this->lines($fields, static fn (CrudField $f): string => '<td>' . $f->cell($names['%one%']) . '</td>', 32),
+                '%cells%' => $this->lines($fields, static fn (CrudField $f): string => "<td data-label=\"{{ __('{$f->label()}') }}\">" . $f->cell($names['%one%']) . '</td>', 32),
             ]), $names);
             $files["resources/views/{$names['%views%']}/form.exo.php"] = strtr(CrudStubs::form(), $names + $layout + [
                 '%controls%' => str_replace("\n", "\n" . str_repeat(' ', 20), implode("\n", array_map(static fn (CrudField $f): string => $f->control($names['%one%']), $fields))),
@@ -520,7 +520,9 @@ PHP;
         }
 
         $code = (string) file_get_contents($path);
-        $link = "@include('components.nav-link', ['href' => '/{$names['%uri%']}', 'label' => __('{$names['%Titles%']}')])";
+        // The side menu of the signed-in area shows an icon beside each link.
+        $icon = $this->admin || str_ends_with($path, 'panel.exo.php') ? ", 'icon' => 'box'" : '';
+        $link = "@include('components.nav-link', ['href' => '/{$names['%uri%']}', 'label' => __('{$names['%Titles%']}'){$icon}])";
 
         if ($this->admin) {
             $code = (string) preg_replace_callback(

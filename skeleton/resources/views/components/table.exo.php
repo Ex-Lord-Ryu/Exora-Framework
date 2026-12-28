@@ -1,11 +1,12 @@
 {{--
     Data table. Required: $caption, $headings, $rows (rows of text), $empty.
-    On narrow screens the table scrolls sideways.
+    Optional: $stack, true to show three columns as a list on phones.
+    Otherwise the table scrolls sideways there.
 --}}
 @if($rows === [])
     <p class="empty">{{ $empty }}</p>
 @else
-    <div class="table" tabindex="0" role="region" aria-label="{{ $caption }}">
+    <div class="table{{ ($stack ?? false) ? ' table--stack' : '' }}" tabindex="0" role="region" aria-label="{{ $caption }}">
         <table>
             <thead>
                 <tr>

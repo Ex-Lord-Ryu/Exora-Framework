@@ -4,11 +4,13 @@
 
 @section('content')
     <div class="panel__page">
-        <div class="settings">
             <h2>{{ __('Profile') }}</h2>
 
-            <section class="card">
-                <h3>{{ __('Your details') }}</h3>
+            <section class="section">
+                <div class="section__intro">
+                    <h3>{{ __('Your details') }}</h3>
+                </div>
+                <div class="section__body">
                 <form method="post" action="/profile" enctype="multipart/form-data">
                     {!! csrf_field() !!}
                     <div class="avatar invert">
@@ -24,7 +26,7 @@
                     @include('components.field', ['name' => 'profile_password', 'label' => __('Password'), 'type' => 'password', 'required' => false, 'autocomplete' => 'current-password', 'hint' => __('Only needed when you change the email.')])
                     <button type="submit" class="button">{{ __('Save profile') }}</button>
                 </form>
+                </div>
             </section>
-        </div>
     </div>
 @endsection

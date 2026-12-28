@@ -14,6 +14,7 @@
         <a href="/profile">{{ __('Profile') }}</a>
         <a href="/account/security">{{ __('Security') }}</a>
         <a href="/">{{ __('View site') }}</a>
+        @include('components.preferences')
         <form method="post" action="/logout">
             {!! csrf_field() !!}
             <button type="submit">{{ __('Log out') }}</button>

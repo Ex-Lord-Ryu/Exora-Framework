@@ -138,10 +138,10 @@ class SkeletonAuthTest extends TestCase
         $this->assertStringContainsString('/admin/users', (string) $this->send('GET', '/dashboard')->getBody());
         $found = (string) $this->send('GET', '/admin/users?q=SARI')->getBody();
         $this->assertStringContainsString('sari@toko.test', $found);
-        $this->assertStringNotContainsString('<td>budi@toko.test</td>', $found);
+        $this->assertStringNotContainsString('>budi@toko.test</td>', $found);
         // "%" and "_" are searched for, not used as wildcards.
         $this->assertStringContainsString('sari@toko.test', (string) $this->send('GET', '/admin/users?q=' . urlencode('_100%'))->getBody());
-        $this->assertStringNotContainsString('<td>budi@toko.test</td>', (string) $this->send('GET', '/admin/users?q=' . urlencode('%'))->getBody());
+        $this->assertStringNotContainsString('>budi@toko.test</td>', (string) $this->send('GET', '/admin/users?q=' . urlencode('%'))->getBody());
 
         $this->assertRedirect('/admin/users', $this->post("/admin/users/{$sari}/role", ['role' => 'admin']));
         $this->assertSame('admin', $users()->where('id', '=', $sari)->first()['role'] ?? null);

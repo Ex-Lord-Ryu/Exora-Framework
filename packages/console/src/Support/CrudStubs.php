@@ -346,7 +346,7 @@ PHP;
         @if($%many%->total() === 0)
             <p class="empty">{{ __('No data yet.') }}</p>
         @else
-            <div class="table" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+            <div class="table table--cards" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
                 <table>
                     <thead>
                         <tr>
@@ -358,7 +358,7 @@ PHP;
                         @foreach($%many% as $%one%)
                             <tr>
                                 %cells%
-                                <td><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
+                                <td data-label="{{ __('Actions') }}"><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -405,7 +405,7 @@ EXO;
         @if($%many%->total() === 0)
             <p class="empty">{{ $search === '' ? __('No data yet.') : __('Nothing found.') }}</p>
         @else
-            <div class="table" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+            <div class="table table--cards" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
                 <table>
                     <thead>
                         <tr>
@@ -417,7 +417,7 @@ EXO;
                         @foreach($%many% as $%one%)
                             <tr>
                                 %cells%
-                                <td><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
+                                <td data-label="{{ __('Actions') }}"><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
                             </tr>
                         @endforeach
                     </tbody>

@@ -5,6 +5,13 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [Unreleased]
+
+### Diubah
+
+- Tampilan lebih ringkas di PC dan HP: ikon menu, navigasi bawah, tabel
+  berbentuk daftar di HP, dan pengaturan dua kolom.
+
 ## [1.5.0] - 2026-12-26
 
 ### Ditambah

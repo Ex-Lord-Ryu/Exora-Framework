@@ -3,7 +3,7 @@
 @section('title', __('Users'))
 
 @section('content')
-    <div class="panel__page">
+    <div>
         <h2>{{ __('Users') }}</h2>
 
         <form class="search" method="get" action="/admin/users" role="search">
@@ -16,7 +16,7 @@
         @if($users->total() === 0)
             <p class="empty">{{ __('Nothing found.') }}</p>
         @else
-            <div class="table" tabindex="0" role="region" aria-label="{{ __('Users') }}">
+            <div class="table table--people" tabindex="0" role="region" aria-label="{{ __('Users') }}">
                 <table>
                     <thead>
                         <tr>
@@ -29,14 +29,16 @@
                     <tbody>
                         @foreach($users as $user)
                             <tr>
-                                <td>{{ $user['name'] }}</td>
+                                <td><span class="person__avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user['name'], 0, 1)) }}</span>{{ $user['name'] }}</td>
                                 <td>{{ $user['email'] }}</td>
-                                <td>{{ $user['role'] === 'admin' ? __('Administrator') : __('User') }}</td>
+                                <td><span class="chip">{{ $user['role'] === 'admin' ? __('Administrator') : __('User') }}</span></td>
                                 <td>
                                     @if((string) $user['id'] === (string) $self)
                                         <span class="muted">{{ __('You') }}</span>
                                     @else
-                                        <div class="row-actions">
+                                        <button type="button" class="icon-button row-menu__open" popovertarget="user-{{ $user['id'] }}" aria-label="{{ __('Actions for :name', ['name' => $user['name']]) }}">@include('components.icon', ['name' => 'more'])</button>
+                                        <div class="row-menu row-actions" id="user-{{ $user['id'] }}" popover>
+                                            <p class="row-menu__title">{{ $user['name'] }}</p>
                                             <form method="post" action="/admin/users/{{ $user['id'] }}/role">
                                                 {!! csrf_field() !!}
                                                 <input type="hidden" name="role" value="{{ $user['role'] === 'admin' ? 'user' : 'admin' }}">
