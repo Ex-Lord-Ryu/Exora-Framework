@@ -4,6 +4,12 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [Unreleased]
+
+### Diperbaiki
+
+- `php exora --version` ditolak sebagai opsi tidak dikenal sejak 1.6.1.
+
 ## [1.6.1] - 2026-12-28
 
 ### Ditambah
