@@ -23,8 +23,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - AI: error di tengah streaming dilempar; hasil tool tersimpan saat agent berhenti.
 - Excel: total kolom `DECIMAL` tidak lagi 0.
 - AI: `ProviderException` dan `ToolExecutionException` bisa dimuat otomatis.
-- `select()` setelah `selectRaw()` tidak lagi menyisakan nilai lama, dan
-  `select('*')` tidak lagi error.
+- `select()` setelah `selectRaw()` tidak lagi menyisakan nilai lama.
 - `make:migration add_x_to_y_table` membuat migration untuk tabel `y`.
 
 ### Diubah
