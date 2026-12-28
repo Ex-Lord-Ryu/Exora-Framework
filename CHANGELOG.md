@@ -6,9 +6,24 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
-## [1.7.0] - 2026-12-28
+### Ditambah
 
-## [Unreleased]
+- `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, dan `ai:table`.
+- `migrate --seed` dan `--pretend`; `db:seed --class=Nama`.
+- `db:table` menampilkan tipe, index, dan foreign key.
+- `ai.conversations = database` untuk menyimpan percakapan AI.
+
+### Diperbaiki
+
+- `lockForUpdate()` tidak lagi hilang pada `sum()`, `avg()`, `min()`, `max()`, dan `count()`.
+- `paginate()` membaca halaman dari request yang sedang diproses.
+
+### Diubah
+
+- `selectRaw()` tanpa `select()` hanya memilih yang ditulis, tidak lagi `*` juga.
+- PostgreSQL: agregat dengan `lockForUpdate()` melempar error.
+
+## [1.7.0] - 2026-12-28
 
 ### Ditambah
 

@@ -191,6 +191,12 @@ class Connection
      */
     public function affectingStatement(string $sql, array $bindings = []): int
     {
+        if (self::$pretended !== null) {
+            self::$pretended[] = $this->withValues($sql, $bindings);
+
+            return 0;
+        }
+
         return $this->run($sql, $bindings)->rowCount();
     }
 
@@ -199,6 +205,12 @@ class Connection
      */
     public function statement(string $sql): bool
     {
+        if (self::$pretended !== null) {
+            self::$pretended[] = $sql;
+
+            return true;
+        }
+
         $this->logQuery($sql, []);
 
         return $this->pdo()->exec($sql) !== false;
@@ -218,6 +230,12 @@ class Connection
      */
     public function insertGetId(string $sql, array $bindings = [], ?string $sequence = null): int
     {
+        if (self::$pretended !== null) {
+            self::$pretended[] = $this->withValues($sql, $bindings);
+
+            return 0;
+        }
+
         // PostgreSQL's lastInsertId() fails for tables without a sequence, so
         // ask the insert itself for the new row.
         if ($this->getDriverName() === 'pgsql') {
@@ -237,6 +255,45 @@ class Connection
     public function lastInsertId(): int
     {
         return (int) $this->pdo()->lastInsertId();
+    }
+
+    /** @var list<string>|null statements held back while pretending */
+    private static ?array $pretended = null;
+
+    /**
+     * Collect what would change the database, on every connection, without
+     * running it. Reading still happens. Calls on getPdo() are not held back.
+     *
+     * @param callable(): void $callback
+     *
+     * @return list<string>
+     */
+    public static function pretend(callable $callback): array
+    {
+        self::$pretended = [];
+
+        try {
+            $callback();
+
+            return self::$pretended;
+        } finally {
+            self::$pretended = null;
+        }
+    }
+
+    /**
+     * For reading only: never run the result.
+     *
+     * @param array<int, mixed> $bindings
+     */
+    private function withValues(string $sql, array $bindings): string
+    {
+        foreach ($bindings as $value) {
+            $text = $value === null ? 'null' : "'" . str_replace("'", "''", (string) (is_scalar($value) ? $value : get_debug_type($value))) . "'";
+            $sql = (string) preg_replace('/\?/', addcslashes($text, '\\$'), $sql, 1);
+        }
+
+        return $sql;
     }
 
     public function getPdo(): PDO

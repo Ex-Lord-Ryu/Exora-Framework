@@ -111,6 +111,46 @@ return new class () extends Migration {
 };
 PHP,
 
+            'migration.ai' => <<<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use Exora\Database\Migrations\Migration;
+use Exora\Database\Schema;
+use Exora\Database\Schema\Blueprint;
+
+return new class () extends Migration {
+    public function up(): void
+    {
+        Schema::create('ai_conversations', function (Blueprint $table): void {
+            $table->string('id', 100)->primary();
+            $table->json('metadata')->nullable();
+            $table->timestamp('created_at')->nullable();
+            $table->timestamp('updated_at')->nullable();
+        });
+
+        Schema::create('ai_messages', function (Blueprint $table): void {
+            $table->id();
+            $table->string('conversation_id', 100)->index();
+            $table->string('role', 20);
+            $table->longText('content');
+            $table->string('tool_call_id')->nullable();
+            $table->string('name')->nullable();
+            $table->json('tool_calls')->nullable();
+            $table->integer('is_error')->default(0);
+            $table->timestamp('created_at')->nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('ai_messages');
+        Schema::dropIfExists('ai_conversations');
+    }
+};
+PHP,
+
             'migration.table' => <<<'PHP'
 <?php
 

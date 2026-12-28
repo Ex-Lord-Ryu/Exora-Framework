@@ -109,7 +109,8 @@ class Builder
      */
     public function selectRaw(string $expression, array $bindings = []): static
     {
-        $this->columns ??= ['*'];
+        // Not "*" as well: MySQL refuses it next to sum() and count().
+        $this->columns ??= [];
         $this->columns[] = new Expression($expression);
         $this->addBindings('select', $bindings);
 
@@ -665,7 +666,7 @@ class Builder
             $inner = clone $this;
             $inner->orders = [];
             $inner->bindings['order'] = [];
-            $inner->limit = $inner->offset = $inner->lock = null;
+            $inner->limit = $inner->offset = null;
             $inner->columns ??= $this->groups !== [] ? $this->groups : ['*'];
 
             $sql = $this->grammar->compileCountOf($inner);
@@ -750,7 +751,7 @@ class Builder
 
     public function paginate(int $perPage = 15, ?int $page = null): Paginator
     {
-        $page ??= max(1, (int) ($_GET['page'] ?? 1));
+        $page ??= Paginator::requestedPage();
         $perPage = max(1, $perPage);
 
         $total = (clone $this)->withoutOrders()->count();

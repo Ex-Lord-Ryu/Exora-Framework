@@ -16,6 +16,22 @@ use Traversable;
 class Paginator implements Countable, IteratorAggregate, JsonSerializable
 {
     /**
+     * The "page" of the request being handled; $_GET outside of one.
+     */
+    public static function requestedPage(): int
+    {
+        $app = \Exora\Core\Application::getInstance();
+        $request = $app !== null && $app->has(\Psr\Http\Message\ServerRequestInterface::class)
+            ? $app->make(\Psr\Http\Message\ServerRequestInterface::class)
+            : null;
+        $page = $request instanceof \Psr\Http\Message\ServerRequestInterface
+            ? ($request->getQueryParams()['page'] ?? 1)
+            : ($_GET['page'] ?? 1);
+
+        return is_numeric($page) ? max(1, (int) $page) : 1;
+    }
+
+    /**
      * @param list<mixed> $items
      */
     public function __construct(

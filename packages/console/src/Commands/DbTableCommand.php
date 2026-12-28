@@ -35,11 +35,28 @@ class DbTableCommand extends DatabaseCommand
 
         $rows = [];
 
-        foreach ($schema->getColumnListing($table) as $column) {
-            $rows[] = [$column];
+        foreach ($schema->getColumns($table) as $column) {
+            $rows[] = [$column['name'], $column['type'], $column['nullable'] ? 'yes' : 'no', $column['default'] ?? ''];
         }
 
-        $output->table(['Column'], $rows);
+        $output->table(['Column', 'Type', 'Null', 'Default'], $rows);
+        $indexes = array_map(
+            static fn (array $index): array => [$index['name'], implode(', ', $index['columns']), $index['unique'] ? 'yes' : 'no'],
+            $schema->getIndexes($table),
+        );
+
+        if ($indexes !== []) {
+            $output->table(['Index', 'Columns', 'Unique'], $indexes);
+        }
+
+        $keys = array_map(
+            static fn (array $key): array => [$key['column'], $key['on'] . '.' . $key['references']],
+            $schema->getForeignKeys($table),
+        );
+
+        if ($keys !== []) {
+            $output->table(['Foreign key', 'References'], $keys);
+        }
 
         return 0;
     }

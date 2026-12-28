@@ -25,6 +25,13 @@ DB::table('users')->chunk(100, fn ($rows) => true);
 - Transaksi: `DB::transaction(fn (Connection $db) => ...)` dengan savepoint bersarang.
 - Whitelist kolom: `->allowColumns(['name', 'email'])`; identifier mentah ditolak (gunakan `DB::raw()` atau `Expression` secara eksplisit).
 
+`selectRaw()` hanya memilih yang ditulis. Untuk semua kolom ditambah hitungan:
+`select('*')->selectRaw('price * qty as total')`.
+
+`lockForUpdate()` juga berlaku pada `sum()`, `count()`, dan agregat lain di
+MySQL. PostgreSQL tidak bisa mengunci sambil menghitung dan melempar error: ambil
+barisnya dengan `get()` dulu.
+
 ## Schema dan Migration
 
 ```php

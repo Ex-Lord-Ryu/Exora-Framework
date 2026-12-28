@@ -54,6 +54,16 @@ class PostgresGrammar extends Grammar
         return str_replace('like', 'ilike', parent::operator($operator));
     }
 
+    public function compileAggregate(Builder $query, string $function, string $column): string
+    {
+        // Running it without the lock would look protected and not be.
+        if ((string) $query->lock !== '') {
+            throw new \InvalidArgumentException("PostgreSQL cannot lock rows in {$function}(). Lock them with get() first, then calculate.");
+        }
+
+        return parent::compileAggregate($query, $function, $column);
+    }
+
     public function compileLock(bool $skipLocked): string
     {
         return $skipLocked ? 'for update skip locked' : 'for update';

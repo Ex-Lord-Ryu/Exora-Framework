@@ -91,7 +91,7 @@ resources/            view dan asset
 routes/web.php        halaman, memakai session dan CSRF
 routes/api.php        API, tanpa session dan CSRF
 routes/console.php    jadwal
-lang/                 terjemahan (dipakai bila APP_LOCALE bukan id)
+lang/                 terjemahan (teks tampil; dipilih lewat APP_LOCALE)
 storage/              database SQLite, log, session, cache
 tests/                test PHPUnit
 ```
@@ -106,7 +106,6 @@ Di server, arahkan document root ke `public/`.
 | `php exora make:model Product` | Buat model |
 | `php exora make:controller ProductController` | Buat controller |
 | `php exora make:migration create_products_table` | Buat migration |
-
 | `php exora db:backup` | Cadangkan database |
 | `php exora vibe:enable` | Siapkan untuk asisten AI |
 | `php exora vibe:undo` | Kembalikan file ke checkpoint terakhir |

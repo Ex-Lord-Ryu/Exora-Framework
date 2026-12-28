@@ -350,7 +350,7 @@ class ModelQuery
 
     public function paginate(int $perPage = 15, ?int $page = null): Paginator
     {
-        $page ??= max(1, (int) ($_GET['page'] ?? 1));
+        $page ??= Paginator::requestedPage();
         $perPage = max(1, $perPage);
 
         $total = (clone $this)->reorder()->count();

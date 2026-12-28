@@ -192,6 +192,7 @@ abstract class Grammar
             $this->compileWheres($query),
             $this->compileGroups($query),
             $this->compileHaving($query),
+            (string) $query->lock,
         ], static fn (string $part): bool => $part !== '');
 
         return implode(' ', $parts);
