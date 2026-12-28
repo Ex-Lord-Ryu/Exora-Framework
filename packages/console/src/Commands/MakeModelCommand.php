@@ -32,6 +32,16 @@ class MakeModelCommand extends Command
 
         $name = str_replace('\\', '/', trim($name, '/'));
         $segments = explode('/', $name);
+
+        // The name becomes a class and a path: no "Spare-Part", no "../".
+        foreach ($segments as $segment) {
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $segment) !== 1) {
+                $output->error('Usage: php exora make:model <Name>');
+
+                return 1;
+            }
+        }
+
         $class = array_pop($segments);
         $subNamespace = $segments !== [] ? '\\' . implode('\\', $segments) : '';
 

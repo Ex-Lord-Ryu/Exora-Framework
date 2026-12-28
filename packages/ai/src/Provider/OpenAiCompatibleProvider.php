@@ -32,7 +32,7 @@ class OpenAiCompatibleProvider implements AiProvider
     public function generate(AiRequest $request): AiResponse
     {
         $payload = $this->buildPayload($request);
-        $data = $this->http->postJson($this->endpoint('/chat/completions'), $payload, $this->headers());
+        $data = $this->http->postJson($this->endpoint('/chat/completions'), $payload, $this->headers(), (int) ($request->options['http_timeout'] ?? 60));
 
         return $this->parseResponse($data);
     }

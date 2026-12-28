@@ -239,6 +239,8 @@ class Route
             return null;
         }
 
+        // "a%20b" in the address is "a b" for the controller.
+        $matches = array_map('rawurldecode', $matches);
         $parameters = [];
 
         foreach ($this->parameterNames as $index => $name) {

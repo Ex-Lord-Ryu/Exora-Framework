@@ -20,7 +20,7 @@ class PostgresGrammar extends Grammar
             'increments' => 'serial primary key',
             'bigIncrements' => 'bigserial primary key',
             'string', 'enum' => 'varchar(' . ($column->type === 'string' ? ($column->parameters[0] ?? 255) : 255) . ')',
-            'text' => 'text',
+            'text', 'mediumText', 'longText' => 'text',
             'integer' => 'integer',
             'bigInteger' => 'bigint',
             // A number, as on SQLite and MySQL, so rows read the same everywhere.

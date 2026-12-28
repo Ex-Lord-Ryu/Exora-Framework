@@ -1,5 +1,34 @@
 # Upgrade
 
+## Dari 1.6.2 ke 1.7.0
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Periksa bila proyek Anda memakai ini:
+
+- `where('col', null)` kini berarti `col is null` (dan `!=` berarti `is not null`). Periksa query yang nilainya bisa kosong dari input pengguna.
+- Nama tabel otomatis untuk model berakhiran khusus berubah: `Status` menjadi `statuses`, `Address` menjadi `addresses`. Bila tabel lama Anda memakai nama lama, tulis `protected string $table`.
+- Job di antrean menyimpan kunci model, bukan salinannya. Saat jalan, data dibaca ulang dari database: perubahan yang belum disimpan tidak ikut, dan model yang sudah dihapus membuat job gagal.
+- `Http::fake([...])` melempar error untuk alamat yang tidak cocok. Tambahkan `'*' => 200` di akhir bila sengaja.
+- Template PDF melempar error untuk angka berformat (`1.500.000`, `Rp 1500`). Kirim angka polos.
+- Parameter route sudah di-decode; jangan `urldecode` lagi.
+- MySQL: kolom `timestamp` baru dibuat sebagai `datetime`. Kolom lama tidak berubah.
+- MySQL: payload job di atas 64 KB butuh kolom besar. Untuk proyek lama:
+
+Berkas aplikasi tidak ikut diperbarui oleh Composer. Proyek yang dibuat
+sebelum 1.7.0 perlu menyalin perbaikan ini dari Exora-Skeleton bila dipakai:
+`SecurityController` (admin terakhir), `SocialController` dengan
+`account/security.exo.php` (password saat memutus), dan `ActivityLog` dengan
+`Admin/UserController` (catatan perubahan role).
+
+```sql
+ALTER TABLE jobs MODIFY payload LONGTEXT NOT NULL;
+ALTER TABLE failed_jobs MODIFY payload LONGTEXT NOT NULL, MODIFY exception LONGTEXT NOT NULL;
+```
+
 ## Dari 1.6.1 ke 1.6.2
 
 ```

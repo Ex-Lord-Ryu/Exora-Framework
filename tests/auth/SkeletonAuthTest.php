@@ -228,7 +228,10 @@ class SkeletonAuthTest extends TestCase
         $this->assertRedirect('/dashboard', $this->google(['sub' => 'g-9']));
 
         $this->assertStringContainsString('/account/social/google/disconnect', (string) $this->send('GET', '/account/security')->getBody());
-        $this->assertRedirect('/account/security', $this->post('/account/social/google/disconnect'));
+        // Without the password the account stays connected.
+        $this->post('/account/social/google/disconnect');
+        $this->assertSame(1, $this->connection()->table('social_accounts')->count());
+        $this->assertRedirect('/account/security', $this->post('/account/social/google/disconnect', ['disconnect_password' => 'rahasia123']));
         $this->assertSame(0, $this->connection()->table('social_accounts')->count());
     }
 

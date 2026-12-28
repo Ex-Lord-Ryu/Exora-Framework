@@ -19,7 +19,7 @@ class SqliteGrammar extends Grammar
         return match ($column->type) {
             'increments', 'bigIncrements' => 'integer primary key autoincrement',
             'string' => 'varchar(' . ($column->parameters[0] ?? 255) . ')',
-            'text', 'json' => 'text',
+            'text', 'mediumText', 'longText', 'json' => 'text',
             'integer', 'bigInteger' => 'integer',
             'boolean' => 'integer',
             'float' => 'float',

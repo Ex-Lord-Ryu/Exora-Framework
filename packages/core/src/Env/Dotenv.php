@@ -124,6 +124,12 @@ final class Dotenv
         $first = $value[0];
         $last = $value[strlen($value) - 1];
 
+        // KEY="value" # comment
+        if (preg_match('/^("(?:\\\\.|[^"\\\\])*"|\'[^\']*\')\s+#/', $value, $match) === 1) {
+            $value = $match[1];
+            $last = $first;
+        }
+
         // Quoted values: unescape and strip trailing inline comments after the quote.
         if (($first === '"' || $first === "'") && $last === $first) {
             $inner = substr($value, 1, -1);

@@ -14,6 +14,12 @@ class MySqlGrammar extends Grammar
         return '`' . str_replace('`', '``', $identifier) . '`';
     }
 
+    protected function literal(mixed $value): string
+    {
+        // A backslash escapes in MySQL text.
+        return parent::literal(is_string($value) ? str_replace('\\', '\\\\', $value) : $value);
+    }
+
     protected function typeDefinition(ColumnDefinition $column): string
     {
         $unsigned = $column->unsigned ? ' unsigned' : '';
@@ -23,13 +29,16 @@ class MySqlGrammar extends Grammar
             'bigIncrements' => 'bigint unsigned not null auto_increment primary key',
             'string' => 'varchar(' . ($column->parameters[0] ?? 255) . ')',
             'text' => 'text',
+            'mediumText' => 'mediumtext',
+            'longText' => 'longtext',
             'integer' => 'int' . $unsigned,
             'bigInteger' => 'bigint' . $unsigned,
             'boolean' => 'tinyint(1)',
             'float' => 'float',
             'double' => 'double',
             'decimal' => 'decimal(' . ($column->parameters[0] ?? 8) . ', ' . ($column->parameters[1] ?? 2) . ')',
-            'timestamp' => 'timestamp',
+            // MySQL's own timestamp ends in 2038.
+            'timestamp' => 'datetime',
             'datetime' => 'datetime',
             'date' => 'date',
             'time' => 'time',
@@ -76,7 +85,7 @@ class MySqlGrammar extends Grammar
             $definitions[] = $this->columnSql($column);
 
             if ($column->references !== null) {
-                $name = $blueprint->table . '_' . $column->name . '_foreign';
+                $name = $this->shorten($blueprint->table . '_' . $column->name . '_foreign');
                 $constraints[] = 'constraint ' . $this->quote($name) . ' ' . $this->foreignKeyClause($blueprint->table, $column->name, $column->references);
             }
         }
@@ -113,7 +122,7 @@ class MySqlGrammar extends Grammar
 
         foreach ($blueprint->columns as $column) {
             if ($column->references !== null) {
-                $name = $blueprint->table . '_' . $column->name . '_foreign';
+                $name = $this->shorten($blueprint->table . '_' . $column->name . '_foreign');
                 $statements[] = 'alter table ' . $this->quote($blueprint->table) . ' add constraint ' . $this->quote($name) . ' '
                     . $this->foreignKeyClause($blueprint->table, $column->name, $column->references);
             }

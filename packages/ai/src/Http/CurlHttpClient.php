@@ -11,6 +11,28 @@ class CurlHttpClient implements HttpClient
 {
     public function postJson(string $url, array $payload, array $headers = [], int $timeout = 60): array
     {
+        // A busy provider (429, 503, 529) is asked again, twice at most.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->send($url, $payload, $headers, $timeout);
+            } catch (HttpException $e) {
+                if ($attempt === 3 || !in_array($e->getCode(), [429, 503, 529], true)) {
+                    throw $e;
+                }
+
+                sleep($attempt * 2);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed>  $payload
+     * @param array<string, string> $headers
+     *
+     * @return array<string, mixed>
+     */
+    protected function send(string $url, array $payload, array $headers, int $timeout): array
+    {
         $ch = $this->handle($url, $payload, $headers, $timeout);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
@@ -56,7 +78,6 @@ class CurlHttpClient implements HttpClient
 
         $buffer = '';
         $status = 0;
-        $headerError = '';
 
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
         curl_setopt($ch, CURLOPT_HEADER, false);
@@ -75,7 +96,8 @@ class CurlHttpClient implements HttpClient
                 $mrc = curl_multi_exec($mh, $active);
 
                 // Yield every complete SSE line that has arrived so far.
-                while (($pos = strpos($buffer, "\n")) !== false) {
+                // An error answer is one document, read whole below.
+                while ($status < 400 && ($pos = strpos($buffer, "\n")) !== false) {
                     $line = trim(substr($buffer, 0, $pos));
                     $buffer = substr($buffer, $pos + 1);
 
@@ -83,16 +105,6 @@ class CurlHttpClient implements HttpClient
 
                     if ($event === null) {
                         continue;
-                    }
-
-                    if ($status >= 400) {
-                        $headerError = "HTTP {$status}";
-
-                        if (isset($event['error']['message'])) {
-                            $headerError = (string) $event['error']['message'];
-                        }
-
-                        throw new HttpException($headerError, $status, $event);
                     }
 
                     yield $event;
@@ -104,7 +116,11 @@ class CurlHttpClient implements HttpClient
             } while ($active && $mrc === CURLM_OK);
 
             if ($status >= 400) {
-                throw new HttpException("HTTP {$status}", $status);
+                $body = json_decode(trim((string) preg_replace('/^data:/', '', trim($buffer))), true);
+                $error = is_array($body) ? ($body['error'] ?? null) : null;
+                $message = is_array($error) ? ($error['message'] ?? null) : $error;
+
+                throw new HttpException(is_string($message) ? $message : "HTTP {$status}", $status, is_array($body) ? $body : []);
             }
 
             $errno = curl_errno($ch);

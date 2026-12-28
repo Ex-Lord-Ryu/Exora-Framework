@@ -157,7 +157,13 @@ PHP);
 
         $this->assertSame(2, Http::get('https://api.test/list')->json('items.1'));
         $this->assertSame(201, Http::post('https://api.test/made')->status());
-        $this->assertSame(200, Http::get('https://other.test/')->status());
+        try {
+            Http::get('https://other.test/');
+            $this->fail('Nothing was prepared for this address.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('other.test', $e->getMessage());
+        }
+
         $this->assertCount(3, $fake->sent());
 
         $this->assertSame(503, Http::retry(3, 0)->get('https://api.test/down')->status());

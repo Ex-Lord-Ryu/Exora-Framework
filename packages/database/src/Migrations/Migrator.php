@@ -114,12 +114,22 @@ class Migrator
         foreach ($pending as $name) {
             $started = microtime(true);
             $migration = $this->resolve($name);
-            $migration->up();
+            $apply = function () use ($migration, $name, $batch): void {
+                $migration->up();
 
-            $this->connection->table($this->table)->insert([
-                'migration' => $name,
-                'batch' => $batch,
-            ]);
+                $this->connection->table($this->table)->insert([
+                    'migration' => $name,
+                    'batch' => $batch,
+                ]);
+            };
+
+            // All or nothing where the database can undo a schema change.
+            // MySQL commits each one by itself.
+            if (in_array($this->connection->getDriverName(), ['sqlite', 'pgsql'], true)) {
+                $this->connection->transaction($apply);
+            } else {
+                $apply();
+            }
 
             $ran[] = $name;
 

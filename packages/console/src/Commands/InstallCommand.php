@@ -871,7 +871,22 @@ class InstallCommand extends DatabaseCommand
 
     private function secret(Output $output, string $question, string $default): string
     {
-        // Windows consoles have no simple way to hide what is typed.
+        // Windows: PowerShell reads without echo; typed in plain sight if it cannot.
+        if (PHP_OS_FAMILY === 'Windows' && $this->stdin === null && $this->isTerminal()) {
+            fwrite($output->getStream(), $question . ($default !== '' ? ' [' . Locale::choose('tetap', 'keep') . ']' : '') . ': ');
+            $read = 'powershell -NoProfile -Command "$s = Read-Host -AsSecureString; [Net.NetworkCredential]::new(\'\', $s).Password"';
+            $process = proc_open($read, [0 => STDIN, 1 => ['pipe', 'w'], 2 => STDERR], $pipes);
+
+            if (is_resource($process)) {
+                $answer = rtrim((string) stream_get_contents($pipes[1]), "\r\n");
+                fclose($pipes[1]);
+
+                if (proc_close($process) === 0) {
+                    return $answer === '' ? $default : $answer;
+                }
+            }
+        }
+
         $hide = PHP_OS_FAMILY !== 'Windows' && $this->stdin === null;
         fwrite($output->getStream(), $question . ($default !== '' ? ' [' . Locale::choose('tetap', 'keep') . ']' : '') . ': ');
 

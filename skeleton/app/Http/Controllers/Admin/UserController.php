@@ -43,7 +43,7 @@ class UserController
         $role = $request->input('role') === 'admin' ? 'admin' : 'user';
 
         DB::table((string) config('auth.table', 'users'))->where('id', '=', $id)->update(['role' => $role]);
-        ActivityLog::record($user->getAuthIdentifier(), 'role', $request);
+        ActivityLog::record($user->getAuthIdentifier(), 'role', null);
 
         return $this->done(__('Saved.'));
     }

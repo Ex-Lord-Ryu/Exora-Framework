@@ -59,6 +59,10 @@ class SocialController extends AuthController
     public function disconnect(Request $request, string $provider): Response
     {
         $user = $this->guard()->user() ?? throw new NotFoundHttpException();
+        $field = 'disconnect_password';
+        $this->throttle('confirm|' . $user->getAuthIdentifier(), 5, 60, $field);
+        validate([$field => $request->input($field)], [$field => 'required|string|current_password'], [], [$field => 'password']);
+
         SocialAccounts::disconnect($user->getAuthIdentifier(), $provider);
         ActivityLog::record($user->getAuthIdentifier(), 'social_off', $request);
 

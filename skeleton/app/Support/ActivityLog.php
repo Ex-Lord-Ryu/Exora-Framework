@@ -13,13 +13,17 @@ class ActivityLog
     /** Entries kept per account. */
     private const KEEP = 50;
 
-    public static function record(int|string $userId, string $action, Request $request): void
+    /**
+     * Pass no request when someone else did it: their device and address are
+     * not for the owner of the account to see.
+     */
+    public static function record(int|string $userId, string $action, ?Request $request): void
     {
         DB::table('activities')->insert([
             'user_id' => $userId,
             'action' => $action,
-            'device' => self::device($request->userAgent()),
-            'ip' => $request->ip(),
+            'device' => $request === null ? '-' : self::device($request->userAgent()),
+            'ip' => $request === null ? '' : $request->ip(),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
@@ -41,7 +45,7 @@ class ActivityLog
             $time = strtotime((string) $row['created_at']);
             $rows[] = [
                 self::label((string) $row['action']),
-                trim($row['device'] . ' (' . $row['ip'] . ')'),
+                (string) $row['ip'] === '' ? (string) $row['device'] : $row['device'] . ' (' . $row['ip'] . ')',
                 $time === false ? '' : date('d/m/Y H:i', $time),
             ];
         }

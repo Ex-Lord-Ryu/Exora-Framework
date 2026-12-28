@@ -191,6 +191,7 @@ return [
     'Saved.' => 'Saved.',
     'Deleted.' => 'Deleted.',
     'Continue with :service' => 'Continue with :service',
+    'You are the only administrator. Make someone else an administrator first.' => 'You are the only administrator. Make someone else an administrator first.',
     'Disconnected.' => 'Disconnected.',
     'Connected.' => 'Connected.',
     'Signing in with :service did not work. Please try again.' => 'Signing in with :service did not work. Please try again.',

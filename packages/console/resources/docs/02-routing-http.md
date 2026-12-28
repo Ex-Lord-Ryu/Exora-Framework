@@ -169,6 +169,9 @@ $fake->sent();   // method, url, headers, body
 Http::reset();
 ```
 
+Permintaan yang tidak cocok dengan pola mana pun melempar error. Beri pola `*`
+bila sisanya boleh dijawab apa saja: `Http::fake(['*' => 200, ...])` (taruh paling akhir).
+
 ## Kembali ke halaman sebelumnya
 
 ```php

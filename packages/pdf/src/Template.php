@@ -94,7 +94,16 @@ abstract class Template
 
     protected function number(mixed $value): float
     {
-        return is_numeric($value) ? (float) $value : 0.0;
+        if ($value === null || $value === '') {
+            return 0.0;
+        }
+
+        // "1.500.000" or "Rp 1500" must not print as 0 or 1.5.
+        if (!is_numeric($value) || (is_string($value) && preg_match('/^-?\d{1,3}\.\d{3}$/', $value) === 1)) {
+            throw new PdfException(static::class . ': ' . (is_scalar($value) ? "[{$value}]" : get_debug_type($value)) . ' is not a plain number. Pass 1500000, without separators or currency.');
+        }
+
+        return (float) $value;
     }
 
     protected function currency(): string

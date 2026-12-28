@@ -7,6 +7,8 @@ use App\Support\DeleteAccount;
 use App\Support\SocialAccounts;
 use Exora\Auth\OAuth\SocialLogin;
 use Exora\Auth\TwoFactor;
+use Exora\Database\DB;
+use Exora\Http\Exception\ValidationException;
 use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
@@ -61,6 +63,16 @@ class SecurityController extends AccountController
         $this->confirmPassword($request, 'delete_password');
 
         $user = $this->user();
+        $table = (string) config('auth.table', 'users');
+
+        // Without an administrator nobody can manage the accounts anymore.
+        if ($user->role === 'admin' && DB::table($table)->where('role', '=', 'admin')->count() === 1
+            && DB::table($table)->count() > 1) {
+            $message = __('You are the only administrator. Make someone else an administrator first.');
+
+            throw new ValidationException($message, ['delete_password' => [$message]]);
+        }
+
         $this->guard()->logout();
         DeleteAccount::delete($user, $twoFactor);
 

@@ -38,7 +38,7 @@ class LogManager
     protected function createChannel(string $name): LoggerInterface
     {
         if ($name === 'stderr') {
-            return new StderrLogger();
+            return new StderrLogger(minimumLevel: (string) $this->app->config('logging.level', 'debug'));
         }
 
         if ($name === 'null') {

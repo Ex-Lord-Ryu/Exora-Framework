@@ -319,6 +319,12 @@ class Validator
                 $message = is_string($result) ? $result : null;
             } else {
                 [$name, $parameters] = $this->parseRule((string) $rule);
+
+                // Do not ask the database about a value that is already wrong.
+                if (($name === 'unique' || $name === 'exists') && $this->errors->has($field)) {
+                    continue;
+                }
+
                 $failed = !$this->checkRule($name, $field, $value, $parameters, $present);
                 $message = $this->makeMessage($name, $field, $parameters);
             }
@@ -389,7 +395,9 @@ class Validator
             'required_without' => $this->requiredWithout($value, $parameters),
             'string' => is_string($value),
             'numeric' => is_numeric($value),
-            'integer', 'int' => is_int($value) || (is_string($value) && preg_match('/^-?\d+$/', $value) === 1),
+            'integer', 'int' => is_int($value) || (is_string($value) && preg_match('/^-?\d+$/', $value) === 1
+                // Larger than PHP can hold is not an integer.
+                && filter_var(preg_replace('/^(-?)0+(?=\d)/', '$1', $value), FILTER_VALIDATE_INT) !== false),
             'boolean' => in_array($value, [true, false, 0, 1, '0', '1'], true),
             'array' => is_array($value),
             'email' => is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL) !== false,
@@ -707,6 +715,10 @@ class Validator
         $ignoreId = $parameters[2] ?? null;
         $idColumn = $parameters[3] ?? 'id';
 
+        if (!is_scalar($value)) {
+            return $value === null;
+        }
+
         $query = $connection->table($table)->where($column, '=', $value);
 
         if ($ignoreId !== null && $ignoreId !== '') {
@@ -744,7 +756,7 @@ class Validator
         $table = $parameters[0] ?? '';
         $column = $parameters[1] ?? 'id';
 
-        return $this->countMatches($connection->table($table)->where($column, '=', $value)) > 0;
+        return is_scalar($value) && $this->countMatches($connection->table($table)->where($column, '=', $value)) > 0;
     }
 
     protected function distinct(string $field, mixed $value): bool

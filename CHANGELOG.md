@@ -6,6 +6,40 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-28
+
+## [Unreleased]
+
+### Ditambah
+
+- Kolom `mediumText` dan `longText` di `Blueprint`.
+- Aplikasi baru: test untuk hapus akun, sambungan akun sosial, dan perubahan role.
+
+### Diperbaiki
+
+- `where('col', null)` mencari yang kosong; `where` dalam kurung jalan pada tabel beralias.
+- `.env` bernilai kutip dengan komentar; parameter route di-decode.
+- Validasi: `integer` memeriksa rentang; `unique` dan `exists` tidak jalan untuk nilai yang sudah salah.
+- Session: cookie memakai `domain`; request bersamaan tidak lagi saling menimpa.
+- Migrasi SQLite dan PostgreSQL yang gagal dibatalkan seluruhnya.
+- MySQL: backslash pada `default()`, nama index panjang, tanggal setelah 2038.
+- Antrean: job tidak lagi menyimpan salinan model (termasuk hash password).
+- AI: dicoba ulang saat 429, 503, dan 529; pesan error streaming terbaca; `http_timeout` dipakai OpenAI.
+- View: `@php(...)` sebelum blok `@php` tidak lagi merusak hasil.
+- `LOG_LEVEL` berlaku untuk channel `stderr`.
+- File rate limit yang kedaluwarsa dibersihkan.
+- `install` di Windows menyembunyikan password database.
+- `make:model` menolak nama yang tidak sah.
+- Aplikasi baru: admin terakhir tidak bisa menghapus akunnya; memutus akun sosial
+  meminta password; perubahan role tidak lagi mencatat perangkat dan IP admin.
+- Bentuk jamak dan tunggal: `address`, `status`, `house`, dan sejenisnya.
+
+### Diubah
+
+- `Http::fake()` berpola melempar error untuk alamat yang tidak cocok.
+- Template PDF menolak angka berformat.
+- MySQL: `timestamp()` membuat kolom `datetime`.
+
 ## [1.6.2] - 2026-12-28
 
 ### Diperbaiki
