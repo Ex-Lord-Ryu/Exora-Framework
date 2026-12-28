@@ -182,6 +182,15 @@ main { flex: 1; }
 .features > div:hover { background: var(--ink); color: var(--bg); }
 .features p { margin: 0; font-size: 0.95rem; opacity: 0.75; }
 
+/* ---------- About ---------- */
+.about h1 { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.25rem); }
+.about h2 { margin-top: 2.25rem; }
+.about__lead { font-size: 1.1rem; }
+.about .features { margin-block: 0; }
+.about__code { margin: 0; padding: 0.9rem 1.1rem; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.about__code code { padding: 0; background: none; }
+.about .actions { margin-top: 0; }
+
 /* ---------- Forms ---------- */
 /* Pages with a single form: log in, register, and the like. */
 .narrow { max-width: 25rem; margin-inline: auto; }
