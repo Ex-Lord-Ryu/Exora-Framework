@@ -39,7 +39,7 @@ class Event
         public Closure|Job|string $callback,
         public string $expression = '* * * * *',
     ) {
-        $this->cron = preg_split('/\s+/', trim($expression)) ?: ['*', '*', '*', '*', '*'];
+        $this->cron($expression);
     }
 
     // ---------------------------------------------------------------------
@@ -93,7 +93,11 @@ class Event
 
     public function dailyAt(string $time): static
     {
-        [$hour, $minute] = array_pad(explode(':', $time), 2, '0');
+        if (preg_match('/^([01]?\d|2[0-3])(:[0-5]?\d)?$/', trim($time)) !== 1) {
+            throw new \InvalidArgumentException("Invalid time [{$time}]. Use HH:MM.");
+        }
+
+        [$hour, $minute] = array_pad(explode(':', trim($time)), 2, '0');
 
         return $this->cron((int) $minute . ' ' . (int) $hour . ' * * *');
     }
@@ -121,6 +125,11 @@ class Event
             throw new \InvalidArgumentException("Invalid cron expression [{$expression}]. Expected 5 fields.");
         }
 
+        // A field that cannot be read would silently never run.
+        foreach ($parts as $index => $part) {
+            $this->values($index, $part);
+        }
+
         $this->expression = $expression;
         $this->cron = $parts;
 
@@ -141,6 +150,10 @@ class Event
         return $this;
     }
 
+    /**
+     * @deprecated Has no effect: tasks run one after another. Dispatch a job
+     *             when something must not hold the others up.
+     */
     public function runInBackground(): static
     {
         $this->runInBackground = true;
@@ -193,75 +206,72 @@ class Event
 
     public function matchesCron(DateTimeInterface $now): bool
     {
-        $fields = [
-            (int) $now->format('i'),
-            (int) $now->format('G'),
-            (int) $now->format('j'),
-            (int) $now->format('n'),
-            (int) $now->format('w'),
-        ];
+        $moment = array_map(static fn (string $format): int => (int) $now->format($format), ['i', 'G', 'j', 'n', 'w']);
+        $matches = [];
 
-        foreach ($this->cron as $index => $expression) {
-            if (!$this->matchesField($expression, $fields[$index] ?? 0)) {
-                return false;
-            }
+        foreach ($this->cron as $index => $field) {
+            $matches[] = in_array($moment[$index], $this->values($index, $field), true);
         }
 
-        return true;
+        [$minute, $hour, $day, $month, $weekday] = $matches;
+
+        // As in cron: with both a day of the month and a weekday given, either
+        // one is enough.
+        $either = !str_starts_with($this->cron[2], '*') && !str_starts_with($this->cron[4], '*');
+
+        return $minute && $hour && $month && ($either ? $day || $weekday : $day && $weekday);
     }
 
-    protected function matchesField(string $expression, int $value): bool
+    /**
+     * The numbers one cron field stands for.
+     *
+     * @return list<int>
+     */
+    private function values(int $index, string $field): array
     {
-        foreach (explode(',', $expression) as $segment) {
-            $segment = trim($segment);
+        [$min, $max] = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]][$index];
+        $names = match ($index) {
+            3 => ['jan' => 1, 'feb' => 2, 'mar' => 3, 'apr' => 4, 'may' => 5, 'jun' => 6, 'jul' => 7, 'aug' => 8, 'sep' => 9, 'oct' => 10, 'nov' => 11, 'dec' => 12],
+            4 => ['sun' => 0, 'mon' => 1, 'tue' => 2, 'wed' => 3, 'thu' => 4, 'fri' => 5, 'sat' => 6],
+            default => [],
+        };
+        $number = static function (string $text) use ($names, $min, $max, $field): int {
+            $value = $names[strtolower($text)] ?? (ctype_digit($text) ? (int) $text : -1);
 
-            if ($segment === '*') {
-                return true;
+            if ($value < $min || $value > $max) {
+                throw new \InvalidArgumentException("Invalid cron field [{$field}].");
             }
 
-            if (str_contains($segment, '/')) {
-                [$range, $step] = explode('/', $segment, 2);
-                $step = (int) $step;
+            return $value;
+        };
+        $values = [];
 
-                if ($step <= 0) {
-                    continue;
-                }
+        foreach (explode(',', $field) as $segment) {
+            $parts = explode('/', trim($segment), 2);
+            $range = $parts[0];
+            $step = $parts[1] ?? null;
 
-                if ($range === '*') {
-                    if ($value % $step === 0) {
-                        return true;
-                    }
-
-                    continue;
-                }
-
-                if (str_contains($range, '-')) {
-                    [$start, $end] = array_map('intval', explode('-', $range, 2));
-
-                    if ($value >= $start && $value <= $end && ($value - $start) % $step === 0) {
-                        return true;
-                    }
-                }
-
-                continue;
+            if ($step !== null && (!ctype_digit($step) || (int) $step === 0)) {
+                throw new \InvalidArgumentException("Invalid cron field [{$field}].");
             }
 
-            if (str_contains($segment, '-')) {
-                [$start, $end] = array_map('intval', explode('-', $segment, 2));
-
-                if ($value >= $start && $value <= $end) {
-                    return true;
-                }
-
-                continue;
+            if ($range === '*') {
+                [$start, $end] = [$min, $max];
+            } elseif (str_contains($range, '-')) {
+                [$start, $end] = array_map($number, explode('-', $range, 2));
+            } else {
+                $start = $number($range);
+                // "5/10": from 5 on, every 10.
+                $end = $step === null ? $start : $max;
             }
 
-            if (ctype_digit($segment) && (int) $segment === $value) {
-                return true;
+            for ($value = $start; $value <= $end; $value += (int) ($step ?? 1)) {
+                // Sunday is 0 and 7.
+                $values[] = $index === 4 ? $value % 7 : $value;
             }
         }
 
-        return false;
+        return $values;
     }
 
     /**
@@ -281,22 +291,28 @@ class Event
             ($this->beforeCallback)();
         }
 
+        // A queued job keeps the lock until the job itself is done.
+        $handedOver = false;
+
         try {
             if ($this->callback instanceof Closure) {
                 ($this->callback)();
-            } elseif ($this->callback instanceof Job) {
-                dispatch($this->callback);
             } else {
-                $job = new $this->callback();
+                $job = $this->callback instanceof Job ? clone $this->callback : new $this->callback();
 
-                if ($job instanceof Job) {
-                    dispatch($job);
-                } else {
-                    throw new \RuntimeException("Scheduled class [{$this->callback}] must extend Job or be a Closure.");
+                if (!$job instanceof Job) {
+                    throw new \RuntimeException('Scheduled class [' . $job::class . '] must extend Job or be a Closure.');
                 }
+
+                if ($this->withoutOverlapping && $cache !== null) {
+                    $job->lockKey = $lockKey;
+                }
+
+                dispatch($job);
+                $handedOver = true;
             }
         } finally {
-            if ($this->withoutOverlapping && $cache !== null) {
+            if (!$handedOver && $this->withoutOverlapping && $cache !== null) {
                 $cache->forget($lockKey);
             }
 

@@ -23,6 +23,9 @@ class Gate
 
     protected ?Authenticatable $user = null;
 
+    /** Set by forUser(), also for a guest (null). */
+    protected bool $userGiven = false;
+
     protected Closure $userResolver;
 
     /**
@@ -56,6 +59,7 @@ class Gate
     {
         $gate = clone $this;
         $gate->user = $user;
+        $gate->userGiven = true;
 
         return $gate;
     }
@@ -96,7 +100,7 @@ class Gate
      */
     public function check(string $ability, array $arguments = []): bool
     {
-        $user = $this->user ?? ($this->userResolver)();
+        $user = $this->userGiven ? $this->user : ($this->userResolver)();
 
         // Policy-based check: ability like "update" on a model instance or class name.
         $policyResult = $this->callPolicy($ability, $user, $arguments);

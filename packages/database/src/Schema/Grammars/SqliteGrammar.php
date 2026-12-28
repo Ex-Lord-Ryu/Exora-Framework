@@ -94,7 +94,12 @@ class SqliteGrammar extends Grammar
     {
         $sql = 'alter table ' . $this->quote($blueprint->table) . ' add column ' . $this->columnSql($column);
 
-        // SQLite does not support adding foreign keys via ALTER TABLE; references are ignored.
+        // SQLite takes the key only as part of the new column.
+        if ($column->references !== null) {
+            $clause = $this->foreignKeyClause($blueprint->table, $column->name, $column->references);
+            $sql .= ' ' . substr($clause, (int) strpos($clause, 'references '));
+        }
+
         return $sql;
     }
 

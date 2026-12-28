@@ -279,6 +279,28 @@ class GeneratorTest extends TestCase
         $this->assertStringContainsString('use PHPUnit\\Framework\\TestCase;', (string) file_get_contents($this->base . '/tests/Unit/PriceTest.php'));
     }
 
+    public function test_add_to_migrations_change_the_table(): void
+    {
+        $this->boot();
+        $this->make(new \Exora\Console\Commands\MakeMigrationCommand(), 'add_stock_to_products_table');
+        $files = glob($this->base . '/database/migrations/*add_stock*') ?: [];
+        $code = (string) file_get_contents($files[0]);
+
+        $this->assertStringContainsString("Schema::table('products'", $code);
+        $this->assertStringNotContainsString('Schema::create', $code);
+    }
+
+    public function test_an_existing_app_key_needs_force(): void
+    {
+        file_put_contents($this->base . '/.env', "APP_KEY=base64:keep\n");
+        $this->boot();
+
+        $this->assertSame(1, $this->make(new \Exora\Console\Commands\KeyGenerateCommand())[0]);
+        $this->assertSame("APP_KEY=base64:keep\n", file_get_contents($this->base . '/.env'));
+        $this->assertSame(0, $this->make(new \Exora\Console\Commands\KeyGenerateCommand(), '--force')[0]);
+        $this->assertStringNotContainsString('base64:keep', (string) file_get_contents($this->base . '/.env'));
+    }
+
     private function boot(): Application
     {
         $app = new Application($this->base);

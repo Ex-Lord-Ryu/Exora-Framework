@@ -16,13 +16,36 @@ class FileStore implements CacheStore
 
     public function get(string $key): mixed
     {
-        $file = $this->path($key);
+        $entry = $this->read($key);
 
-        if (!is_file($file)) {
+        if ($entry === null) {
             return null;
         }
 
-        $content = @file_get_contents($file);
+        if ($this->expired($entry)) {
+            // Checked again under the lock: another process may have just
+            // written a new value.
+            $this->locked(function () use ($key): void {
+                $current = $this->read($key);
+
+                if ($current !== null && $this->expired($current)) {
+                    @unlink($this->path($key));
+                }
+            });
+
+            return null;
+        }
+
+        return $entry['value'];
+    }
+
+    /**
+     * @return array{value: mixed, expires_at: int|null}|null
+     */
+    private function read(string $key): ?array
+    {
+        $file = $this->path($key);
+        $content = is_file($file) ? @file_get_contents($file) : false;
 
         if ($content === false) {
             return null;
@@ -36,13 +59,43 @@ class FileStore implements CacheStore
 
         $expiresAt = $data['expires_at'] ?? null;
 
-        if ($expiresAt !== null && time() >= (int) $expiresAt) {
-            @unlink($file);
+        return ['value' => $data['value'], 'expires_at' => $expiresAt === null ? null : (int) $expiresAt];
+    }
 
-            return null;
+    /**
+     * @param array{value: mixed, expires_at: int|null} $entry
+     */
+    private function expired(array $entry): bool
+    {
+        return $entry['expires_at'] !== null && time() >= $entry['expires_at'];
+    }
+
+    /**
+     * One process at a time, for what reads and then writes.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $operation
+     *
+     * @return T
+     */
+    private function locked(\Closure $operation): mixed
+    {
+        $this->ensureDirectory();
+        $handle = fopen(rtrim($this->directory, '/\\') . DIRECTORY_SEPARATOR . '.lock', 'c');
+
+        if ($handle === false) {
+            throw new CacheException("Unable to lock the cache directory [{$this->directory}].");
         }
 
-        return $data['value'];
+        try {
+            flock($handle, LOCK_EX);
+
+            return $operation();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
     }
 
     public function put(string $key, mixed $value, ?int $seconds = null): bool
@@ -91,44 +144,34 @@ class FileStore implements CacheStore
 
     public function increment(string $key, int $step = 1): int
     {
-        $current = $this->get($key);
-        $value = (is_int($current) ? $current : (is_numeric($current) ? (int) $current : 0)) + $step;
-        $this->put($key, $value);
+        return $this->locked(function () use ($key, $step): int {
+            $entry = $this->read($key);
 
-        return $value;
+            if ($entry !== null && $this->expired($entry)) {
+                $entry = null;
+            }
+
+            $current = $entry['value'] ?? null;
+            $value = (is_numeric($current) ? (int) $current : 0) + $step;
+            // The counter keeps the lifetime it was given.
+            $expiresAt = $entry['expires_at'] ?? null;
+            $this->put($key, $value, $expiresAt === null ? null : $expiresAt - time());
+
+            return $value;
+        });
     }
 
     public function add(string $key, mixed $value, ?int $seconds = null): bool
     {
-        $this->ensureDirectory();
-        $file = $this->path($key);
-        $handle = @fopen($file, 'x');
+        return $this->locked(function () use ($key, $value, $seconds): bool {
+            $entry = $this->read($key);
 
-        if ($handle === false) {
-            // File exists; check if expired and try to replace it.
-            $existing = $this->get($key);
-
-            if ($existing !== null) {
+            if ($entry !== null && !$this->expired($entry)) {
                 return false;
             }
 
-            @unlink($file);
-            $handle = @fopen($file, 'x');
-
-            if ($handle === false) {
-                return false;
-            }
-        }
-
-        $payload = serialize([
-            'value' => $value,
-            'expires_at' => $seconds !== null ? time() + max(0, $seconds) : null,
-        ]);
-
-        fwrite($handle, $payload);
-        fclose($handle);
-
-        return true;
+            return $this->put($key, $value, $seconds);
+        });
     }
 
     public function directory(): string

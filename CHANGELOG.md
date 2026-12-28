@@ -9,6 +9,31 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 ### Diperbaiki
 
 - `php exora --version` ditolak sebagai opsi tidak dikenal sejak 1.6.1.
+- `count()` dan `paginate()` benar dengan `groupBy` atau `distinct`.
+- `save()` pada hasil `belongsToMany` tidak lagi gagal karena `pivot`.
+- `allowColumns()` berlaku di dalam closure `where`.
+- SQLite membuat foreign key untuk kolom yang ditambahkan lewat `Schema::table`.
+- `validated()` hanya memuat kunci yang punya aturan, termasuk di dalam array;
+  `required` menolak spasi saja; `date` menolak tanggal yang tidak ada.
+- `Gate::forUser(null)` berarti tamu.
+- Cache file: `increment` mempertahankan masa berlaku, dan aman dipakai bersamaan.
+- Job yang tidak bisa dibaca dipindahkan ke `failed_jobs`.
+- Scheduler: `7`, `sun`, `jan`, dan `5/10` jalan; tanggal dan hari memakai "atau";
+  perintah yang gagal dilaporkan; `withoutOverlapping` menjaga job antrean.
+- AI: error di tengah streaming dilempar; hasil tool tersimpan saat agent berhenti.
+- Excel: total kolom `DECIMAL` tidak lagi 0.
+- AI: `ProviderException` dan `ToolExecutionException` bisa dimuat otomatis.
+- `select()` setelah `selectRaw()` tidak lagi menyisakan nilai lama, dan
+  `select('*')` tidak lagi error.
+- `make:migration add_x_to_y_table` membuat migration untuk tabel `y`.
+
+### Diubah
+
+- `update()` dan `delete()` dengan `limit`, `offset`, atau `join` melempar error.
+- Ekspresi cron yang tidak bisa dibaca ditolak saat didaftarkan.
+- `schedule:run` keluar dengan kode 1 bila ada tugas yang gagal.
+- `key:generate` butuh `--force` bila `APP_KEY` sudah ada.
+- `runInBackground()` dan `$maxExceptions` ditandai usang: tidak berefek.
 
 ## [1.6.1] - 2026-12-28
 

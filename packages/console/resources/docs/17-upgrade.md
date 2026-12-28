@@ -1,5 +1,22 @@
 # Upgrade
 
+## Dari 1.6.1 ke 1.6.2
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Periksa bila proyek Anda memakai ini:
+
+- `update()` atau `delete()` setelah `limit()`, `offset()`, atau `join()` kini melempar error. Ambil dulu kuncinya, lalu pakai `whereIn()`.
+- `validated()` tidak lagi memuat kunci di dalam array yang tidak punya aturan.
+- `date` menolak tanggal relatif (`next friday`) dan tanggal yang tidak ada; `required` menolak spasi saja.
+- Jadwal dengan hari bulan **dan** hari minggu sekaligus kini berjalan bila salah satunya cocok, seperti cron.
+- `schedule:run` keluar dengan kode 1 bila ada tugas gagal.
+- `key:generate` butuh `--force` bila `APP_KEY` sudah ada.
+- Job yang tidak bisa dibaca masuk ke `failed_jobs`, tidak lagi melempar error.
+
 ## Dari 1.6.0 ke 1.6.1
 
 ```

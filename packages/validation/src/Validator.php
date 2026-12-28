@@ -185,18 +185,53 @@ class Validator
         }
 
         $validated = [];
+        $keys = array_map('strval', array_keys($this->rules));
 
-        foreach (array_keys($this->rules) as $key) {
-            if (str_contains($key, '*')) {
-                continue;
-            }
+        foreach ($keys as $key) {
+            // A parent of other rules is built from them: "items" with
+            // "items.*.qty" keeps no key that has no rule.
+            $hasChildren = array_filter($keys, static fn (string $other): bool => str_starts_with($other, $key . '.')) !== [];
 
-            if (Arr::has($this->data, $key)) {
-                $validated[$key] = Arr::get($this->data, $key);
+            foreach ($this->paths($this->data, explode('.', $key)) as $path) {
+                $value = Arr::get($this->data, $path);
+
+                if (!$hasChildren || !is_array($value) || $value === []) {
+                    Arr::set($validated, $path, $value);
+                }
             }
         }
 
         return $validated;
+    }
+
+    /**
+     * The keys of the data that a rule key names; "*" stands for any of them.
+     *
+     * @param list<string> $segments
+     *
+     * @return list<string>
+     */
+    private function paths(mixed $data, array $segments, string $prefix = ''): array
+    {
+        if ($segments === []) {
+            return [$prefix];
+        }
+
+        $segment = array_shift($segments);
+
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $paths = [];
+
+        foreach ($segment === '*' ? array_keys($data) : [$segment] as $key) {
+            if (array_key_exists($key, $data)) {
+                array_push($paths, ...$this->paths($data[$key], $segments, $prefix === '' ? (string) $key : "{$prefix}.{$key}"));
+            }
+        }
+
+        return $paths;
     }
 
     /**
@@ -341,7 +376,8 @@ class Validator
             return (bool) ($this->extensions[$name])($field, $value, $parameters, $this);
         }
 
-        $isEmpty = $value === null || $value === '' || $value === [];
+        // Spaces alone are not an answer.
+        $isEmpty = $value === null || $value === [] || (is_string($value) && trim($value) === '');
 
         return match ($name) {
             'required' => !$isEmpty,
@@ -407,7 +443,7 @@ class Validator
         $expected = $parameters[1] ?? null;
 
         if ($other == $expected) {
-            return $value !== null && $value !== '' && $value !== [];
+            return $value !== null && $value !== [] && !(is_string($value) && trim($value) === '');
         }
 
         return true;
@@ -481,7 +517,12 @@ class Validator
             return false;
         }
 
-        return strtotime($value) !== false;
+        // A real calendar date: not "next friday", not 31 February.
+        $parts = date_parse($value);
+
+        return $parts['error_count'] === 0 && $parts['warning_count'] === 0
+            && is_int($parts['year']) && is_int($parts['month']) && is_int($parts['day'])
+            && checkdate($parts['month'], $parts['day'], $parts['year']);
     }
 
     protected function matchesDateFormat(mixed $value, string $format): bool

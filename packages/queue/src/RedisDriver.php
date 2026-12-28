@@ -107,10 +107,15 @@ class RedisDriver implements QueueDriver
         $row = $this->pairs((array) $reply[1]);
         $job = $this->job((string) ($row['payload'] ?? ''));
 
+        // A class that was renamed or removed: keep it for queue:retry and go
+        // on with the next one.
         if ($job === null) {
+            $message = "Job [{$id}] could not be read and was moved to the failed jobs.";
+            error_log($message);
+            $this->store($queue, (string) ($row['payload'] ?? ''), $message);
             $this->remove($queue, $id);
 
-            throw new QueueException("Queue payload for job [{$id}] is corrupted.");
+            return $this->pop($queue);
         }
 
         return new JobRecord(
@@ -143,19 +148,23 @@ class RedisDriver implements QueueDriver
 
     public function fail(JobRecord $record, \Throwable $exception): void
     {
+        $this->store(
+            $record->queue,
+            $record->payload ?? serialize($this->serializer->serialize($record->job)),
+            $exception::class . ': ' . $exception->getMessage() . "\n" . $exception->getTraceAsString(),
+        );
+        $this->delete($record);
+    }
+
+    private function store(string $queue, string $payload, string $exception): void
+    {
         $id = (int) $this->redis->command('INCR', $this->prefix . 'failed-id');
         $this->redis->command(
             'HSET',
             $this->prefix . 'failed',
             $id,
-            serialize([
-                'queue' => $record->queue,
-                'payload' => $record->payload ?? serialize($this->serializer->serialize($record->job)),
-                'exception' => $exception::class . ': ' . $exception->getMessage() . "\n" . $exception->getTraceAsString(),
-                'failed_at' => time(),
-            ]),
+            serialize(['queue' => $queue, 'payload' => $payload, 'exception' => $exception, 'failed_at' => time()]),
         );
-        $this->delete($record);
     }
 
     public function size(?string $queue = null): int

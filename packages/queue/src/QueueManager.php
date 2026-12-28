@@ -45,7 +45,31 @@ class QueueManager
      */
     public function dispatch(Job $job, ?string $queue = null, int $delay = 0): void
     {
+        // The sync driver runs the job here and now.
+        if ($this->driver instanceof SyncDriver) {
+            try {
+                $this->driver->push($job, $queue, $delay);
+            } finally {
+                $this->releaseLock($job);
+            }
+
+            return;
+        }
+
         $this->driver->push($job, $queue, $delay);
+    }
+
+    protected function releaseLock(Job $job): void
+    {
+        if ($job->lockKey === null || !$this->container->has(\Exora\Cache\CacheManager::class)) {
+            return;
+        }
+
+        $cache = $this->container->make(\Exora\Cache\CacheManager::class);
+
+        if ($cache instanceof \Exora\Cache\CacheManager) {
+            $cache->forget($job->lockKey);
+        }
     }
 
     /**
@@ -99,6 +123,7 @@ class QueueManager
         }
 
         $this->driver->delete($record);
+        $this->releaseLock($job);
     }
 
     protected function handleFailure(JobRecord $record, \Throwable $e): void
@@ -118,6 +143,7 @@ class QueueManager
     protected function giveUp(JobRecord $record, \Throwable $e): void
     {
         $this->driver->fail($record, $e);
+        $this->releaseLock($record->job);
 
         try {
             $record->job->failed($e);

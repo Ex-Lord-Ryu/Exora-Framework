@@ -92,6 +92,8 @@ class Builder
     public function select(array|string|Expression ...$columns): static
     {
         $this->columns = [];
+        // The values of an earlier selectRaw() go with it.
+        $this->bindings['select'] = [];
 
         foreach ($columns === [] ? ['*'] : $columns as $given) {
             foreach (is_array($given) ? $given : [$given] as $column) {
@@ -271,6 +273,7 @@ class Builder
     protected function whereNested(Closure $callback, string $boolean): static
     {
         $nested = new self($this->connection, $this->grammar, $this->from);
+        $nested->allowedColumns = $this->allowedColumns;
 
         $callback($nested);
 
@@ -641,8 +644,27 @@ class Builder
             $this->assertColumn($column);
         }
 
-        $sql = $this->grammar->compileAggregate($this, $function, $column);
-        $row = $this->connection->selectOne($sql, $this->getBindings());
+        // Counting groups or distinct rows needs the query itself inside.
+        if ($function === 'count' && ($this->groups !== [] || ($this->distinct && $column === '*'))) {
+            $inner = clone $this;
+            $inner->orders = [];
+            $inner->bindings['order'] = [];
+            $inner->limit = $inner->offset = $inner->lock = null;
+            $inner->columns ??= $this->groups !== [] ? $this->groups : ['*'];
+
+            $sql = $this->grammar->compileCountOf($inner);
+            $bindings = $inner->getBindings();
+        } else {
+            $sql = $this->grammar->compileAggregate($this, $function, $column);
+            // The selected columns are not part of an aggregate, nor are their bindings.
+            $bindings = [];
+
+            foreach (['join', 'where', 'groupBy', 'having'] as $type) {
+                array_push($bindings, ...$this->bindings[$type]);
+            }
+        }
+
+        $row = $this->connection->selectOne($sql, $bindings);
 
         if ($row === null) {
             return null;
@@ -802,6 +824,7 @@ class Builder
      */
     public function update(array $values): int
     {
+        $this->assertOnlyConditions('update');
         $bindings = [];
 
         foreach ($values as $value) {
@@ -817,9 +840,21 @@ class Builder
 
     public function delete(): int
     {
+        $this->assertOnlyConditions('delete');
         $sql = $this->grammar->compileDelete($this);
 
         return $this->connection->affectingStatement($sql, $this->bindings['where']);
+    }
+
+    /**
+     * update and delete understand where only. Running them anyway would touch
+     * more rows than were asked for.
+     */
+    protected function assertOnlyConditions(string $verb): void
+    {
+        if ($this->limit !== null || $this->offset !== null || $this->joins !== []) {
+            throw new InvalidArgumentException("{$verb}() cannot use limit, offset, or join. Select the keys first, then {$verb} with whereIn().");
+        }
     }
 
     /**
