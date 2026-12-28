@@ -82,7 +82,7 @@ class Compiler
     protected function storePhpBlocks(string $template): string
     {
         $template = (string) preg_replace_callback(
-            '/@php\s*(.*?)@endphp/s',
+            '/@php(?![ \t]*\()\s*(.*?)@endphp/s',
             function (array $m): string {
                 return $this->placeholder('<?php ' . $m[1] . ' ?>');
             },

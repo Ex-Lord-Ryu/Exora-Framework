@@ -217,6 +217,11 @@ class Builder
         $operator = (string) $operator;
         $this->assertOperator($operator);
 
+        // In SQL nothing equals null, so "= null" would never match.
+        if ($value === null && !$column instanceof Expression && in_array($operator, ['=', '!=', '<>'], true)) {
+            return $this->whereNull($column, $boolean, $operator !== '=');
+        }
+
         $this->wheres[] = [
             'type' => 'Basic',
             'column' => $column,
@@ -251,7 +256,7 @@ class Builder
     public function groupWheres(): static
     {
         if ($this->grammar->hasAlternatives($this->wheres)) {
-            $group = new self($this->connection, $this->grammar, $this->from);
+            $group = $this->child();
             $group->wheres = $this->wheres;
             $this->wheres = [['type' => 'Nested', 'query' => $group, 'boolean' => 'and']];
         }
@@ -270,9 +275,20 @@ class Builder
         return $this;
     }
 
+    /**
+     * An empty query on the same table, for conditions in parentheses.
+     */
+    private function child(): self
+    {
+        $child = new self($this->connection, $this->grammar);
+        $child->from = $this->from;
+
+        return $child;
+    }
+
     protected function whereNested(Closure $callback, string $boolean): static
     {
-        $nested = new self($this->connection, $this->grammar, $this->from);
+        $nested = $this->child();
         $nested->allowedColumns = $this->allowedColumns;
 
         $callback($nested);

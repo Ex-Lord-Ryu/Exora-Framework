@@ -36,6 +36,9 @@ class Session
     /** @var array<string, mixed> */
     protected array $data = [];
 
+    /** @var array<string, mixed> as read at the start, to tell what changed */
+    private array $loaded = [];
+
     /** @var array<string, mixed> */
     protected array $flashNew = [];
 
@@ -80,6 +83,7 @@ class Session
         }
 
         $this->data = $loaded;
+        $this->loaded = $loaded;
         $this->started = true;
 
         // Age flash data from the previous request.
@@ -358,6 +362,32 @@ class Session
     }
 
     /**
+     * What this request changed, on top of what is stored now.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>|null null when the session no longer exists
+     */
+    private function mergeWithStored(array $data): ?array
+    {
+        $current = $this->store->read($this->id);
+
+        if ($current === []) {
+            return null;
+        }
+
+        foreach (array_keys($this->loaded + $data) as $key) {
+            if (!array_key_exists($key, $data)) {
+                unset($current[$key]);
+            } elseif (!array_key_exists($key, $this->loaded) || $this->loaded[$key] !== $data[$key]) {
+                $current[$key] = $data[$key];
+            }
+        }
+
+        return $current;
+    }
+
+    /**
      * Persist the session at the end of the request.
      */
     public function save(): void
@@ -383,9 +413,20 @@ class Session
         if ($this->destroyed) {
             $this->store->destroy($this->id);
             $this->destroyed = false;
+            $this->loaded = [];
+        }
+
+        if ($this->loaded !== [] && !$this->regenerated) {
+            $data = $this->mergeWithStored($data);
+
+            // Ended by another request (logout): do not bring it back.
+            if ($data === null) {
+                return;
+            }
         }
 
         $this->store->write($this->id, $data, $this->config->lifetime);
+        $this->loaded = $data;
         $this->dirty = false;
     }
 
@@ -440,6 +481,10 @@ class Session
             'HttpOnly',
             'SameSite=' . $this->config->sameSite,
         ];
+
+        if (preg_match('/^\.?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/', $this->config->domain) === 1) {
+            $parts[] = 'Domain=' . $this->config->domain;
+        }
 
         if ($this->config->secure ?? $this->secureRequest) {
             $parts[] = 'Secure';

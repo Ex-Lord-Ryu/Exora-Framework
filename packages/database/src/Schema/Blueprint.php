@@ -56,6 +56,16 @@ class Blueprint
         return $this->addColumn($column, 'text');
     }
 
+    public function mediumText(string $column): ColumnDefinition
+    {
+        return $this->addColumn($column, 'mediumText');
+    }
+
+    public function longText(string $column): ColumnDefinition
+    {
+        return $this->addColumn($column, 'longText');
+    }
+
     public function integer(string $column): ColumnDefinition
     {
         return $this->addColumn($column, 'integer');

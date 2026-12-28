@@ -39,6 +39,11 @@ class FileRateLimitStore implements AtomicRateLimitStore
             throw new \RuntimeException("Unable to create rate limit directory [{$this->directory}].");
         }
 
+        // Now and then, so the folder does not fill up with expired counters.
+        if (random_int(1, 100) === 1) {
+            $this->prune();
+        }
+
         $handle = fopen($this->path($key), 'c+');
 
         if ($handle === false || !flock($handle, LOCK_EX)) {
@@ -57,6 +62,20 @@ class FileRateLimitStore implements AtomicRateLimitStore
         } finally {
             flock($handle, LOCK_UN);
             fclose($handle);
+        }
+    }
+
+    /**
+     * Remove the counters whose time is over.
+     */
+    public function prune(): void
+    {
+        foreach (glob(rtrim($this->directory, '/\\') . DIRECTORY_SEPARATOR . '*.json') ?: [] as $file) {
+            $value = json_decode((string) @file_get_contents($file), true);
+
+            if (is_array($value) && isset($value['reset_at']) && $value['reset_at'] <= time()) {
+                @unlink($file);
+            }
         }
     }
 

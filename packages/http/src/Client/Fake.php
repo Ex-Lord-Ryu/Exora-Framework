@@ -39,6 +39,11 @@ class Fake
             };
         }
 
+        // A request nobody expected is a mistake in the test, not a success.
+        if ($this->answers !== []) {
+            throw new \RuntimeException("No fake answer for [{$method} {$url}].");
+        }
+
         return new Response(200);
     }
 

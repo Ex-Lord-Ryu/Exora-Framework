@@ -29,6 +29,12 @@ class StderrLogger extends AbstractLogger
      */
     public function log($level, string|Stringable $message, array $context = []): void
     {
+        $order = [LogLevel::DEBUG, LogLevel::INFO, LogLevel::NOTICE, LogLevel::WARNING, LogLevel::ERROR, LogLevel::CRITICAL, LogLevel::ALERT, LogLevel::EMERGENCY];
+
+        if (array_search((string) $level, $order, true) < array_search($this->minimumLevel, $order, true)) {
+            return;
+        }
+
         $stream = $this->stream ?? (defined('STDERR') ? STDERR : null);
 
         if (!is_resource($stream)) {

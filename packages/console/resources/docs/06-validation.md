@@ -30,6 +30,9 @@ $validator = validator($data, ['code' => [new CustomRule()]]);
 validator($data, ['code' => 'uppercase'])->extend('uppercase', fn ($attr, $value) => strtoupper($value) === $value);
 ```
 
+Untuk file, angka pada `min`, `max`, `between`, dan `size` dalam **byte**, bukan
+kilobyte: `file|max:2097152` berarti 2 MB.
+
 Bahasa pesan bawaan: `en` dan `id` (`app.locale`).
 
 ## Form request

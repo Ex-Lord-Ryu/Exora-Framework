@@ -89,7 +89,15 @@ abstract class Grammar
      */
     public function indexName(string $table, array $columns, string $type): string
     {
-        return $table . '_' . implode('_', $columns) . '_' . $type;
+        return $this->shorten($table . '_' . implode('_', $columns) . '_' . $type);
+    }
+
+    /**
+     * MySQL allows 64 characters in a name, PostgreSQL 63.
+     */
+    protected function shorten(string $name): string
+    {
+        return strlen($name) <= 63 ? $name : substr($name, 0, 54) . '_' . substr(md5($name), 0, 8);
     }
 
     public function compileDrop(string $table): string

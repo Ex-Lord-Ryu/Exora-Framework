@@ -10,7 +10,7 @@ return new class () extends Migration {
         Schema::create('jobs', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('queue')->index();
-            $table->text('payload');
+            $table->longText('payload');
             $table->integer('attempts')->default(0);
             $table->integer('max_tries')->default(3);
             $table->integer('timeout')->default(60);
@@ -24,8 +24,8 @@ return new class () extends Migration {
         Schema::create('failed_jobs', function (Blueprint $table): void {
             $table->increments('id');
             $table->string('queue');
-            $table->text('payload');
-            $table->text('exception');
+            $table->longText('payload');
+            $table->longText('exception');
             $table->integer('failed_at');
         });
     }

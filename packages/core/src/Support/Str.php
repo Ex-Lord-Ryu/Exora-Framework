@@ -32,7 +32,20 @@ final class Str
 
     public static function plural(string $value): string
     {
-        if ($value === '' || str_ends_with($value, 's')) {
+        if ($value === '') {
+            return $value;
+        }
+
+        // Words that end in "s" and are still singular.
+        if (preg_match('/(ss|status|campus|virus|bonus|alias|bus|gas|lens|atlas|canvas)$/i', $value) === 1) {
+            return $value . 'es';
+        }
+
+        if (preg_match('/(analysis|basis|crisis)$/i', $value) === 1) {
+            return substr($value, 0, -2) . 'es';
+        }
+
+        if (str_ends_with($value, 's')) {
             return $value;
         }
 
@@ -40,28 +53,29 @@ final class Str
             return substr($value, 0, -1) . 'ies';
         }
 
-        if (preg_match('/(s|x|z|ch|sh)$/i', $value)) {
-            return $value . 'es';
-        }
-
-        return $value . 's';
+        return preg_match('/(x|z|ch|sh)$/i', $value) === 1 ? $value . 'es' : $value . 's';
     }
 
     public static function singular(string $value): string
     {
+        if (preg_match('/(ss|status|campus|virus|bonus|alias|bus|gas|lens|atlas|canvas|analysis|basis|crisis)$/i', $value) === 1) {
+            return $value;
+        }
+
+        if (preg_match('/(analys|bas|cris)es$/i', $value) === 1) {
+            return substr($value, 0, -2) . 'is';
+        }
+
         if (str_ends_with($value, 'ies')) {
             return substr($value, 0, -3) . 'y';
         }
 
-        if (preg_match('/(ses|xes|zes|ches|shes)$/i', $value)) {
+        // "addresses" and "boxes" lose "es"; "houses" and "caches" only "s".
+        if (preg_match('/(sses|(status|campus|virus|bonus|alias|bus|gas|lens|atlas|canvas)es|xes|[^a]ches|shes)$/i', $value) === 1) {
             return substr($value, 0, -2);
         }
 
-        if (str_ends_with($value, 's') && !str_ends_with($value, 'ss')) {
-            return substr($value, 0, -1);
-        }
-
-        return $value;
+        return str_ends_with($value, 's') ? substr($value, 0, -1) : $value;
     }
 
     public static function random(int $length = 16): string
