@@ -47,6 +47,11 @@ if (!function_exists('ai_conversation')) {
             }
         }
 
+        // In a web request the history would be gone with the response.
+        if ($app !== null && !$app->runningInConsole()) {
+            logger()->warning('ai_conversation() keeps the history in memory only. Set "conversations" => "database" in config/ai.php.');
+        }
+
         return new Conversation(new ArrayConversationStore(), $id, $agent);
     }
 }

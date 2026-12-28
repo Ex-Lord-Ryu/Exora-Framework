@@ -92,6 +92,27 @@ class Migrator
     }
 
     /**
+     * The statements run() would send, by migration, without sending them.
+     *
+     * @return array<string, list<string>>
+     */
+    public function pretend(): array
+    {
+        // Not through pendingMigrations(): that creates the migrations table.
+        $ran = $this->connection->getSchemaBuilder()->hasTable($this->table)
+            ? array_column($this->getRan(), 'migration')
+            : [];
+        $statements = [];
+
+        foreach (array_diff($this->getMigrationFiles(), $ran) as $name) {
+            $migration = $this->resolve($name);
+            $statements[$name] = Connection::pretend(static fn () => $migration->up());
+        }
+
+        return $statements;
+    }
+
+    /**
      * Run all pending migrations. Returns the names that ran.
      *
      * @param (callable(string, float): void)|null $each told each name and its seconds, as it finishes

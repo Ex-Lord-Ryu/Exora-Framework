@@ -44,6 +44,13 @@ php vendor/bin/phpunit
 # What make:crud writes must pass its own tests, with every field type.
 public=""
 if [ "$preset" != "auth" ]; then public="--public"; fi
+# Everything out and back in, with the sample data.
+php exora migrate:fresh --seed
+php exora migrate:refresh --seed
+php exora ai:table
+php exora migrate --seed
+php exora db:table ai_messages
+
 php exora make:crud Gadget name:string note:text? stock:integer price:decimal? live:boolean \
     made:date? seen:datetime? contact:email? $public
 php exora migrate

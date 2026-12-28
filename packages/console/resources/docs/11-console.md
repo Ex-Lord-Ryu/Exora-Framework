@@ -18,6 +18,25 @@ Jalankan `php exora list` untuk melihat semua perintah.
 | `schedule:run`, `schedule:list` | Scheduler |
 | `docs:check` | Memeriksa lokasi, nama file, daftar isi dokumentasi, dan format changelog |
 
+## Database: mulai dari awal
+
+```bash
+php exora migrate                     # jalankan migration yang belum jalan
+php exora migrate --seed              # lalu isi data awal
+php exora migrate --pretend           # tampilkan SQL-nya saja
+php exora migrate:fresh --seed        # HAPUS semua tabel, migrate ulang, isi data
+php exora migrate:refresh --seed      # rollback semua lewat down(), migrate ulang
+php exora migrate:refresh --step=2    # hanya dua migration terakhir
+php exora migrate:reset               # rollback semua
+php exora db:wipe                     # hapus semua tabel saja
+php exora db:seed --class=ProductSeeder
+php exora db:table products           # kolom, tipe, index, foreign key
+```
+
+`fresh`, `refresh`, `reset`, `wipe`, dan seed menolak jalan di production tanpa
+`--force`. `--pretend` menahan perintah yang lewat Exora; panggilan langsung ke
+`getPdo()` di dalam migration tetap dijalankan.
+
 ## Dokumentasi proyek
 
 - Semua dokumentasi ada di `docs/`; pengecualian `README.md`, `AGENTS.md`, `CHANGELOG.md` di root.

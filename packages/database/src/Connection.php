@@ -191,6 +191,12 @@ class Connection
      */
     public function affectingStatement(string $sql, array $bindings = []): int
     {
+        if (self::$pretended !== null) {
+            self::$pretended[] = $this->withValues($sql, $bindings);
+
+            return 0;
+        }
+
         return $this->run($sql, $bindings)->rowCount();
     }
 
@@ -199,6 +205,12 @@ class Connection
      */
     public function statement(string $sql): bool
     {
+        if (self::$pretended !== null) {
+            self::$pretended[] = $sql;
+
+            return true;
+        }
+
         $this->logQuery($sql, []);
 
         return $this->pdo()->exec($sql) !== false;
@@ -218,6 +230,12 @@ class Connection
      */
     public function insertGetId(string $sql, array $bindings = [], ?string $sequence = null): int
     {
+        if (self::$pretended !== null) {
+            self::$pretended[] = $this->withValues($sql, $bindings);
+
+            return 0;
+        }
+
         // PostgreSQL's lastInsertId() fails for tables without a sequence, so
         // ask the insert itself for the new row.
         if ($this->getDriverName() === 'pgsql') {
@@ -237,6 +255,45 @@ class Connection
     public function lastInsertId(): int
     {
         return (int) $this->pdo()->lastInsertId();
+    }
+
+    /** @var list<string>|null statements held back while pretending */
+    private static ?array $pretended = null;
+
+    /**
+     * Collect what would change the database, on every connection, without
+     * running it. Reading still happens. Calls on getPdo() are not held back.
+     *
+     * @param callable(): void $callback
+     *
+     * @return list<string>
+     */
+    public static function pretend(callable $callback): array
+    {
+        self::$pretended = [];
+
+        try {
+            $callback();
+
+            return self::$pretended;
+        } finally {
+            self::$pretended = null;
+        }
+    }
+
+    /**
+     * For reading only: never run the result.
+     *
+     * @param array<int, mixed> $bindings
+     */
+    private function withValues(string $sql, array $bindings): string
+    {
+        foreach ($bindings as $value) {
+            $text = $value === null ? 'null' : "'" . str_replace("'", "''", (string) (is_scalar($value) ? $value : get_debug_type($value))) . "'";
+            $sql = (string) preg_replace('/\?/', addcslashes($text, '\\$'), $sql, 1);
+        }
+
+        return $sql;
     }
 
     public function getPdo(): PDO
@@ -284,24 +341,47 @@ class Connection
     /**
      * Execute a callback inside a database transaction.
      *
+     * With $attempts above 1 the whole callback runs again after a deadlock, so
+     * it must not do anything outside the database. Only the outermost
+     * transaction repeats: a deadlock ends all of it.
+     *
      * @template T
      * @param callable(self): T $callback
      * @return T
      */
-    public function transaction(callable $callback): mixed
+    public function transaction(callable $callback, int $attempts = 1): mixed
     {
-        $this->beginTransaction();
+        for ($attempt = 1; ; $attempt++) {
+            $outermost = $this->transactions === 0;
+            $this->beginTransaction();
 
-        try {
-            $result = $callback($this);
-            $this->commit();
-        } catch (Throwable $e) {
-            $this->rollBack();
+            try {
+                $result = $callback($this);
+                $this->commit();
 
-            throw $e;
+                return $result;
+            } catch (Throwable $e) {
+                $this->rollBack();
+
+                if (!$outermost || $attempt >= $attempts || !$this->isDeadlock($e)) {
+                    throw $e;
+                }
+
+                usleep(random_int(10, 50) * 1000 * $attempt);
+            }
+        }
+    }
+
+    private function isDeadlock(Throwable $e): bool
+    {
+        for (; $e !== null; $e = $e->getPrevious()) {
+            if ($e instanceof \PDOException && (in_array((string) $e->getCode(), ['40001', '40P01'], true)
+                || str_contains($e->getMessage(), 'database is locked'))) {
+                return true;
+            }
         }
 
-        return $result;
+        return false;
     }
 
     public function beginTransaction(): void
@@ -346,7 +426,12 @@ class Connection
             return;
         }
 
-        $this->pdo()->exec('ROLLBACK TO SAVEPOINT trans' . $this->transactions);
+        try {
+            $this->pdo()->exec('ROLLBACK TO SAVEPOINT trans' . $this->transactions);
+        } catch (\PDOException) {
+            // A deadlock already ended the whole transaction; keep the first error.
+        }
+
         $this->transactions--;
     }
 
@@ -394,7 +479,12 @@ class Connection
             $statement->bindValue($index + 1, $this->prepareBinding($value), $this->bindingType($value));
         }
 
-        $statement->execute();
+        try {
+            $statement->execute();
+        } catch (\PDOException $e) {
+            throw UniqueConstraintViolationException::from($e) ?? $e;
+        }
+
         $this->logQuery($sql, $bindings, microtime(true) - $start);
 
         return $statement;

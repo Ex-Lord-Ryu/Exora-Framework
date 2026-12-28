@@ -4,11 +4,32 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-28
+
+### Ditambah
+
+- `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, dan `ai:table`.
+- `migrate --seed` dan `--pretend`; `db:seed --class=Nama`.
+- `db:table` menampilkan tipe, index, dan foreign key.
+- `ai.conversations = database` untuk menyimpan percakapan AI.
+- `upsert`, `insertOrIgnore`, `updateOrInsert`, `when`, `whereExists`, `union`.
+- `transaction($callback, attempts: 3)` dan `UniqueConstraintViolationException`.
+- `whereHas`, `doesntHave`, `withCount`, dan event model.
+- Schema: `change()`, `dropIndex`, `dropUnique`, `dropForeign`, juga di SQLite.
+- `ValidationException::errors()`; `whereBetween` menerima array.
+- Aplikasi baru: `TestCase` dengan `actingAs`, upload, header, JSON, dan `assertSessionHasErrors`.
+
+### Diperbaiki
+
+- `lockForUpdate()` tidak lagi hilang pada `sum()`, `avg()`, `min()`, `max()`, dan `count()`.
+- `paginate()` membaca halaman dari request yang sedang diproses.
+
+### Diubah
+
+- `selectRaw()` tanpa `select()` hanya memilih yang ditulis, tidak lagi `*` juga.
+- PostgreSQL: agregat dengan `lockForUpdate()` melempar error.
 
 ## [1.7.0] - 2026-12-28
-
-## [Unreleased]
 
 ### Ditambah
 

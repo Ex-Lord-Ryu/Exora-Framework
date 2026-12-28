@@ -15,6 +15,9 @@ class Blueprint
     /** @var list<string> */
     public array $dropColumns = [];
 
+    /** @var list<array{type: 'index'|'foreign', name: string}> */
+    public array $drops = [];
+
     /** @var list<array{from: string, to: string}> */
     public array $renameColumns = [];
 
@@ -188,6 +191,38 @@ class Blueprint
         foreach ($columns as $column) {
             $this->dropColumns[] = $column;
         }
+    }
+
+    /**
+     * @param string|list<string> $index its columns, or its name
+     */
+    public function dropIndex(string|array $index): void
+    {
+        $this->drops[] = ['type' => 'index', 'name' => is_array($index) ? $this->keyName($index, 'index') : $index];
+    }
+
+    /**
+     * @param string|list<string> $index its columns, or its name
+     */
+    public function dropUnique(string|array $index): void
+    {
+        $this->drops[] = ['type' => 'index', 'name' => is_array($index) ? $this->keyName($index, 'unique') : $index];
+    }
+
+    /**
+     * @param string|list<string> $column the column that has the foreign key
+     */
+    public function dropForeign(string|array $column): void
+    {
+        $this->drops[] = ['type' => 'foreign', 'name' => $this->normalizeColumns($column)[0]];
+    }
+
+    /**
+     * @param list<string> $columns
+     */
+    private function keyName(array $columns, string $type): string
+    {
+        return Grammars\Grammar::shorten($this->table . '_' . implode('_', $columns) . '_' . $type);
     }
 
     public function renameColumn(string $from, string $to): void

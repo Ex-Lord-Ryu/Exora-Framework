@@ -11,7 +11,7 @@ $data = $request->validate([
 ```
 
 - Sukses: mengembalikan hanya field yang punya rule.
-- Gagal: JSON `422 { message, errors }`, atau untuk web redirect kembali dengan error + old input (`session()->getErrors()`, `old('name')`).
+- Gagal: JSON `422 { message, errors }`, atau untuk web redirect kembali dengan error + old input (`session()->getErrors()`, `old('name')`). Pada `ValidationException`, `errors()` sama dengan `getErrors()`.
 
 ## Rule bawaan
 

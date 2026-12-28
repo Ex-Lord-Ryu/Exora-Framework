@@ -166,6 +166,10 @@ abstract class Grammar
 
     public function compileSelect(Builder $query): string
     {
+        if ($query->unions !== []) {
+            return $this->compileUnion($query);
+        }
+
         $parts = array_filter([
             $this->compileColumns($query),
             $this->compileFrom($query),
@@ -192,9 +196,67 @@ abstract class Grammar
             $this->compileWheres($query),
             $this->compileGroups($query),
             $this->compileHaving($query),
+            (string) $query->lock,
         ], static fn (string $part): bool => $part !== '');
 
         return implode(' ', $parts);
+    }
+
+    protected function compileUnion(Builder $query): string
+    {
+        $first = clone $query;
+        $first->unions = [];
+        $first->orders = [];
+        $first->limit = $first->offset = null;
+        $sql = $this->compileSelect($first);
+
+        foreach ($query->unions as $union) {
+            $sql .= ($union['all'] ? ' union all ' : ' union ') . $this->compileSelect($union['query']);
+        }
+
+        $tail = array_filter(
+            [$this->compileOrders($query), $this->compileLimit($query->limit, $query->offset)],
+            static fn (string $part): bool => $part !== '',
+        );
+
+        return $tail === [] ? $sql : $sql . ' ' . implode(' ', $tail);
+    }
+
+    /**
+     * @param non-empty-list<array<string, mixed>> $rows
+     */
+    public function compileInsertOrIgnore(Builder $query, array $rows): string
+    {
+        return $this->compileInsertBatch($query, $rows) . ' on conflict do nothing';
+    }
+
+    /**
+     * @param non-empty-list<array<string, mixed>> $rows
+     * @param array<array-key, string>             $uniqueBy
+     * @param list<string>                         $update
+     */
+    public function compileUpsert(Builder $query, array $rows, array $uniqueBy, array $update): string
+    {
+        $columns = implode(', ', array_map(fn (string $column): string => $this->wrap($column), array_values($uniqueBy)));
+        $changes = implode(', ', array_map(fn (string $column): string => $this->wrap($column) . ' = excluded.' . $this->wrap($column), $update));
+
+        return $this->compileInsertBatch($query, $rows) . " on conflict ({$columns}) do update set {$changes}";
+    }
+
+    /**
+     * @param array<string, mixed> $where
+     */
+    protected function whereExists(Builder $query, array $where): string
+    {
+        return 'exists (' . $this->compileSelect($where['query']) . ')';
+    }
+
+    /**
+     * @param array<string, mixed> $where
+     */
+    protected function whereNotExists(Builder $query, array $where): string
+    {
+        return 'not ' . $this->whereExists($query, $where);
     }
 
     public function compileCountOf(Builder $query): string

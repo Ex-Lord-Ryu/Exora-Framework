@@ -6,7 +6,6 @@ namespace Exora\Console\Commands;
 
 use Exora\Console\Input;
 use Exora\Console\Output;
-use Exora\Database\Migrations\Migrator;
 
 class MigrateCommand extends DatabaseCommand
 {
@@ -14,28 +13,31 @@ class MigrateCommand extends DatabaseCommand
 
     protected string $description = 'Run pending database migrations';
 
-    protected ?array $accepts = [];
+    protected ?array $accepts = ['seed', 'seeder', 'pretend', 'force'];
 
     public function handle(Input $input, Output $output): int
     {
-        $ran = $this->migrator()->run(static fn (string $name, float $seconds) => $output->task($name, $seconds));
+        if ($input->hasOption('pretend')) {
+            foreach ($this->migrator()->pretend() as $migration => $statements) {
+                $output->comment($migration);
 
-        if ($ran === []) {
-            $output->info('Nothing to migrate.');
+                foreach ($statements as $statement) {
+                    $output->writeln('  ' . $statement);
+                }
+            }
 
             return 0;
         }
 
-        $output->success(count($ran) . ' migration(s) ran.');
+        $seed = $input->hasOption('seed') || $input->hasOption('seeder');
 
-        return 0;
-    }
+        // Asked before migrating, not halfway through.
+        if ($seed && $this->refused($input, $output, 'Seeding')) {
+            return 1;
+        }
 
-    protected function migrator(): Migrator
-    {
-        return new Migrator(
-            $this->manager()->connection(),
-            $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations'),
-        );
+        $this->runMigrations($output);
+
+        return $seed ? $this->seed($output, $input->option('seeder')) : 0;
     }
 }

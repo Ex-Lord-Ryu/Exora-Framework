@@ -39,9 +39,9 @@ class DB
      * @param callable(Connection): T $callback
      * @return T
      */
-    public static function transaction(callable $callback, ?string $connection = null): mixed
+    public static function transaction(callable $callback, ?string $connection = null, int $attempts = 1): mixed
     {
-        return static::connection($connection)->transaction($callback);
+        return static::connection($connection)->transaction($callback, $attempts);
     }
 
     /**

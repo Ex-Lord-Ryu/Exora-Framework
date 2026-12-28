@@ -70,6 +70,16 @@ public function store(Request $request): Response
 - A query without a model: `\Exora\Database\DB::table('products')->where('stock', '>', 0)->get()`.
 - Views: `{{ '{{' }} $value }}` escapes; `@foreach`, `@if`, `@extends`, `@section`, `@include`. A form that posts needs `{!! csrf_field() !!}`; for PUT or DELETE add `@method('PUT')`.
 
+## Not the same as Laravel
+
+It looks alike, but check the docs before assuming. Among the differences:
+
+- `selectRaw()` selects only what is written; add `select('*')` for the rest.
+- Relations: `hasOne`, `hasMany`, `belongsTo`, `belongsToMany`. No polymorphic or "through" relations.
+- Model events are closures or `Model::observe(...)`; queries fire none.
+- `->change()` in a migration needs the whole column definition again.
+- Errors after a redirect: `session()->getErrors()`, not an `$errors` bag object.
+
 ## Safety rules
 
 - Validate every value that comes from a request before using it.
@@ -95,4 +105,4 @@ public function store(Request $request): Response
 
 ## Tests
 
-`composer test` uses a temporary SQLite database, never the one in `.env`. Add a test in `tests/Feature/` for what you change: `$this->get('/path')`, `$this->post('/path', [...])` (after a `get` of a page with a form, for the CSRF token).
+`composer test` uses a temporary SQLite database, never the one in `.env`. Add a test in `tests/Feature/` for what you change: `$this->get('/path')`, `$this->post('/path', [...])` (after a `get` of a page with a form, for the CSRF token), `$this->actingAs($user)`, `$this->assertSessionHasErrors('name')`.

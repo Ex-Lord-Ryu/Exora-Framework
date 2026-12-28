@@ -5,6 +5,23 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.8.0] - 2026-12-28
+
+### Ditambah
+
+- Preset `web` dan `api`: `DatabaseSeeder` kosong untuk `migrate:fresh --seed`.
+- `AI_CONVERSATIONS` di `config/ai.php`.
+- `TestCase`: `actingAs`, upload, header, JSON, `put`, `patch`, `delete`, dan `assertSessionHasErrors`.
+
+Membutuhkan `exora/exora` 1.8.
+
+## [1.7.0] - 2026-12-28
+
+### Diperbaiki
+
+- Admin terakhir tidak bisa menghapus akunnya; memutus akun sosial meminta
+  password; perubahan role tidak lagi mencatat perangkat dan IP admin.
+
 ## [1.6.0] - 2026-12-28
 
 ### Diubah

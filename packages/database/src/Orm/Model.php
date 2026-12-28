@@ -26,6 +26,8 @@ use JsonSerializable;
  */
 abstract class Model implements ArrayAccess, JsonSerializable
 {
+    use HasEvents;
+
     protected string $table = '';
 
     /** @var list<string> */
@@ -661,7 +663,34 @@ abstract class Model implements ArrayAccess, JsonSerializable
 
     public function save(): bool
     {
-        return $this->exists ? $this->performUpdate() : $this->performInsert();
+        if (!$this->fire('saving')) {
+            return false;
+        }
+
+        if ($this->exists) {
+            $changed = $this->getDirty() !== [];
+
+            if ($changed && !$this->fire('updating')) {
+                return false;
+            }
+
+            $this->performUpdate();
+
+            if ($changed) {
+                $this->fire('updated');
+            }
+        } else {
+            if (!$this->fire('creating')) {
+                return false;
+            }
+
+            $this->performInsert();
+            $this->fire('created');
+        }
+
+        $this->fire('saved');
+
+        return true;
     }
 
     /**
@@ -744,20 +773,29 @@ abstract class Model implements ArrayAccess, JsonSerializable
             return true;
         }
 
-        if ($this->usesSoftDeletes()) {
-            $this->setAttribute($this->getDeletedAtColumn(), $this->freshTimestampString());
-            $this->save();
-
-            return true;
+        if (!$this->usesSoftDeletes()) {
+            return $this->forceDelete();
         }
 
-        return $this->forceDelete();
+        if (!$this->fire('deleting')) {
+            return false;
+        }
+
+        $this->setAttribute($this->getDeletedAtColumn(), $this->freshTimestampString());
+        $this->performUpdate();
+        $this->fire('deleted');
+
+        return true;
     }
 
     public function forceDelete(): bool
     {
         if (!$this->exists) {
             return true;
+        }
+
+        if (!$this->fire('deleting')) {
+            return false;
         }
 
         $query = $this->newQuery();
@@ -768,6 +806,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
 
         $deleted = $query->where($this->getKeyName(), '=', $this->getKey())->forceDelete();
         $this->exists = false;
+        $this->fire('deleted');
 
         return $deleted > 0;
     }

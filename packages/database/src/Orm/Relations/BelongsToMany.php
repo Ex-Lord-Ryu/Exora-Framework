@@ -8,6 +8,7 @@ use Exora\Core\Support\Str;
 use Exora\Database\Orm\Model;
 use Exora\Database\Orm\ModelCollection;
 use Exora\Database\Orm\ModelQuery;
+use Exora\Database\Query\Builder;
 use InvalidArgumentException;
 
 class BelongsToMany extends Relation
@@ -122,6 +123,12 @@ class BelongsToMany extends Relation
         }
 
         return new ModelCollection($models);
+    }
+
+    public function constrainExistence(Builder $query, string $parent, string $related): void
+    {
+        $query->join($this->table, $this->table . '.' . $this->relatedPivotKey, '=', $related . '.' . $this->relatedKey)
+            ->whereColumn($this->table . '.' . $this->foreignPivotKey, '=', $parent . '.' . $this->parentKey);
     }
 
     public function eagerLoad(array $models, string $relationName): void

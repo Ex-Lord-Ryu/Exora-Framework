@@ -6,7 +6,6 @@ namespace Exora\Console\Commands;
 
 use Exora\Console\Input;
 use Exora\Console\Output;
-use Exora\Database\Migrations\Migrator;
 
 class MigrateRollbackCommand extends DatabaseCommand
 {
@@ -38,13 +37,5 @@ class MigrateRollbackCommand extends DatabaseCommand
         $output->success(count($rolledBack) . ' migration(s) rolled back.');
 
         return 0;
-    }
-
-    protected function migrator(): Migrator
-    {
-        return new Migrator(
-            $this->manager()->connection(),
-            $this->app()->basePath('database' . DIRECTORY_SEPARATOR . 'migrations'),
-        );
     }
 }

@@ -1,5 +1,21 @@
 # Upgrade
 
+## Dari 1.7.0 ke 1.8.0
+
+```
+composer update exora/exora
+```
+
+Periksa bila proyek Anda memakai ini:
+
+- `selectRaw()` tanpa `select()` tidak lagi ikut mengambil `*`. Bila kolom lain
+  dipakai, tulis `select('*')->selectRaw(...)`.
+- Kode yang punya method sendiri bernama `saving`, `saved`, `creating`,
+  `created`, `updating`, `updated`, `deleting`, `deleted`, atau `observe` di
+  model kini bentrok dengan event. Ganti namanya.
+- `lockForUpdate()` pada `sum()` dan agregat lain kini benar-benar mengunci. Di
+  PostgreSQL gabungan itu melempar error.
+
 ## Dari 1.6.2 ke 1.7.0
 
 ```

@@ -18,5 +18,15 @@ class AiServiceProvider extends ServiceProvider
         });
 
         $this->app->alias(AiManager::class, 'ai');
+
+        // config/ai.php: 'conversations' => 'database'
+        if ($this->app instanceof Application && $this->app->config('ai.conversations') === 'database') {
+            $this->app->singleton(Conversation\ConversationStore::class, static function (Application $app): Conversation\ConversationStore {
+                $manager = $app->make(\Exora\Database\DatabaseManager::class);
+                assert($manager instanceof \Exora\Database\DatabaseManager);
+
+                return new Conversation\DatabaseConversationStore($manager->connection());
+            });
+        }
     }
 }

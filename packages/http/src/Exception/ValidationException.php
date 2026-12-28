@@ -21,4 +21,14 @@ class ValidationException extends HttpException
     {
         return $this->errors;
     }
+
+    /**
+     * The same, by the name Laravel uses.
+     *
+     * @return array<string, list<string>>
+     */
+    public function errors(): array
+    {
+        return $this->errors;
+    }
 }

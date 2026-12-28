@@ -59,8 +59,12 @@ class Builder
         'where' => [],
         'groupBy' => [],
         'having' => [],
+        'union' => [],
         'order' => [],
     ];
+
+    /** @var list<array{query: Builder, all: bool}> */
+    public array $unions = [];
 
     /** @var list<string>|null whitelist of columns allowed for user-supplied identifiers */
     public ?array $allowedColumns = null;
@@ -109,7 +113,8 @@ class Builder
      */
     public function selectRaw(string $expression, array $bindings = []): static
     {
-        $this->columns ??= ['*'];
+        // Not "*" as well: MySQL refuses it next to sum() and count().
+        $this->columns ??= [];
         $this->columns[] = new Expression($expression);
         $this->addBindings('select', $bindings);
 
@@ -371,8 +376,15 @@ class Builder
         return $this->whereNull($column, 'or', true);
     }
 
-    public function whereBetween(string $column, mixed $min, mixed $max, string $boolean = 'and'): static
+    public function whereBetween(string $column, mixed $min, mixed $max = null, string $boolean = 'and'): static
     {
+        // Also as [min, max].
+        if (func_num_args() === 2 && is_array($min) && count($min) === 2) {
+            [$min, $max] = array_values($min);
+        } elseif (func_num_args() < 3) {
+            throw new InvalidArgumentException('whereBetween() needs two values: (column, min, max) or (column, [min, max]).');
+        }
+
         $this->assertColumn($column);
 
         $this->wheres[] = [
@@ -385,6 +397,201 @@ class Builder
         $this->addBindings('where', [$min, $max]);
 
         return $this;
+    }
+
+    /**
+     * Apply more to the query only when the condition is truthy.
+     *
+     * @param (\Closure(static, mixed): mixed) $then
+     * @param (\Closure(static, mixed): mixed)|null $otherwise
+     */
+    public function when(mixed $condition, Closure $then, ?Closure $otherwise = null): static
+    {
+        if ($condition) {
+            $then($this, $condition);
+        } elseif ($otherwise !== null) {
+            $otherwise($this, $condition);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Rows for which the subquery finds something.
+     *
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function whereExists(Closure|Builder $query, string $boolean = 'and', bool $not = false): static
+    {
+        if ($query instanceof Closure) {
+            $sub = new self($this->connection, $this->grammar);
+            $query($sub);
+        } else {
+            $sub = $query;
+        }
+
+        $this->wheres[] = ['type' => $not ? 'NotExists' : 'Exists', 'query' => $sub, 'boolean' => $boolean];
+        $this->addBindings('where', $sub->getBindings());
+
+        return $this;
+    }
+
+    /**
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function whereNotExists(Closure|Builder $query, string $boolean = 'and'): static
+    {
+        return $this->whereExists($query, $boolean, true);
+    }
+
+    /**
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function orWhereExists(Closure|Builder $query): static
+    {
+        return $this->whereExists($query, 'or');
+    }
+
+    /**
+     * Add the rows of another query. orderBy() and limit() of this one then
+     * apply to the whole; the other one must have neither.
+     *
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function union(Closure|Builder $query, bool $all = false): static
+    {
+        if ($query instanceof Closure) {
+            $sub = new self($this->connection, $this->grammar);
+            $query($sub);
+        } else {
+            $sub = $query;
+        }
+
+        $this->unions[] = ['query' => $sub, 'all' => $all];
+        $this->addBindings('union', $sub->getBindings());
+
+        return $this;
+    }
+
+    /**
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function unionAll(Closure|Builder $query): static
+    {
+        return $this->union($query, true);
+    }
+
+    /**
+     * Insert, leaving out rows that would break a unique key.
+     *
+     * @param array<mixed> $values one row, or a list of rows
+     *
+     * @return int how many were inserted
+     */
+    public function insertOrIgnore(array $values): int
+    {
+        if ($values === []) {
+            return 0;
+        }
+
+        $rows = $this->rows($values);
+
+        return $this->connection->affectingStatement($this->grammar->compileInsertOrIgnore($this, $rows), $this->flatten($rows));
+    }
+
+    /**
+     * Insert; where the unique columns already exist, update instead.
+     *
+     * @param array<mixed>        $values   one row, or a list of rows
+     * @param string|list<string> $uniqueBy columns of a primary or unique key
+     * @param list<string>|null   $update   columns to overwrite; all the others when null
+     */
+    public function upsert(array $values, string|array $uniqueBy, ?array $update = null): int
+    {
+        if ($values === []) {
+            return 0;
+        }
+
+        $rows = $this->rows($values);
+        $uniqueBy = (array) $uniqueBy;
+        $update ??= array_values(array_diff(array_map('strval', array_keys($rows[0])), $uniqueBy));
+
+        if ($update === []) {
+            return $this->insertOrIgnore($rows);
+        }
+
+        foreach ([...$uniqueBy, ...$update] as $column) {
+            $this->assertColumn($column);
+        }
+
+        return $this->connection->affectingStatement($this->grammar->compileUpsert($this, $rows, $uniqueBy, $update), $this->flatten($rows));
+    }
+
+    /**
+     * Update the row that matches $attributes, or insert it.
+     *
+     * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $values
+     */
+    public function updateOrInsert(array $attributes, array $values = []): bool
+    {
+        $match = (clone $this)->where($attributes);
+
+        if (!$match->exists()) {
+            return $this->insert($attributes + $values);
+        }
+
+        return $values === [] || $match->update($values) >= 0;
+    }
+
+    /**
+     * One row or many, as a list with the columns of the first one in order.
+     *
+     * @param array<mixed> $values
+     *
+     * @return non-empty-list<array<string, mixed>>
+     */
+    private function rows(array $values): array
+    {
+        /** @var non-empty-list<array<string, mixed>> $given */
+        $given = array_is_list($values) && is_array($values[0] ?? null) ? $values : [$values];
+        $rows = [];
+
+        foreach ($given as $number => $row) {
+            $ordered = [];
+
+            foreach (array_keys($given[0]) as $column) {
+                if (!array_key_exists($column, $row)) {
+                    throw new InvalidArgumentException("Row [{$number}] of the insert has no column [{$column}].");
+                }
+
+                $ordered[$column] = $row[$column];
+            }
+
+            if (count($row) !== count($ordered)) {
+                throw new InvalidArgumentException("Row [{$number}] of the insert has columns the first row does not.");
+            }
+
+            $rows[] = $ordered;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<mixed>
+     */
+    private function flatten(array $rows): array
+    {
+        $values = [];
+
+        foreach ($rows as $row) {
+            array_push($values, ...array_values($row));
+        }
+
+        return $values;
     }
 
     public function whereColumn(string $first, string $operator, string $second, string $boolean = 'and'): static
@@ -661,11 +868,15 @@ class Builder
         }
 
         // Counting groups or distinct rows needs the query itself inside.
-        if ($function === 'count' && ($this->groups !== [] || ($this->distinct && $column === '*'))) {
+        if ($this->unions !== [] && $function !== 'count') {
+            throw new InvalidArgumentException("{$function}() cannot be used on a union.");
+        }
+
+        if ($function === 'count' && ($this->unions !== [] || $this->groups !== [] || ($this->distinct && $column === '*'))) {
             $inner = clone $this;
             $inner->orders = [];
             $inner->bindings['order'] = [];
-            $inner->limit = $inner->offset = $inner->lock = null;
+            $inner->limit = $inner->offset = null;
             $inner->columns ??= $this->groups !== [] ? $this->groups : ['*'];
 
             $sql = $this->grammar->compileCountOf($inner);
@@ -750,7 +961,7 @@ class Builder
 
     public function paginate(int $perPage = 15, ?int $page = null): Paginator
     {
-        $page ??= max(1, (int) ($_GET['page'] ?? 1));
+        $page ??= Paginator::requestedPage();
         $perPage = max(1, $perPage);
 
         $total = (clone $this)->withoutOrders()->count();
@@ -783,38 +994,9 @@ class Builder
         // Returns true when at least one row is affected; callers needing row counts should use insertGetId() or affectingStatement().
 
         if (array_is_list($values) && is_array($values[0])) {
-            /** @var list<array<string, mixed>> $rows */
-            $rows = [];
+            $rows = $this->rows($values);
 
-            // Every row in the column order of the first one.
-            foreach ($values as $number => $row) {
-                $ordered = [];
-
-                foreach (array_keys($values[0]) as $column) {
-                    if (!array_key_exists($column, $row)) {
-                        throw new InvalidArgumentException("Row [{$number}] of the insert has no column [{$column}].");
-                    }
-
-                    $ordered[$column] = $row[$column];
-                }
-
-                if (count($row) !== count($ordered)) {
-                    throw new InvalidArgumentException("Row [{$number}] of the insert has columns the first row does not.");
-                }
-
-                $rows[] = $ordered;
-            }
-
-            $sql = $this->grammar->compileInsertBatch($this, $rows);
-            $bindings = [];
-
-            foreach ($rows as $row) {
-                foreach ($row as $value) {
-                    $bindings[] = $value;
-                }
-            }
-
-            return $this->connection->affectingStatement($sql, $bindings) >= 0;
+            return $this->connection->affectingStatement($this->grammar->compileInsertBatch($this, $rows), $this->flatten($rows)) >= 0;
         }
 
         /** @var array<string, mixed> $values */
@@ -868,7 +1050,7 @@ class Builder
      */
     protected function assertOnlyConditions(string $verb): void
     {
-        if ($this->limit !== null || $this->offset !== null || $this->joins !== []) {
+        if ($this->limit !== null || $this->offset !== null || $this->joins !== [] || $this->unions !== []) {
             throw new InvalidArgumentException("{$verb}() cannot use limit, offset, or join. Select the keys first, then {$verb} with whereIn().");
         }
     }
@@ -928,7 +1110,7 @@ class Builder
     {
         $bindings = [];
 
-        foreach (['select', 'join', 'where', 'groupBy', 'having', 'order'] as $type) {
+        foreach (['select', 'join', 'where', 'groupBy', 'having', 'union', 'order'] as $type) {
             foreach ($this->bindings[$type] as $binding) {
                 $bindings[] = $binding;
             }

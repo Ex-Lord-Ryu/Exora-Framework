@@ -23,7 +23,24 @@ DB::table('users')->chunk(100, fn ($rows) => true);
 
 - Agregat: `count`, `sum`, `avg`, `min`, `max`, `exists`.
 - Transaksi: `DB::transaction(fn (Connection $db) => ...)` dengan savepoint bersarang.
+- Data ganda melempar `Exora\Database\UniqueConstraintViolationException`
+  (turunan `PDOException`).
+- Deadlock: `DB::transaction($callback, attempts: 3)` mengulang seluruh
+  callback. Jangan kirim email atau memanggil API di dalamnya. Hanya transaksi
+  terluar yang diulang.
+- Upsert: `upsert($rows, 'code', ['stock'])`, `insertOrIgnore($rows)`,
+  `updateOrInsert($cocok, $nilai)`. Di MySQL, `insertOrIgnore` juga meloloskan
+  kesalahan lain seperti teks yang dipotong.
+- Kondisi: `when($q, fn ($query, $q) => ...)`, `whereExists(fn ($sub) => ...)`,
+  `whereBetween('price', [1, 9])`, `union()` / `unionAll()`.
 - Whitelist kolom: `->allowColumns(['name', 'email'])`; identifier mentah ditolak (gunakan `DB::raw()` atau `Expression` secara eksplisit).
+
+`selectRaw()` hanya memilih yang ditulis. Untuk semua kolom ditambah hitungan:
+`select('*')->selectRaw('price * qty as total')`.
+
+`lockForUpdate()` juga berlaku pada `sum()`, `count()`, dan agregat lain di
+MySQL. PostgreSQL tidak bisa mengunci sambil menghitung dan melempar error: ambil
+barisnya dengan `get()` dulu.
 
 ## Schema dan Migration
 
@@ -41,6 +58,19 @@ Schema::create('products', function (Blueprint $table): void {
 ```
 
 Migration adalah file di `database/migrations/` yang mengembalikan anonymous class turunan `Exora\Database\Migrations\Migration` dengan `up()` dan `down()`.
+
+Mengubah tabel yang sudah berisi data:
+
+```php
+Schema::table('products', function (Blueprint $table): void {
+    $table->dropIndex(['name']);            // juga dropUnique, dropForeign(['user_id'])
+    $table->string('name', 500)->nullable()->change();
+});
+```
+
+`change()` mendefinisikan ulang kolom: tulis semua sifatnya, termasuk
+`nullable()` dan `default()`. Index dan foreign key yang ada tetap. Di SQLite,
+kolom primary key tidak bisa diubah.
 
 ## Model
 
@@ -60,6 +90,14 @@ class Product extends Model
 - Relasi: `hasOne`, `hasMany`, `belongsTo`, `belongsToMany` (`attach`, `detach`, `sync`).
 - Eager loading: `Product::query()->with('user')->get()`; nested `with('posts.user')`.
 - Relasi yang diakses pada koleksi dimuat sekaligus untuk seluruh koleksi (anti N+1). Strict mode: `Model::preventLazyLoading()` atau `database.strict_mode = true`.
+- Menyaring lewat relasi: `whereHas('cars', fn ($cars) => $cars->where('sold', 0))`,
+  `orWhereHas`, `doesntHave('cars')`, bertingkat `whereHas('cars.tags')`.
+- Menghitung tanpa memuat: `withCount('cars')` mengisi `cars_count`.
+- Event: `saving`, `saved`, `creating`, `created`, `updating`, `updated`,
+  `deleting`, `deleted`. Daftarkan di service provider, misal
+  `Sale::created(fn (Sale $sale) => ...)` atau `Sale::observe(SaleObserver::class)`.
+  Listener `-ing` yang mengembalikan `false` membatalkan. Perubahan lewat query
+  (`where()->update()`) tidak memicu event.
 - `cursor()`, `chunk()`, `paginate()` mengembalikan `ModelCollection` / `Paginator`.
 
 ## Perbedaan PostgreSQL

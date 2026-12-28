@@ -39,8 +39,17 @@ abstract class Grammar
     {
         $statements = [];
 
+        // Keys go first: a column under one cannot be changed or dropped.
+        foreach ($blueprint->drops as $drop) {
+            $statements[] = $drop['type'] === 'foreign'
+                ? $this->compileDropForeign($blueprint->table, $drop['name'])
+                : $this->compileDropIndex($blueprint->table, $drop['name']);
+        }
+
         foreach ($blueprint->columns as $column) {
-            $statements[] = $this->compileAddColumn($blueprint, $column);
+            array_push($statements, ...($column->change
+                ? $this->compileChangeColumn($blueprint, $column)
+                : [$this->compileAddColumn($blueprint, $column)]));
         }
 
         foreach ($blueprint->dropColumns as $column) {
@@ -52,6 +61,24 @@ abstract class Grammar
         }
 
         return [...$statements, ...$this->compileIndexes($blueprint)];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function compileChangeColumn(Blueprint $blueprint, ColumnDefinition $column): array
+    {
+        throw new \LogicException('This database cannot change a column with a statement.');
+    }
+
+    public function compileDropIndex(string $table, string $name): string
+    {
+        return 'drop index ' . $this->quote($name);
+    }
+
+    public function compileDropForeign(string $table, string $column): string
+    {
+        throw new \LogicException('This database cannot drop a foreign key with a statement.');
     }
 
     /**
@@ -89,13 +116,13 @@ abstract class Grammar
      */
     public function indexName(string $table, array $columns, string $type): string
     {
-        return $this->shorten($table . '_' . implode('_', $columns) . '_' . $type);
+        return self::shorten($table . '_' . implode('_', $columns) . '_' . $type);
     }
 
     /**
      * MySQL allows 64 characters in a name, PostgreSQL 63.
      */
-    protected function shorten(string $name): string
+    public static function shorten(string $name): string
     {
         return strlen($name) <= 63 ? $name : substr($name, 0, 54) . '_' . substr(md5($name), 0, 8);
     }
