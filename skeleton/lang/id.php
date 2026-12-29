@@ -187,7 +187,6 @@ return [
     'Pages' => 'Halaman',
     'Previous' => 'Sebelumnya',
     'Next' => 'Berikutnya',
-    'Page :page of :last' => 'Halaman :page dari :last',
     'Saved.' => 'Tersimpan.',
     'Deleted.' => 'Terhapus.',
     'Continue with :service' => 'Lanjutkan dengan :service',
@@ -241,4 +240,5 @@ return [
     'In this project' => 'Di proyek ini',
     'Delete :name?' => 'Hapus :name?',
     'This cannot be undone.' => 'Tidak bisa dikembalikan.',
+    'Save' => 'Simpan',
 ];

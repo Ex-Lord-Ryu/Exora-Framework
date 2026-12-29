@@ -123,3 +123,15 @@ $tautan = storage('s3')->temporaryUrl('invoice/2026-001.pdf', 600);   // 10 meni
 **Proyek yang dibuat sebelum 1.4:** tambahkan disk `s3` dari skeleton 1.4 ke
 `config/filesystems.php`. Kode yang menulis tipe `LocalDisk` untuk hasil
 `storage()` sebaiknya diganti `Exora\Storage\Disk`.
+
+## Lampiran, CC, dan BCC
+
+```php
+Message::to('a@example.com')
+    ->cc('b@example.com')
+    ->bcc('c@example.com')
+    ->subject('Invoice')
+    ->text('Terlampir.')
+    ->attach(storage_path('invoices/1.pdf'))
+    ->attachData($csv, 'data.csv', 'text/csv');
+```

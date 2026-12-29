@@ -31,7 +31,7 @@
                             <tr>
                                 <td><span class="person__avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user['name'], 0, 1)) }}</span>{{ $user['name'] }}</td>
                                 <td>{{ $user['email'] }}</td>
-                                <td><span class="chip">{{ $user['role'] === 'admin' ? __('Administrator') : __('User') }}</span></td>
+                                <td><span class="chip">{{ $user['role'] === 'admin' ? __('Administrator') : ($user['role'] === 'user' ? __('User') : ucfirst($user['role'])) }}</span></td>
                                 <td>
                                     @if((string) $user['id'] === (string) $self)
                                         <span class="muted">{{ __('You') }}</span>
@@ -41,8 +41,19 @@
                                             <p class="row-menu__title">{{ $user['name'] }}</p>
                                             <form method="post" action="/admin/users/{{ $user['id'] }}/role">
                                                 {!! csrf_field() !!}
-                                                <input type="hidden" name="role" value="{{ $user['role'] === 'admin' ? 'user' : 'admin' }}">
-                                                <button type="submit" class="button button--secondary button--small">{{ $user['role'] === 'admin' ? __('Remove admin') : __('Make admin') }}</button>
+                                                @if(count($roles) > 2)
+                                                    <label class="field__control">
+                                                        <select name="role" aria-label="{{ __('Role') }}">
+                                                            @foreach($roles as $role)
+                                                                <option value="{{ $role }}" @selected($role === $user['role'])>{{ $role === 'admin' ? __('Administrator') : ($role === 'user' ? __('User') : ucfirst($role)) }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </label>
+                                                    <button type="submit" class="button button--secondary button--small">{{ __('Save') }}</button>
+                                                @else
+                                                    <input type="hidden" name="role" value="{{ $user['role'] === 'admin' ? 'user' : 'admin' }}">
+                                                    <button type="submit" class="button button--secondary button--small">{{ $user['role'] === 'admin' ? __('Remove admin') : __('Make admin') }}</button>
+                                                @endif
                                             </form>
                                             <button type="button" class="button button--secondary button--small button--ask" popovertarget="delete-{{ $user['id'] }}">{{ __('Delete') }}</button>
                                         </div>
@@ -63,17 +74,7 @@
                 </table>
             </div>
 
-            @if($users->lastPage() > 1)
-                <nav class="pager" aria-label="{{ __('Pages') }}">
-                    @if($users->currentPage() > 1)
-                        <a class="button button--secondary button--small" href="/admin/users?{{ http_build_query(['q' => $search, 'page' => $users->currentPage() - 1]) }}">{{ __('Previous') }}</a>
-                    @endif
-                    <span class="muted">{{ __('Page :page of :last', ['page' => $users->currentPage(), 'last' => $users->lastPage()]) }}</span>
-                    @if($users->hasMorePages())
-                        <a class="button button--secondary button--small" href="/admin/users?{{ http_build_query(['q' => $search, 'page' => $users->currentPage() + 1]) }}">{{ __('Next') }}</a>
-                    @endif
-                </nav>
-            @endif
+            {!! $users->links() !!}
         @endif
     </div>
 @endsection

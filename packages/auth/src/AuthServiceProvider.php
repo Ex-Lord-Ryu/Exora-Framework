@@ -123,6 +123,16 @@ class AuthServiceProvider extends ServiceProvider
             return new AuthManager($app);
         });
 
+        $this->app->singleton(Permissions::class, function (Application $app): Permissions {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            return new Permissions($manager->connection());
+        });
+
         $this->app->singleton(Gate::class, function (Application $app): Gate {
             $manager = $app->make(AuthManager::class);
             $gate = new Gate(static function () use ($manager): ?Authenticatable {
@@ -138,6 +148,17 @@ class AuthServiceProvider extends ServiceProvider
                     }
                 }
             }
+
+            // Permissions stored per role; a project without a database has none.
+            $gate->fallback(static function (?Authenticatable $user, string $ability) use ($app): bool {
+                if ($user === null || !$app->has(DatabaseManager::class)) {
+                    return false;
+                }
+
+                $permissions = $app->make(Permissions::class);
+
+                return $permissions instanceof Permissions && $permissions->allows($user, $ability);
+            });
 
             return $gate;
         });

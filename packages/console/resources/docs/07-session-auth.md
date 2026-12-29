@@ -211,3 +211,28 @@ php exora migrate
 ```
 
 Hasilnya model, migration, controller, halaman (cari, urutkan kolom, tambah, ubah, hapus), route di `routes/admin.php`, menu, dan test. Semuanya berkas biasa yang bisa diubah.
+
+## Membatasi jumlah request
+
+```php
+Route::group(['middleware' => ['throttle:60,1']], function (): void {   // 60 kali per 1 menit
+    Route::post('/api/contact', [ContactController::class, 'store']);
+});
+```
+
+## Peran dan izin
+
+Satu akun punya satu peran (`users.role`). Izin per peran disimpan di tabel
+`role_permissions`:
+
+```
+php exora role:grant cashier sales.view sales.create
+php exora role:assign kasir@example.com cashier
+php exora role:revoke cashier sales.create
+php exora role:list
+```
+
+Nama izin langsung dipakai seperti ability biasa: `can('sales.create')`,
+`@can('sales.create')`, `Gate::authorize('sales.create')`, atau middleware
+`can:sales.create`. Peran `admin` memiliki semua izin, termasuk nama yang belum
+pernah diberikan. Policy dan `Gate::define` tetap didahulukan.

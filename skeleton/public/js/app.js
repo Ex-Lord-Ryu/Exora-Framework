@@ -229,7 +229,69 @@
         if (dialog.hasAttribute('data-modal-show')) { dialog.showModal(); }
     }
 
+    // A long <select data-search="..."> gets a box that narrows its options.
+    // With data-source the server is asked, so not every row is in the page.
+    function searchSelect(select) {
+        var source = select.getAttribute('data-source');
+        if (select.options.length <= 10) { return; }
+
+        var all = Array.prototype.slice.call(select.options);
+        var box = document.createElement('input');
+        var timer = null;
+        var latest = 0;
+        box.type = 'search';
+        box.className = 'select-search';
+        box.placeholder = select.getAttribute('data-search');
+        box.setAttribute('aria-label', box.placeholder);
+
+        // The empty entry and the chosen one always stay.
+        function show(options) {
+            var chosen = select.value;
+            var keep = all.filter(function (option) { return option.value === ''; });
+            var current = select.options[select.selectedIndex];
+
+            if (current && current.value !== '' && !options.some(function (option) { return option.value === current.value; })) {
+                keep.push(current);
+            }
+
+            while (select.firstChild) { select.removeChild(select.firstChild); }
+            keep.concat(options.filter(function (option) { return option.value !== ''; }))
+                .forEach(function (option) { select.appendChild(option); });
+            select.value = chosen;
+        }
+
+        function ask() {
+            var turn = ++latest;
+
+            fetch(source + '?q=' + encodeURIComponent(box.value), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
+                .then(function (rows) {
+                    // A slower, older answer must not replace a newer one.
+                    if (turn !== latest) { return; }
+                    show(rows.map(function (row) { return new Option(row.label, row.value); }));
+                })
+                .catch(function () { /* the list stays as it is */ });
+        }
+
+        box.addEventListener('input', function () {
+            if (source) {
+                clearTimeout(timer);
+                timer = setTimeout(ask, 250);
+                return;
+            }
+
+            var wanted = box.value.toLowerCase();
+            show(all.filter(function (option) { return option.text.toLowerCase().indexOf(wanted) !== -1; }));
+        });
+        // Enter would send the form halfway through.
+        box.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { event.preventDefault(); select.focus(); }
+        });
+        select.closest('.field').insertBefore(box, select.parentNode);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('select[data-search]').forEach(searchSelect);
         document.querySelectorAll('[data-side-open]').forEach(sideMenu);
         document.querySelectorAll('[data-side-collapse]').forEach(collapse);
         document.querySelectorAll('[data-toast]').forEach(toast);

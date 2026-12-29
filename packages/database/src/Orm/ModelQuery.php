@@ -92,6 +92,17 @@ class ModelQuery
      */
     public function __call(string $name, array $arguments): mixed
     {
+        if (!method_exists($this->query, $name)) {
+            // scopeCheap() on the model is cheap() on its query.
+            $scope = 'scope' . ucfirst($name);
+
+            if (method_exists($this->model, $scope)) {
+                return $this->model->{$scope}($this, ...$arguments) ?? $this;
+            }
+
+            throw new \BadMethodCallException('Call to undefined method ' . $this->model::class . "::{$name}().");
+        }
+
         $result = $this->query->{$name}(...$arguments);
 
         return $result === $this->query ? $this : $result;
@@ -274,6 +285,65 @@ class ModelQuery
         if ($model instanceof Model) {
             // A single model is not part of a collection; detach the shared relation context.
             $model->setRelationContext(null);
+        }
+
+        return $model;
+    }
+
+    /**
+     * The first match, or a new unsaved model with these attributes.
+     *
+     * @param array<string, mixed> $attributes to look for
+     * @param array<string, mixed> $values     added to a new one
+     */
+    public function firstOrNew(array $attributes, array $values = []): Model
+    {
+        $query = clone $this;
+        $query->getQuery()->groupWheres();
+
+        foreach ($attributes as $column => $value) {
+            $query->where($column, '=', $value);
+        }
+
+        return $query->first() ?? (new ($this->model::class)())->fill($attributes + $values);
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $values
+     */
+    public function firstOrCreate(array $attributes, array $values = []): Model
+    {
+        $model = $this->firstOrNew($attributes, $values);
+
+        if ($model->exists()) {
+            return $model;
+        }
+
+        try {
+            $model->save();
+        } catch (\Exora\Database\UniqueConstraintViolationException $e) {
+            // Another request made it in the meantime.
+            $model = $this->firstOrNew($attributes);
+
+            if (!$model->exists()) {
+                throw $e;
+            }
+        }
+
+        return $model;
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $values
+     */
+    public function updateOrCreate(array $attributes, array $values = []): Model
+    {
+        $model = $this->firstOrCreate($attributes, $values);
+
+        if (!$model->wasRecentlyCreated()) {
+            $model->fill($values)->save();
         }
 
         return $model;

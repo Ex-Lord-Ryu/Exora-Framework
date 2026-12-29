@@ -18,6 +18,11 @@ abstract class Grammar
      */
     abstract public function compileLimit(?int $limit, ?int $offset): string;
 
+    protected function wrapFrom(Builder $query): string
+    {
+        return $query->rawFrom ? (string) $query->from : $this->wrap($query->from);
+    }
+
     /**
      * Wrap a column/table identifier, supporting "table.column", "*", "column as alias".
      */
@@ -97,7 +102,7 @@ abstract class Grammar
      */
     public function compileInsert(Builder $query, array $values): string
     {
-        $table = $this->wrap($query->from);
+        $table = $this->wrapFrom($query);
 
         if ($values === []) {
             return "insert into {$table} default values";
@@ -118,7 +123,7 @@ abstract class Grammar
             return '';
         }
 
-        $table = $this->wrap($query->from);
+        $table = $this->wrapFrom($query);
         $columns = array_map(fn (int|string $key): string => $this->wrap((string) $key), array_keys($rows[0]));
 
         $placeholders = [];
@@ -134,7 +139,7 @@ abstract class Grammar
      */
     public function compileUpdate(Builder $query, array $values): string
     {
-        $table = $this->wrap($query->from);
+        $table = $this->wrapFrom($query);
         $columns = [];
 
         foreach ($values as $column => $value) {
@@ -153,7 +158,7 @@ abstract class Grammar
 
     public function compileDelete(Builder $query): string
     {
-        $table = $this->wrap($query->from);
+        $table = $this->wrapFrom($query);
         $sql = "delete from {$table}";
 
         $where = $this->compileWheres($query);
@@ -259,6 +264,26 @@ abstract class Grammar
         return 'not ' . $this->whereExists($query, $where);
     }
 
+    /**
+     * @param array<string, mixed> $where
+     */
+    protected function whereDatePart(Builder $query, array $where): string
+    {
+        return $this->datePart($where['part'], $this->wrap($where['column'])) . ' ' . $this->operator($where['operator']) . ' ?';
+    }
+
+    /**
+     * SQLite here; the other databases have their own.
+     */
+    protected function datePart(string $part, string $column): string
+    {
+        return match ($part) {
+            'month' => "cast(strftime('%m', {$column}) as integer)",
+            'year' => "cast(strftime('%Y', {$column}) as integer)",
+            default => "date({$column})",
+        };
+    }
+
     public function compileCountOf(Builder $query): string
     {
         return 'select count(*) as aggregate from (' . $this->compileSelect($query) . ') as ' . $this->wrapValue('aggregate_table');
@@ -280,7 +305,7 @@ abstract class Grammar
 
     protected function compileFrom(Builder $query): string
     {
-        return 'from ' . $this->wrap($query->from);
+        return 'from ' . $this->wrapFrom($query);
     }
 
     protected function compileJoins(Builder $query): string
@@ -475,7 +500,7 @@ abstract class Grammar
         $parts = [];
         foreach ($query->havings as $having) {
             $parts[] = ($parts === [] ? '' : $having['boolean'] . ' ')
-                . $this->wrap($having['column']) . ' ' . $this->operator($having['operator']) . ' ?';
+                . ($having['operator'] === '' ? $this->wrap($having['column']) : $this->wrap($having['column']) . ' ' . $this->operator($having['operator']) . ' ?');
         }
 
         return 'having ' . implode(' ', $parts);
@@ -489,8 +514,13 @@ abstract class Grammar
 
         $parts = [];
         foreach ($query->orders as $order) {
-            $direction = strtolower($order['direction']) === 'desc' ? 'desc' : 'asc';
-            $parts[] = $this->wrap($order['column']) . ' ' . $direction;
+            // Raw order by has its direction, if any, in the text.
+            $direction = match (strtolower($order['direction'])) {
+                '' => '',
+                'desc' => ' desc',
+                default => ' asc',
+            };
+            $parts[] = $this->wrap($order['column']) . $direction;
         }
 
         return 'order by ' . implode(', ', $parts);

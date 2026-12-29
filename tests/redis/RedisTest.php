@@ -176,7 +176,9 @@ class RedisTest extends TestCase
     public function test_the_job_of_a_dead_worker_and_a_delayed_job_come_back(): void
     {
         $queue = new RedisDriver($this->redis, retryAfter: 0);
-        $queue->push(new Note('lost'));
+        $lost = new Note('lost');
+        $lost->timeout = 0;
+        $queue->push($lost);
         $first = $queue->pop();
         $this->assertSame([$first?->id, 2], [($second = $queue->pop())?->id, $second?->attempts]);
         $this->assertNotNull($second);
@@ -186,6 +188,16 @@ class RedisTest extends TestCase
         $this->assertNull($queue->pop());
         sleep(2);
         $this->assertNotNull($queue->pop());
+    }
+
+    public function test_a_job_with_a_longer_timeout_stays_reserved(): void
+    {
+        $queue = new RedisDriver($this->redis, retryAfter: 0);
+        $queue->push(new Note('slow'));
+
+        $this->assertNotNull($queue->pop());
+        // Its timeout (60s) has not passed, so no other worker may take it.
+        $this->assertNull($queue->pop());
     }
 
     public function test_the_queue_manager_uses_it_when_configured(): void

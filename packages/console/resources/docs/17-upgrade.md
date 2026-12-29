@@ -1,5 +1,50 @@
 # Upgrade
 
+## Dari 1.8.0 ke 1.9.0
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Periksa bila proyek Anda memakai ini:
+
+- Parameter route yang bertipe class model kini otomatis diisi dari database
+  (404 bila tidak ada).
+- Model dengan method `scopeX()` kini bisa dipanggil sebagai `x()`.
+- Method buatan sendiri bernama `load`, `increment`, `touch`, `replicate`,
+  `morphMap`, atau `getChanges` di model kini bentrok. Ganti namanya.
+- Ability yang tidak punya policy dan tidak di-`define` kini dicari di tabel
+  `role_permissions` (bila tabelnya ada).
+- Di Windows, `queue:work` menjalankan job yang punya `timeout` di proses
+  terpisah. Job yang melewati batas kini benar-benar dihentikan.
+- `make:admin` menaruh controller di `app/Http/Controllers/Admin/`. Berkas yang
+  sudah dibuat sebelumnya tidak dipindah.
+
+Berkas aplikasi tidak ikut diperbarui oleh Composer. Untuk proyek lama:
+
+**Peran dan izin.** Buat migration (`php exora make:migration
+create_role_permissions_table --create=role_permissions`) dengan `id()`,
+`string('role', 50)`, `string('permission', 100)`, dan
+`unique(['role', 'permission'])`, lalu `php exora migrate`.
+
+**Kolom `jobs` dari proyek sebelum 1.7.0** (MySQL, payload di atas 64 KB):
+
+```php
+// database/migrations/…_widen_jobs_payload.php, di dalam up()
+Schema::table('jobs', function (Blueprint $table): void {
+    $table->longText('payload')->change();
+});
+Schema::table('failed_jobs', function (Blueprint $table): void {
+    $table->longText('payload')->change();
+    $table->longText('exception')->change();
+});
+```
+
+**Opsional, salin dari Exora-Skeleton:** `strict_mode` di `config/database.php`
+(lazy loading menjadi error di lokal), `/storage/queue-restart` di `.gitignore`,
+serta CSS `.pagination` dan pencarian pada `<select>` di `public/`.
+
 ## Dari 1.7.0 ke 1.8.0
 
 ```

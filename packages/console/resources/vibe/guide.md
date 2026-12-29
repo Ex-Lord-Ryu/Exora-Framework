@@ -33,7 +33,7 @@ Before changing files for a task, run `php exora vibe:checkpoint "short name of 
 | Translations | `lang/{code}.php` |
 | Tests | `tests/`, extending `Tests\TestCase` |
 
-For a new list with add, edit, and delete pages, start with `php exora make:crud Product name:string price:decimal`, then change what it wrote.
+For a new list with add, edit, and delete pages, start with `php exora make:crud Product name:string price:decimal` (or `make:admin`, which also takes `state:choice:new,sold`, `branch:belongs`, and a model that already exists), then change what it wrote.
 
 ## Patterns
 
@@ -75,7 +75,10 @@ public function store(Request $request): Response
 It looks alike, but check the docs before assuming. Among the differences:
 
 - `selectRaw()` selects only what is written; add `select('*')` for the rest.
-- Relations: `hasOne`, `hasMany`, `belongsTo`, `belongsToMany`. No polymorphic or "through" relations.
+- Relations: `hasOne`, `hasMany`, `belongsTo`, `belongsToMany`, `morphOne`, `morphMany`, `morphTo`, `hasOneThrough`, `hasManyThrough`. A polymorphic relation takes the name only (`noteable`); there is no `morphToMany`.
+- Collections have the common methods, not all of Laravel's. `DB::table(...)->get()` returns a plain array.
+- One role per account (`users.role`); stored permissions are given with `php exora role:grant` and checked with `can()`.
+- Page links: `{!! $rows->links() !!}`.
 - Model events are closures or `Model::observe(...)`; queries fire none.
 - `->change()` in a migration needs the whole column definition again.
 - Errors after a redirect: `session()->getErrors()`, not an `$errors` bag object.

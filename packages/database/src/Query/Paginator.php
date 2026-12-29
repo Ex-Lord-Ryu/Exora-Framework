@@ -88,6 +88,83 @@ class Paginator implements Countable, IteratorAggregate, JsonSerializable
     }
 
     /**
+     * Page links as HTML, keeping the rest of the query string. In a view:
+     * {!! $cars->links() !!}
+     */
+    public function links(int $around = 2): \Stringable
+    {
+        $last = $this->lastPage();
+        $html = '';
+
+        if ($last > 1) {
+            [$path, $query] = $this->address();
+            $link = function (int $page, string $label, string $extra = '') use ($path, $query): string {
+                $url = $path . '?' . http_build_query(['page' => $page] + $query);
+
+                return '<a class="pagination__link" href="' . htmlspecialchars($url, ENT_QUOTES) . '"' . $extra . '>' . htmlspecialchars($label, ENT_QUOTES) . '</a>';
+            };
+
+            if ($this->currentPage > 1) {
+                $html .= $link(min($this->currentPage - 1, $last), $this->word('Previous'), ' rel="prev"');
+            }
+
+            $shown = 0;
+
+            for ($page = 1; $page <= $last; $page++) {
+                if ($page !== 1 && $page !== $last && abs($page - $this->currentPage) > $around) {
+                    continue;
+                }
+
+                if ($page - $shown > 1) {
+                    $html .= '<span class="pagination__gap">&hellip;</span>';
+                }
+
+                $html .= $page === $this->currentPage
+                    ? '<span class="pagination__link pagination__link--current" aria-current="page">' . $page . '</span>'
+                    : $link($page, (string) $page);
+                $shown = $page;
+            }
+
+            if ($this->hasMorePages()) {
+                $html .= $link($this->currentPage + 1, $this->word('Next'), ' rel="next"');
+            }
+
+            $html = '<nav class="pagination" aria-label="' . htmlspecialchars($this->word('Pages'), ENT_QUOTES) . '">' . $html . '</nav>';
+        }
+
+        return new \Exora\View\HtmlString($html);
+    }
+
+    /**
+     * @return array{string, array<mixed>} the path and query of this request
+     */
+    private function address(): array
+    {
+        $app = \Exora\Core\Application::getInstance();
+        $request = $app !== null && $app->has(\Psr\Http\Message\ServerRequestInterface::class)
+            ? $app->make(\Psr\Http\Message\ServerRequestInterface::class)
+            : null;
+
+        if (!$request instanceof \Psr\Http\Message\ServerRequestInterface) {
+            return ['', []];
+        }
+
+        // One leading slash: "//host" would lead away from this site.
+        return ['/' . ltrim($request->getUri()->getPath(), '/'), $request->getQueryParams()];
+    }
+
+    private function word(string $text): string
+    {
+        $translated = function_exists('__') ? __($text) : $text;
+
+        if ($translated === $text && function_exists('config') && config('app.locale') === 'id') {
+            return ['Previous' => 'Sebelumnya', 'Next' => 'Berikutnya', 'Pages' => 'Halaman'][$text] ?? $text;
+        }
+
+        return $translated;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(): array

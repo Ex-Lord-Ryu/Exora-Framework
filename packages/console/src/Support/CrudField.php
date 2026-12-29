@@ -14,10 +14,16 @@ class CrudField
 
     private const RESERVED = ['id', 'created_at', 'updated_at', 'deleted_at'];
 
+    /**
+     * @param list<string> $options of "choice"
+     * @param string       $related model of "belongs"
+     */
     public function __construct(
         public readonly string $name,
         public readonly string $type,
         public readonly bool $nullable,
+        public readonly array $options = [],
+        public readonly string $related = '',
     ) {
     }
 
@@ -26,26 +32,82 @@ class CrudField
         [$name, $type] = array_pad(explode(':', $definition, 2), 2, 'string');
         $nullable = str_ends_with($type, '?');
         $type = rtrim($type, '?');
+        [$type, $extra] = array_pad(explode(':', $type, 2), 2, '');
+        $options = [];
+        $related = '';
+
+        // "author:belongs" or "owner:belongs:User" is the column author_id.
+        if ($type === 'belongs') {
+            $name = (string) preg_replace('/_id$/', '', $name);
+            $related = $extra !== '' ? $extra : str_replace('_', '', ucwords($name, '_'));
+            $name .= '_id';
+
+            if (preg_match('/^[A-Z][A-Za-z0-9]{0,50}$/', $related) !== 1) {
+                throw new \InvalidArgumentException("[{$related}] is not a model name.");
+            }
+        } elseif ($type === 'choice') {
+            $options = array_values(array_filter(array_map('trim', explode(',', $extra)), static fn (string $option): bool => $option !== ''));
+
+            if ($options === [] || array_filter($options, static fn (string $option): bool => preg_match('/^[A-Za-z0-9_-]{1,50}$/', $option) !== 1) !== []) {
+                throw new \InvalidArgumentException("Field [{$name}]: list the choices as choice:draft,paid (letters, numbers, \"_\" and \"-\").");
+            }
+        } elseif ($extra !== '') {
+            $type .= ':' . $extra;
+        }
 
         if (preg_match('/^[a-z][a-z0-9_]{0,59}$/', $name) !== 1 || in_array($name, self::RESERVED, true)) {
             throw new \InvalidArgumentException("Field name [{$name}] is not usable. Use small letters, numbers, and \"_\"; id and the timestamps are added by themselves.");
         }
 
-        if (!in_array($type, self::TYPES, true)) {
-            throw new \InvalidArgumentException("Field type [{$type}] is not known. Use one of: " . implode(', ', self::TYPES) . '.');
+        if (!in_array($type, [...self::TYPES, 'choice', 'belongs'], true)) {
+            throw new \InvalidArgumentException("Field type [{$type}] is not known. Use one of: " . implode(', ', self::TYPES) . ', choice:a,b, belongs.');
         }
 
         // A checkbox is always yes or no.
-        return new self($name, $type, $nullable && $type !== 'boolean');
+        return new self($name, $type, $nullable && $type !== 'boolean', $options, $related);
     }
 
     public function label(): string
     {
-        return ucfirst(str_replace('_', ' ', $this->name));
+        $name = $this->type === 'belongs' ? substr($this->name, 0, -3) : $this->name;
+
+        return ucfirst(str_replace('_', ' ', $name));
+    }
+
+    /**
+     * The method of the model for a "belongs" field.
+     */
+    public function relation(): string
+    {
+        return lcfirst(str_replace('_', '', ucwords(substr($this->name, 0, -3), '_')));
+    }
+
+    /**
+     * The class of the related model; accounts use the framework's User unless
+     * the project has its own.
+     */
+    public function relatedClass(): string
+    {
+        $own = 'App\\Models\\' . $this->related;
+
+        return '\\' . ($this->related === 'User' && !class_exists($own) ? 'Exora\\Auth\\User' : $own);
+    }
+
+    /**
+     * The table a "belongs" field points to.
+     */
+    public function relatedTable(): string
+    {
+        return \Exora\Core\Support\Str::plural(\Exora\Core\Support\Str::snake($this->related));
     }
 
     public function column(): string
     {
+        if ($this->type === 'belongs') {
+            return "\$table->foreignId('{$this->name}')" . ($this->nullable ? '->nullable()' : '')
+                . "->constrained('{$this->relatedTable()}')" . ($this->nullable ? '->nullOnDelete()' : '') . ';';
+        }
+
         $column = match ($this->type) {
             'text' => "text('{$this->name}')",
             'integer' => "integer('{$this->name}')",
@@ -69,6 +131,8 @@ class CrudField
             'date' => 'date_format:Y-m-d',
             'datetime' => 'date',
             'email' => 'email|max:255',
+            'choice' => 'string|in:' . implode(',', $this->options),
+            'belongs' => 'integer|exists:' . $this->relatedTable() . ',id',
             default => 'string|max:255',
         };
 
@@ -78,7 +142,7 @@ class CrudField
     public function cast(): ?string
     {
         return match ($this->type) {
-            'integer' => 'integer',
+            'integer', 'belongs' => 'integer',
             'boolean' => 'boolean',
             default => null,
         };
@@ -91,7 +155,7 @@ class CrudField
     {
         $input = "\$data['{$this->name}']";
         $value = match ($this->type) {
-            'integer' => "(int) {$input}",
+            'integer', 'belongs' => "(int) {$input}",
             'boolean' => "(bool) {$input}",
             'datetime' => "date('Y-m-d H:i:s', (int) strtotime((string) {$input}))",
             default => $input,
@@ -116,6 +180,9 @@ class CrudField
             'date' => "2026-01-0{$variant}",
             'datetime' => "2026-01-0{$variant}T08:30",
             'email' => "sample{$variant}@example.test",
+            'choice' => $this->options[($variant - 1) % count($this->options)],
+            // The test makes two related records first.
+            'belongs' => (string) $variant,
             default => "Sample {$variant}",
         };
     }
@@ -123,7 +190,7 @@ class CrudField
     /**
      * The form control, as a piece of a view.
      */
-    public function control(string $variable): string
+    public function control(string $variable, string $uri = ''): string
     {
         $label = "__('" . $this->label() . "')";
         $current = "\${$variable}->{$this->name}";
@@ -136,6 +203,39 @@ class CrudField
     <input type="checkbox" name="{$this->name}" value="1" @if(old('{$this->name}', {$current} ? '1' : '0') == '1') checked @endif>
     <span>{{ {$label} }}</span>
 </label>
+EXO;
+        }
+
+        if ($this->type === 'choice' || $this->type === 'belongs') {
+            if ($this->type === 'choice') {
+                $choices = implode("\n", array_map(fn (string $option): string => "            <option value=\"{$option}\" @selected((string) old('{$this->name}', {$current}) === '{$option}')>{{ __('" . self::optionLabel($option) . "') }}</option>", $this->options));
+            } else {
+                $class = $this->relatedClass();
+                $choices = <<<EXO
+            @foreach(\\Exora\\Database\\Orm\\Choices::for({$class}::class, selected: old('{$this->name}', {$current})) as \$option)
+                <option value="{{ \$option['value'] }}" @selected((string) old('{$this->name}', {$current}) === \$option['value'])>{{ \$option['label'] }}</option>
+            @endforeach
+EXO;
+            }
+
+            // A long list gets a box that searches the table (public/js/app.js).
+            $search = $this->type === 'belongs'
+                ? ' data-search="{{ __(\'Search\') }}" data-source="/' . $uri . '/options/' . $this->name . '"'
+                : '';
+
+            return <<<EXO
+<div class="field @if(\$errors->has('{$this->name}')) field--invalid @endif">
+    <label for="{$this->name}">{{ {$label} }}</label>
+    <div class="field__control">
+        <select id="{$this->name}" name="{$this->name}"{$search}{$required}>
+            <option value="">—</option>
+{$choices}
+        </select>
+    </div>
+    @error('{$this->name}')
+        <p class="field__error">{{ \$message }}</p>
+    @enderror
+</div>
 EXO;
         }
 
@@ -176,6 +276,11 @@ EXO;
 EXO;
     }
 
+    public static function optionLabel(string $option): string
+    {
+        return ucfirst(str_replace(['_', '-'], ' ', $option));
+    }
+
     /**
      * The table cell, as a piece of a view.
      */
@@ -183,7 +288,14 @@ EXO;
     {
         $value = "\${$variable}->{$this->name}";
 
+        if ($this->type === 'belongs') {
+            $related = "\${$variable}->{$this->relation()}";
+
+            return "{{ {$related}?->name ?? {$related}?->title ?? {$value} }}";
+        }
+
         return match ($this->type) {
+            'choice' => "{{ {$value} === null ? '' : __(ucfirst(str_replace(['_', '-'], ' ', (string) {$value}))) }}",
             'boolean' => "{{ {$value} ? __('Yes') : __('No') }}",
             'text' => "{{ mb_strimwidth((string) {$value}, 0, 60, '…') }}",
             default => "{{ {$value} }}",

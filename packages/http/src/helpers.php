@@ -104,3 +104,67 @@ if (!function_exists('request')) {
         return $request->input($key, $default);
     }
 }
+
+if (!function_exists('abort')) {
+    /**
+     * Stop with an HTTP error: abort(403), abort(404, 'No such car').
+     *
+     * @param array<string, string|list<string>> $headers
+     */
+    function abort(int $status, string $message = '', array $headers = []): never
+    {
+        throw new Exora\Http\Exception\HttpException($status, $message, null, $headers);
+    }
+}
+
+if (!function_exists('abort_if')) {
+    function abort_if(mixed $condition, int $status, string $message = ''): void
+    {
+        if ($condition) {
+            abort($status, $message);
+        }
+    }
+}
+
+if (!function_exists('abort_unless')) {
+    function abort_unless(mixed $condition, int $status, string $message = ''): void
+    {
+        if (!$condition) {
+            abort($status, $message);
+        }
+    }
+}
+
+if (!function_exists('url')) {
+    /**
+     * The full address of a path, from APP_URL.
+     */
+    function url(string $path = '/'): string
+    {
+        return rtrim((string) config('app.url', ''), '/') . '/' . ltrim($path, '/');
+    }
+}
+
+if (!function_exists('asset')) {
+    /**
+     * The path of a file in public/, with a mark that changes when the file does.
+     */
+    function asset(string $path): string
+    {
+        $path = ltrim($path, '/');
+        $app = Application::getInstance();
+        $file = $app?->basePath('public/' . $path);
+
+        return '/' . $path . ($file !== null && is_file($file) ? '?v=' . filemtime($file) : '');
+    }
+}
+
+if (!function_exists('back')) {
+    function back(string $fallback = '/', int $status = 302): Response
+    {
+        $redirector = redirect();
+        assert($redirector instanceof Redirector);
+
+        return $redirector->back($fallback, $status);
+    }
+}

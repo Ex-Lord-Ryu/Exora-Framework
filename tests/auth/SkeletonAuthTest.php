@@ -88,7 +88,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['activities', 'social_accounts', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'migrations'] as $table) {
+        foreach (['activities', 'social_accounts', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'role_permissions', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -145,6 +145,14 @@ class SkeletonAuthTest extends TestCase
 
         $this->assertRedirect('/admin/users', $this->post("/admin/users/{$sari}/role", ['role' => 'admin']));
         $this->assertSame('admin', $users()->where('id', '=', $sari)->first()['role'] ?? null);
+
+        // A role with stored permissions can be chosen; a made-up one cannot.
+        $this->connection()->table('role_permissions')->insert(['role' => 'cashier', 'permission' => 'sales.view']);
+        $this->assertStringContainsString('<option value="cashier"', (string) $this->send('GET', '/admin/users')->getBody());
+        $this->post("/admin/users/{$sari}/role", ['role' => 'cashier']);
+        $this->assertSame('cashier', $users()->where('id', '=', $sari)->first()['role'] ?? null);
+        $this->post("/admin/users/{$sari}/role", ['role' => 'owner']);
+        $this->assertSame('user', $users()->where('id', '=', $sari)->first()['role'] ?? null);
 
         // Never yourself, so an administrator always remains.
         $this->assertSame(403, $this->post("/admin/users/{$budi}/role", ['role' => 'user'])->getStatusCode());

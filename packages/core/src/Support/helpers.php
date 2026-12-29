@@ -177,3 +177,213 @@ if (!function_exists('today')) {
         return \Exora\Core\Support\Date::today();
     }
 }
+
+if (!function_exists('base_path')) {
+    function base_path(string $path = ''): string
+    {
+        $app = Application::getInstance() ?? throw new RuntimeException('Exora application has not been created yet.');
+
+        return $app->basePath($path);
+    }
+}
+
+if (!function_exists('storage_path')) {
+    function storage_path(string $path = ''): string
+    {
+        return base_path('storage' . ($path === '' ? '' : DIRECTORY_SEPARATOR . ltrim($path, '/\\')));
+    }
+}
+
+if (!function_exists('public_path')) {
+    function public_path(string $path = ''): string
+    {
+        return base_path('public' . ($path === '' ? '' : DIRECTORY_SEPARATOR . ltrim($path, '/\\')));
+    }
+}
+
+if (!function_exists('dump')) {
+    /**
+     * Show values while developing.
+     */
+    function dump(mixed ...$values): void
+    {
+        foreach ($values as $value) {
+            ob_start();
+            var_dump($value);
+            $text = (string) ob_get_clean();
+
+            echo PHP_SAPI === 'cli' ? $text : '<pre>' . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE) . '</pre>';
+        }
+    }
+}
+
+if (!function_exists('dd')) {
+    /**
+     * dump() and stop.
+     */
+    function dd(mixed ...$values): never
+    {
+        dump(...$values);
+
+        exit(1);
+    }
+}
+
+if (!function_exists('data_get')) {
+    /**
+     * Read "a.b.0.c" from arrays and objects; "*" reads every item.
+     */
+    function data_get(mixed $target, string|int|null $key, mixed $default = null): mixed
+    {
+        if ($key === null) {
+            return $target;
+        }
+
+        $segments = explode('.', (string) $key);
+
+        while ($segments !== []) {
+            $segment = array_shift($segments);
+
+            if ($segment === '*') {
+                if (!is_iterable($target)) {
+                    return value($default);
+                }
+
+                $rest = $segments === [] ? null : implode('.', $segments);
+                $result = [];
+
+                foreach ($target as $item) {
+                    $result[] = data_get($item, $rest, $default);
+                }
+
+                return $result;
+            }
+
+            if (is_array($target) && array_key_exists($segment, $target)) {
+                $target = $target[$segment];
+            } elseif ($target instanceof ArrayAccess && $target->offsetExists($segment)) {
+                $target = $target[$segment];
+            } elseif (is_object($target) && isset($target->{$segment})) {
+                $target = $target->{$segment};
+            } else {
+                return value($default);
+            }
+        }
+
+        return $target;
+    }
+}
+
+if (!function_exists('optional')) {
+    function optional(mixed $value, ?callable $callback = null): mixed
+    {
+        if ($callback !== null) {
+            return $value === null ? null : $callback($value);
+        }
+
+        return $value ?? new Exora\Core\Support\Optional();
+    }
+}
+
+if (!function_exists('tap')) {
+    /**
+     * Do something with a value and give the value back.
+     *
+     * @template T
+     * @param T $value
+     * @param callable(T): mixed $callback
+     * @return T
+     */
+    function tap(mixed $value, callable $callback): mixed
+    {
+        $callback($value);
+
+        return $value;
+    }
+}
+
+if (!function_exists('retry')) {
+    /**
+     * Run $callback until it stops throwing, at most $times times.
+     */
+    function retry(int $times, callable $callback, int $sleepMilliseconds = 0): mixed
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $callback($attempt);
+            } catch (Throwable $e) {
+                if ($attempt >= $times) {
+                    throw $e;
+                }
+
+                usleep($sleepMilliseconds * 1000);
+            }
+        }
+    }
+}
+
+if (!function_exists('report')) {
+    /**
+     * Log an exception that was caught and handled.
+     */
+    function report(Throwable $exception): void
+    {
+        logger()->error($exception->getMessage(), ['exception' => $exception]);
+    }
+}
+
+if (!function_exists('encrypt')) {
+    function encrypt(mixed $value): string
+    {
+        $key = (string) config('app.key', '');
+
+        return (new Exora\Core\Crypto\Encrypter(str_starts_with($key, 'base64:') ? substr($key, 7) : $key))->encrypt($value);
+    }
+}
+
+if (!function_exists('decrypt')) {
+    function decrypt(string $payload): mixed
+    {
+        $key = (string) config('app.key', '');
+
+        return (new Exora\Core\Crypto\Encrypter(str_starts_with($key, 'base64:') ? substr($key, 7) : $key))->decryptOrFail($payload);
+    }
+}
+
+if (!function_exists('trans_choice')) {
+    /**
+     * __() with a form for each number: "one car|:count cars", or
+     * "{0} no cars|{1} one car|[2,*] :count cars".
+     *
+     * @param array<string, string|int> $replace
+     */
+    function trans_choice(string $key, int|float $number, array $replace = []): string
+    {
+        $forms = explode('|', __($key));
+        $chosen = null;
+
+        foreach ($forms as $i => $form) {
+            if (preg_match('/^\s*(?:\{(-?\d+)\}|\[(-?\d+|\*)\s*,\s*(-?\d+|\*)\])\s*(.*)$/s', $form, $match) !== 1) {
+                continue;
+            }
+
+            $matches = $match[1] !== ''
+                ? $number == (int) $match[1]
+                : ($match[2] === '*' || $number >= (int) $match[2]) && ($match[3] === '*' || $number <= (int) $match[3]);
+            $forms[$i] = $match[4];
+
+            if ($matches) {
+                $chosen ??= $match[4];
+            }
+        }
+
+        $chosen ??= $number == 1 ? $forms[0] : ($forms[1] ?? $forms[0]);
+        $pairs = [':count' => (string) $number];
+
+        foreach ($replace as $name => $value) {
+            $pairs[':' . $name] = (string) $value;
+        }
+
+        return strtr($chosen, $pairs);
+    }
+}

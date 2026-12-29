@@ -32,7 +32,14 @@ class Catalog
 
         foreach (self::FOLDERS as $folder) {
             foreach ($this->files($this->basePath . '/' . $folder) as $file) {
-                preg_match_all('/(?<![\w>:$])__\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\$]|\\\\.)*)")/s', (string) file_get_contents($file), $matches, PREG_SET_ORDER);
+                $code = (string) file_get_contents($file);
+
+                // $rows->links() writes these words itself.
+                if (str_contains($code, '->links()')) {
+                    array_push($keys, 'Previous', 'Next', 'Pages');
+                }
+
+                preg_match_all('/(?<![\w>:$])__\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\$]|\\\\.)*)")/s', $code, $matches, PREG_SET_ORDER);
 
                 foreach ($matches as $match) {
                     $keys[] = isset($match[2])

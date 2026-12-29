@@ -123,3 +123,57 @@ PostFactory::new()->state(['user_id' => 1])->createMany(20);
 `sentence()`, `number()`, dan `pick()`. Proyek yang dibuat sebelum 1.4 perlu
 menambahkan `"Database\\Factories\\": "database/factories/"` ke `autoload.psr-4`
 di `composer.json`, lalu `composer dump-autoload`.
+
+## Scope, cari-atau-buat, dan bantuan model
+
+```php
+class Car extends Model
+{
+    public function scopeCheap(ModelQuery $query, int $below): void
+    {
+        $query->where('price', '<', $below);
+    }
+}
+
+Car::cheap(150000000)->get();
+Car::firstOrCreate(['plate' => 'AB 1'], ['price' => 1]);   // juga firstOrNew, updateOrCreate
+$car->increment('views');                                  // juga decrement, aman bila bersamaan
+$car->touch();
+$copy = $car->replicate(['plate']);
+$car->wasChanged('price');                                 // juga getChanges()
+$car->loadMissing('branch');
+```
+
+## Query tambahan
+
+`whereDate`, `whereMonth`, `whereYear`, `orderByRaw`, `havingRaw`, `selectSub`,
+`fromSub`, dan `whereColumn('paid', 'total')` (dua argumen berarti sama dengan).
+Method `*Raw` memakai teks SQL apa adanya: nilai dari input masukkan lewat
+binding, jangan disambung ke teksnya.
+
+## Relasi polimorfik dan "through"
+
+```php
+// notes: noteable_type, noteable_id
+public function notes(): MorphMany { return $this->morphMany(Note::class, 'noteable'); }   // juga morphOne
+public function noteable(): MorphTo { return $this->morphTo('noteable'); }                 // di Note
+
+// cabang -> mobil -> penjualan
+public function sales(): HasManyThrough { return $this->hasManyThrough(Sale::class, Car::class); }  // juga hasOneThrough
+```
+
+Secara bawaan `*_type` berisi nama class. `Model::morphMap(['car' => Car::class])`
+di service provider menyimpan nama pendek, sehingga class bisa dipindah tanpa
+mengubah data. `whereHas` dan `withCount` tidak bisa dipakai pada `morphTo`.
+
+## Koleksi
+
+Hasil `get()` pada model: `pluck`, `where`, `sortBy`, `sortByDesc`, `groupBy`,
+`keyBy`, `sum`, `avg`, `min`, `max`, `unique`, `take`, `skip`, `chunk`, `first`,
+`last`, `reduce`, `implode`, `map`, `filter`, `toArray`. `DB::table(...)->get()`
+menghasilkan array biasa; bungkus dengan `collect()` bila perlu.
+
+## Tautan halaman
+
+`{!! $cars->links() !!}` menulis Sebelumnya, nomor halaman, dan Berikutnya, dan
+membawa serta query string (pencarian, urutan).

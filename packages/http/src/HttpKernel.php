@@ -25,7 +25,10 @@ class HttpKernel
     protected array $terminateCallbacks = [];
 
     /** @var array<string, class-string> */
-    protected array $middlewareAliases = [];
+    protected array $middlewareAliases = [
+        // Here as well, so applications made before 1.9 have it.
+        'throttle' => \Exora\Auth\Middleware\ThrottleRequests::class,
+    ];
 
     /** @var list<class-string|callable> */
     protected array $globalMiddleware = [];
@@ -312,6 +315,18 @@ class HttpKernel
                         : $form;
                     continue;
                 }
+
+                if (is_subclass_of($name, \Exora\Database\Orm\Model::class)) {
+                    // By name, else by position: show(Car $vehicle) on /cars/{car}.
+                    $key = array_key_exists($parameter->getName(), $parameters)
+                        ? $parameter->getName()
+                        : ($routeParameterNames[$index] ?? null);
+
+                    if ($key !== null) {
+                        $overrides[$parameter->getName()] = $this->bindModel($name, (string) $parameters[$key]);
+                        continue;
+                    }
+                }
             }
 
             $paramName = $parameter->getName();
@@ -344,6 +359,23 @@ class HttpKernel
         }
 
         return $this->app->call($action, $overrides);
+    }
+
+    /**
+     * The record a route parameter names, or 404.
+     *
+     * @param class-string<\Exora\Database\Orm\Model> $class
+     */
+    protected function bindModel(string $class, string $value): \Exora\Database\Orm\Model
+    {
+        $model = new $class();
+        $column = $model->getRouteKeyName();
+
+        // PostgreSQL answers text in a number column with an error.
+        $fits = $column !== $model->getKeyName() || !$model->getIncrementing() || preg_match('/^\d{1,18}$/D', $value) === 1;
+        $found = $fits ? $class::query()->where($column, '=', $value)->first() : null;
+
+        return $found ?? throw new \Exora\Http\Exception\NotFoundHttpException();
     }
 
     /**

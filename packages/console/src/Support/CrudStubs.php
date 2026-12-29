@@ -30,7 +30,7 @@ class %Class% extends Model
 
     /** @var array<string, string> */
     protected array $casts = [%casts%];
-}
+%relations%}
 
 PHP;
     }
@@ -114,7 +114,7 @@ class %Class%Controller
 {
     public function index(): View
     {
-        return view('%views%.index', ['%many%' => %Class%::query()->orderBy('id', 'desc')->paginate(15)]);
+        return view('%views%.index', ['%many%' => %Class%::query()%with%->orderBy('id', 'desc')->paginate(15)]);
     }
 
     public function create(): View
@@ -150,7 +150,7 @@ class %Class%Controller
         return $this->done(__('Deleted.'));
     }
 
-    /**
+%options%    /**
      * Only checked input reaches the database.
      *
      * @return array<string, mixed>
@@ -200,7 +200,7 @@ class %Class%Controller
         // Only these columns: the name goes into the query.
         $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
         $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
-        $query = %Class%::query()->orderBy($sort, $direction);
+        $query = %Class%::query()%with%->orderBy($sort, $direction);
 %search%
         return view('%views%.index', ['%many%' => $query->paginate(15), 'search' => $search, 'sort' => $sort, 'direction' => $direction]);
     }
@@ -238,7 +238,7 @@ class %Class%Controller
         return $this->done(__('Deleted.'));
     }
 
-    /**
+%options%    /**
      * Only checked input reaches the database.
      *
      * @return array<string, mixed>
@@ -264,6 +264,31 @@ class %Class%Controller
 PHP;
     }
 
+    /**
+     * The action behind the search box of a "belongs" field.
+     */
+    public static function optionsAction(): string
+    {
+        return <<<'PHP'
+    /**
+     * Choices for the search box of a list, found by name.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function options(Request $request, string $field): array
+    {
+        $models = [
+            %sources%
+        ];
+        $search = $request->query('q');
+
+        return Choices::for($models[$field] ?? throw new NotFoundHttpException(), is_string($search) ? $search : '');
+    }
+
+
+PHP;
+    }
+
     public static function apiController(): string
     {
         return <<<'PHP'
@@ -282,7 +307,7 @@ class %Class%Controller
 {
     public function index(): Paginator
     {
-        return %Class%::query()->orderBy('id', 'desc')->paginate(15);
+        return %Class%::query()%with%->orderBy('id', 'desc')->paginate(15);
     }
 
     public function show(int $id): %Class%
@@ -365,17 +390,7 @@ PHP;
                 </table>
             </div>
 
-            @if($%many%->lastPage() > 1)
-                <nav class="pager" aria-label="{{ __('Pages') }}">
-                    @if($%many%->currentPage() > 1)
-                        <a class="button button--secondary button--small" href="/%uri%?page={{ $%many%->currentPage() - 1 }}">{{ __('Previous') }}</a>
-                    @endif
-                    <span class="muted">{{ __('Page :page of :last', ['page' => $%many%->currentPage(), 'last' => $%many%->lastPage()]) }}</span>
-                    @if($%many%->hasMorePages())
-                        <a class="button button--secondary button--small" href="/%uri%?page={{ $%many%->currentPage() + 1 }}">{{ __('Next') }}</a>
-                    @endif
-                </nav>
-            @endif
+            {!! $%many%->links() !!}
         @endif
     </div>
 @endsection
@@ -424,17 +439,7 @@ EXO;
                 </table>
             </div>
 
-            @if($%many%->lastPage() > 1)
-                <nav class="pager" aria-label="{{ __('Pages') }}">
-                    @if($%many%->currentPage() > 1)
-                        <a class="button button--secondary button--small" href="{{ $page(['page' => $%many%->currentPage() - 1]) }}">{{ __('Previous') }}</a>
-                    @endif
-                    <span class="muted">{{ __('Page :page of :last', ['page' => $%many%->currentPage(), 'last' => $%many%->lastPage()]) }}</span>
-                    @if($%many%->hasMorePages())
-                        <a class="button button--secondary button--small" href="{{ $page(['page' => $%many%->currentPage() + 1]) }}">{{ __('Next') }}</a>
-                    @endif
-                </nav>
-            @endif
+            {!! $%many%->links() !!}
         @endif
     </div>
 @endsection
@@ -544,7 +549,44 @@ class %Class%Test extends TestCase
     {
         %sign_in%$this->assertSame(404, $this->get('/%uri%/999999/edit')->getStatusCode());
     }
-}
+%helper%}
+
+PHP;
+    }
+
+    /**
+     * Added to a generated test whose records point to another table.
+     */
+    public static function relatedHelper(): string
+    {
+        return <<<'PHP'
+
+    /**
+     * Two records to choose from, with only what the table insists on.
+     */
+    private function related(string $table): void
+    {
+        $columns = \Exora\Database\DB::connection()->getSchemaBuilder()->getColumns($table);
+
+        foreach ([1, 2] as $number) {
+            $row = [];
+
+            foreach ($columns as $column) {
+                if ($column['nullable'] || $column['default'] !== null || $column['name'] === 'id') {
+                    continue;
+                }
+
+                $type = strtolower($column['type']);
+                $row[$column['name']] = match (true) {
+                    str_contains($type, 'int') || str_contains($type, 'numeric') || str_contains($type, 'decimal') => $number,
+                    str_contains($type, 'date') || str_contains($type, 'time') => '2026-01-0' . $number,
+                    default => "related{$number}@example.test",
+                };
+            }
+
+            \Exora\Database\DB::table($table)->insert($row === [] ? ['created_at' => null] : $row);
+        }
+    }
 
 PHP;
     }
@@ -568,6 +610,17 @@ class %Class%Test extends TestCase
 PHP;
     }
 
+    public static function paginationCss(): string
+    {
+        return <<<'CSS'
+.pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; margin-top: 1.25rem; }
+.pagination__link { min-width: 2.25rem; padding: 0.35rem 0.7rem; text-align: center; color: inherit; text-decoration: none; border: 1px solid var(--line); border-radius: var(--radius); }
+.pagination__link--current { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.pagination__gap { padding: 0.35rem 0.25rem; color: var(--muted); }
+
+CSS;
+    }
+
     public static function css(): string
     {
         return <<<'CSS'
@@ -575,7 +628,7 @@ PHP;
 /* ---------- make:crud ---------- */
 .field__control textarea { flex: 1; min-width: 0; padding: 0.55rem 0.9rem; font: inherit; color: inherit; background: transparent; border: 0; border-radius: var(--radius); outline: 0; resize: vertical; }
 .crud__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
+.field__control select { flex: 1; min-width: 0; padding: 0.55rem 0.9rem; font: inherit; color: inherit; background: var(--bg); border: 0; border-radius: var(--radius); outline: 0; }
 .card summary { cursor: pointer; font-weight: 600; }
 
 CSS;

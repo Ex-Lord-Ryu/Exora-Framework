@@ -230,11 +230,55 @@ class GeneratorTest extends TestCase
         $this->assertSame(0, $code, $output);
         $this->assertStringContainsString("'auth', 'admin'", (string) file_get_contents($this->base . '/routes/admin.php'));
         $this->assertStringContainsString("resource('admin/widgets'", (string) file_get_contents($this->base . '/routes/admin.php'));
-        $this->assertStringContainsString("whereContains('label', \$search)", (string) file_get_contents($this->base . '/app/Http/Controllers/WidgetController.php'));
+        $this->assertStringContainsString("whereContains('label', \$search)", (string) file_get_contents($this->base . '/app/Http/Controllers/Admin/WidgetController.php'));
         $this->assertFileExists($this->base . '/resources/views/admin/widgets/index.exo.php');
         $menu = (string) file_get_contents($this->base . '/resources/views/layouts/panel.exo.php');
         $this->assertStringContainsString("'href' => '/admin/widgets'", $menu);
         $this->assertStringContainsString('{{-- make:admin adds links here --}}', $menu);
+    }
+
+    public function test_admin_pages_for_choices_and_relations_and_an_existing_model(): void
+    {
+        $this->boot();
+        mkdir($this->base . '/routes');
+        mkdir($this->base . '/resources/views/layouts', 0777, true);
+        mkdir($this->base . '/app/Models', 0777, true);
+        file_put_contents($this->base . '/resources/views/layouts/base.exo.php', "\n");
+        file_put_contents($this->base . '/routes/auth.php', "<?php\n");
+        file_put_contents($this->base . '/routes/admin.php', "<?php\n");
+
+        [$code, $output] = $this->make(new MakeCrudCommand(admin: true), 'Gizmo', 'name:string', 'state:choice:new,sold_out', 'owner:belongs:User');
+        $this->assertSame(0, $code, $output);
+        $read = fn (string $path): string => (string) file_get_contents($this->base . '/' . $path);
+
+        $this->assertStringContainsString('in:new,sold_out', $read('app/Http/Requests/GizmoRequest.php'));
+        $this->assertStringContainsString("belongsTo(\\Exora\\Auth\\User::class, 'owner_id')", $read('app/Models/Gizmo.php'));
+        $this->assertStringContainsString("->with('owner')", $read('app/Http/Controllers/Admin/GizmoController.php'));
+        $this->assertStringContainsString('<option value="sold_out"', $read('resources/views/admin/gizmos/form.exo.php'));
+        $this->assertStringContainsString('{!! $gizmos->links() !!}', $read('resources/views/admin/gizmos/index.exo.php'));
+        $this->assertStringContainsString("foreignId('owner_id')->constrained('users')", $read((string) str_replace($this->base . '/', '', (glob($this->base . '/database/migrations/*gizmos*') ?: [''])[0])));
+        $this->assertFileExists($this->base . '/tests/Feature/AdminGizmoTest.php');
+        $this->assertStringContainsString('admin/gizmos/options/{field}', $read('routes/admin.php'));
+        $this->assertStringContainsString('use Exora\\Database\\Orm\\Choices;', $read('app/Http/Controllers/Admin/GizmoController.php'));
+        $this->assertStringContainsString('public function options(Request $request, string $field): array', $read('app/Http/Controllers/Admin/GizmoController.php'));
+        $this->assertStringContainsString('data-source="/admin/gizmos/options/owner_id"', $read('resources/views/admin/gizmos/form.exo.php'));
+
+        // A model that is already there is kept; its fields come from the table.
+        Schema::create('crates', function (\Exora\Database\Schema\Blueprint $table): void {
+            $table->id();
+            $table->string('code');
+            $table->integer('weight')->nullable();
+            $table->timestamps();
+        });
+        $model = "<?php\n\nnamespace App\\Models;\n\nclass Crate extends \\Exora\\Database\\Orm\\Model\n{\n}\n";
+        file_put_contents($this->base . '/app/Models/Crate.php', $model);
+        require_once $this->base . '/app/Models/Crate.php';
+
+        [$code, $output] = $this->make(new MakeCrudCommand(admin: true), 'Crate');
+        $this->assertSame(0, $code, $output);
+        $this->assertSame($model, $read('app/Models/Crate.php'));
+        $this->assertStringContainsString("'weight' => 'nullable|integer", $read('app/Http/Requests/CrateRequest.php'));
+        $this->assertSame([], glob($this->base . '/database/migrations/*crates*') ?: []);
     }
 
     public function test_the_admin_role_is_given_and_taken_from_the_terminal(): void

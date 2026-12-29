@@ -21,6 +21,7 @@ $accounts = [
     'resources/views/admin',
     'routes/admin.php',
     'database/migrations/2026_12_23_000007_add_role_to_users_table.php',
+    'database/migrations/2026_12_29_000009_create_role_permissions_table.php',
     'app/Support/VerificationMail.php',
     'database/migrations/2026_12_23_000006_create_two_factor_secrets_table.php',
     'tests/Feature/TwoFactorTest.php',

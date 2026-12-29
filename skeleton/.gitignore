@@ -6,6 +6,7 @@
 .env
 /storage/*.sqlite
 /storage/down.json
+/storage/queue-restart
 /storage/backups/
 /storage/app/private/*
 /storage/app/public/*

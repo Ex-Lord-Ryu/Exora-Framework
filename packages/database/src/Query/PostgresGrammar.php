@@ -68,4 +68,13 @@ class PostgresGrammar extends Grammar
     {
         return $skipLocked ? 'for update skip locked' : 'for update';
     }
+
+    protected function datePart(string $part, string $column): string
+    {
+        return match ($part) {
+            'month' => "cast(extract(month from {$column}) as integer)",
+            'year' => "cast(extract(year from {$column}) as integer)",
+            default => "cast({$column} as date)",
+        };
+    }
 }

@@ -39,7 +39,7 @@ class SmtpTransport implements Transport
             $this->open();
             $this->command('MAIL FROM:<' . $message->fromAddress . '>', 250);
 
-            foreach ($message->to as $address) {
+            foreach ([...$message->to, ...$message->cc, ...$message->bcc] as $address) {
                 $this->command('RCPT TO:<' . $address . '>', 250, 251);
             }
 
@@ -121,6 +121,11 @@ class SmtpTransport implements Transport
             'MIME-Version: 1.0',
         ];
 
+        // Bcc recipients are named in the envelope only.
+        if ($message->cc !== []) {
+            $headers[] = 'Cc: ' . implode(",\r\n ", $message->cc);
+        }
+
         if ($message->replyTo !== null) {
             $headers[] = 'Reply-To: ' . $message->replyTo;
         }
@@ -135,14 +140,40 @@ class SmtpTransport implements Transport
             $parts[] = $this->part('text/html', $message->html);
         }
 
-        if (count($parts) === 1) {
-            return implode("\r\n", $headers) . "\r\n" . $parts[0];
+        $body = count($parts) === 1 ? $parts[0] : $this->multipart('alternative', $parts);
+
+        if ($message->attachments !== []) {
+            $body = $this->multipart('mixed', [$body, ...array_map(fn (array $file): string => $this->attachment($file), $message->attachments)]);
         }
 
-        $boundary = 'exora-' . bin2hex(random_bytes(12));
-        $headers[] = 'Content-Type: multipart/alternative; boundary="' . $boundary . '"';
+        return implode("\r\n", $headers) . "\r\n" . $body;
+    }
 
-        return implode("\r\n", $headers) . "\r\n\r\n--{$boundary}\r\n" . implode("\r\n--{$boundary}\r\n", $parts) . "\r\n--{$boundary}--";
+    /**
+     * @param list<string> $parts
+     */
+    private function multipart(string $type, array $parts): string
+    {
+        $boundary = 'exora-' . bin2hex(random_bytes(12));
+
+        return "Content-Type: multipart/{$type}; boundary=\"{$boundary}\"\r\n\r\n--{$boundary}\r\n"
+            . implode("\r\n--{$boundary}\r\n", $parts) . "\r\n--{$boundary}--";
+    }
+
+    /**
+     * @param array{name: string, type: string, data: string} $file
+     */
+    private function attachment(array $file): string
+    {
+        $ascii = (string) preg_replace('/[^\x20-\x7E]|["\\\\]/', '_', $file['name']);
+        $name = "filename=\"{$ascii}\"";
+
+        if ($ascii !== $file['name']) {
+            $name .= "; filename*=UTF-8''" . rawurlencode($file['name']);
+        }
+
+        return "Content-Type: {$file['type']}\r\nContent-Disposition: attachment; {$name}\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            . rtrim(chunk_split(base64_encode($file['data']), 76, "\r\n"));
     }
 
     /**

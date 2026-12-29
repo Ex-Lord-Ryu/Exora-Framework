@@ -21,6 +21,9 @@ class Gate
     /** @var array<class-string, class-string> */
     protected array $policies = [];
 
+    /** Asked about an ability that no policy and no define() knows. */
+    protected ?Closure $fallback = null;
+
     protected ?Authenticatable $user = null;
 
     /** Set by forUser(), also for a guest (null). */
@@ -53,6 +56,14 @@ class Gate
     public function policy(string $model, string $policy): void
     {
         $this->policies[$model] = $policy;
+    }
+
+    /**
+     * @param Closure $callback fn(?Authenticatable $user, string $ability): bool
+     */
+    public function fallback(Closure $callback): void
+    {
+        $this->fallback = $callback;
     }
 
     public function forUser(?Authenticatable $user): static
@@ -113,7 +124,7 @@ class Gate
             return ($this->abilities[$ability])($user, ...$arguments) === true;
         }
 
-        return false;
+        return $this->fallback !== null && ($this->fallback)($user, $ability) === true;
     }
 
     /**

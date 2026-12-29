@@ -118,6 +118,11 @@ class RedisDriver implements QueueDriver
             return $this->pop($queue);
         }
 
+        // A job allowed to run longer than retry_after stays reserved that long.
+        if ((int) ($row['timeout'] ?? 0) > $this->retryAfter) {
+            $this->redis->command('ZADD', $this->key($queue, 'reserved'), 'XX', $now + (int) $row['timeout'], $id);
+        }
+
         return new JobRecord(
             $id,
             $job,

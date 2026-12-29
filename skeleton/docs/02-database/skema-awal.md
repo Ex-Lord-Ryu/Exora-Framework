@@ -59,3 +59,19 @@ php exora make:migration create_products_table --create=products
 ```
 
 Tabel `jobs` dan `failed_jobs` untuk antrian dibuat oleh migration `create_jobs_table` yang sudah tersedia.
+
+## Tabel bawaan (preset auth)
+
+| Tabel | Kolom penting | Untuk |
+| --- | --- | --- |
+| `users` | `name`, `email`, `password`, `role`, `avatar`, `email_verified_at`, `api_token` | akun |
+| `role_permissions` | `role`, `permission` | izin per peran |
+| `remember_tokens` | `user_id`, `token_hash`, `expires_at` | "ingat saya" |
+| `password_reset_tokens`, `email_verification_tokens` | `email`, `token_hash`, `expires_at` | tautan lewat email |
+| `two_factor_secrets` | `user_id`, `secret`, `codes`, `confirmed_at` | verifikasi 2 langkah |
+| `social_accounts` | `user_id`, `provider`, `provider_id` | login Google, GitHub |
+| `activities` | `user_id`, `action`, `device`, `ip` | riwayat aktivitas akun |
+| `jobs`, `failed_jobs` | `queue`, `payload`, `attempts` | antrean |
+
+Preset `web` dan `api` hanya memakai `jobs` dan `failed_jobs`. Tambahkan tabel
+proyek Anda di bawah ini.

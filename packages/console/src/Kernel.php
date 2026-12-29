@@ -42,6 +42,7 @@ use Exora\Console\Commands\MigrateResetCommand;
 use Exora\Console\Commands\MigrateRollbackCommand;
 use Exora\Console\Commands\MigrateStatusCommand;
 use Exora\Console\Commands\NotificationTableCommand;
+use Exora\Console\Commands\RoleCommand;
 use Exora\Console\Commands\RouteCacheCommand;
 use Exora\Console\Commands\RouteClearCommand;
 use Exora\Console\Commands\RouteListCommand;
@@ -64,7 +65,9 @@ use Exora\Core\Application as Container;
 use Exora\Http\Router\Router;
 use Exora\Queue\Commands\QueueFailedCommand;
 use Exora\Queue\Commands\QueueFlushCommand;
+use Exora\Queue\Commands\QueueRestartCommand;
 use Exora\Queue\Commands\QueueRetryCommand;
+use Exora\Queue\Commands\QueueRunJobCommand;
 use Exora\Queue\Commands\QueueWorkCommand;
 use Exora\Scheduler\Commands\ScheduleListCommand;
 use Exora\Scheduler\Commands\ScheduleRunCommand;
@@ -182,6 +185,10 @@ class Kernel
             new TwoFactorDisableCommand(),
             new AdminCommand(),
             new AdminCommand(grant: false),
+            new RoleCommand('grant'),
+            new RoleCommand('revoke'),
+            new RoleCommand('list'),
+            new RoleCommand('assign'),
             new TinkerCommand(),
             new VibeEnableCommand(),
             new VibeDisableCommand(),
@@ -198,6 +205,8 @@ class Kernel
             new KeyGenerateCommand(),
             new DocsCheckCommand(),
             new QueueWorkCommand(),
+            new QueueRestartCommand(),
+            new QueueRunJobCommand(),
             new QueueFailedCommand(),
             new QueueRetryCommand(),
             new QueueFlushCommand(),
