@@ -21,5 +21,7 @@
         <button type="submit" class="button button--block">{{ __('Log in') }}</button>
     </form>
     @include('auth.social')
-    <p class="form-foot muted">{{ __('No account yet?') }} <a href="/register">{{ __('Register') }}</a></p>
+    @if(config('auth.registration', true))
+        <p class="form-foot muted">{{ __('No account yet?') }} <a href="/register">{{ __('Register') }}</a></p>
+    @endif
 @endsection

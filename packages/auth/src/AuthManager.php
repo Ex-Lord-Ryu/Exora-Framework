@@ -46,7 +46,10 @@ class AuthManager
         }
 
         if ($name === 'token') {
-            $guard = new TokenGuard($provider);
+            $tokens = $this->app->has(ApiTokens::class) && $this->app->has(\Exora\Database\DatabaseManager::class)
+                ? $this->app->make(ApiTokens::class)
+                : null;
+            $guard = new TokenGuard($provider, null, $tokens instanceof ApiTokens ? $tokens : null);
             $guard->setRequest(\Exora\Http\Request::capture());
 
             return $guard;

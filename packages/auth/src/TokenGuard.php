@@ -18,9 +18,13 @@ class TokenGuard
 
     protected bool $userResolved = false;
 
+    /** @var list<string> what the token in use may do */
+    protected array $abilities = [];
+
     public function __construct(
         protected UserProvider $provider,
         protected ?Request $request = null,
+        protected ?ApiTokens $tokens = null,
     ) {
     }
 
@@ -29,6 +33,7 @@ class TokenGuard
         $this->request = $request;
         $this->user = null;
         $this->userResolved = false;
+        $this->abilities = [];
     }
 
     public function check(): bool
@@ -64,9 +69,22 @@ class TokenGuard
             return null;
         }
 
+        if ($this->tokens?->available() === true && ($found = $this->tokens->find($token)) !== null) {
+            $this->abilities = $found['abilities'];
+
+            return $this->user = $this->provider->retrieveById($found['user_id']);
+        }
+
+        // The single token in users.api_token may do everything.
         $this->user = $this->provider->retrieveByToken($token);
+        $this->abilities = $this->user === null ? [] : ['*'];
 
         return $this->user;
+    }
+
+    public function tokenCan(string $ability): bool
+    {
+        return $this->user() !== null && (in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true));
     }
 
     public function getProvider(): UserProvider

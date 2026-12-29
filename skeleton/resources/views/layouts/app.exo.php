@@ -8,7 +8,9 @@
             <a class="button button--small" href="/dashboard">{{ __('Open dashboard') }}</a>
         @else
             @include('components.nav-link', ['href' => '/login', 'label' => __('Log in')])
-            <a class="button button--small" href="/register">{{ __('Register') }}</a>
+            @if(config('auth.registration', true))
+                <a class="button button--small" href="/register">{{ __('Register') }}</a>
+            @endif
         @endif
     </nav>
 @endsection

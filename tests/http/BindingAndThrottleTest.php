@@ -101,6 +101,21 @@ class BindingAndThrottleTest extends TestCase
         $this->assertSame(['name' => 'Ani', 'shipping' => 'x', 'user' => ['city' => 'Solo']], $clean);
     }
 
+    public function test_a_signed_link_cannot_be_altered_or_outlive_its_date(): void
+    {
+        $signed = new \Exora\Http\SignedUrl('secret-key');
+        $valid = static fn (string $url): bool => $signed->valid(Request::create($url, 'GET'));
+        $link = $signed->make('/invoices/7', ['copy' => 2], 5);
+
+        $this->assertTrue($valid($link));
+        $this->assertFalse($valid(str_replace('/invoices/7', '/invoices/8', $link)));
+        $this->assertFalse($valid(str_replace('copy=2', 'copy=3', $link)));
+        $this->assertFalse($valid((string) preg_replace('/expires=\d+/', 'expires=9999999999', $link)));
+        $this->assertFalse($valid('/invoices/7'));
+        $this->assertFalse($valid($signed->make('/invoices/7', [], -1)));
+        $this->assertFalse((new \Exora\Http\SignedUrl('other-key'))->valid(Request::create($link, 'GET')));
+    }
+
     private function send(string $uri): ResponseInterface
     {
         return $this->kernel->handle(Request::create($uri, 'GET'));

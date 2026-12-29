@@ -18,6 +18,7 @@ class SessionConfig
         public string $csrfCookie = 'XSRF-TOKEN',
         public string $csrfHeader = 'X-CSRF-TOKEN',
         public int $gcChance = 2, // percent of requests that collect expired sessions
+        public int $absoluteLifetime = 10080, // minutes since sign-in; 0 = no limit
     ) {
     }
 
@@ -40,6 +41,7 @@ class SessionConfig
             csrfCookie: (string) ($config['csrf_cookie'] ?? 'XSRF-TOKEN'),
             csrfHeader: (string) ($config['csrf_header'] ?? 'X-CSRF-TOKEN'),
             gcChance: (int) ($config['gc_chance'] ?? 2),
+            absoluteLifetime: (int) ($config['absolute_lifetime'] ?? 10080),
         );
     }
 }

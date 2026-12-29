@@ -77,12 +77,20 @@ class Session
 
         $loaded = $this->store->read($this->id);
 
+        // However busy it stays, a stolen session stops working some day.
+        $limit = $this->config->absoluteLifetime * 60;
+
+        if ($limit > 0 && isset($loaded['_born']) && time() - (int) $loaded['_born'] > $limit) {
+            $this->store->destroy($this->id);
+            $loaded = [];
+        }
+
         // Never adopt an id the server does not know (expired or forged).
         if ($loaded === []) {
             $this->id = $this->generateId();
         }
 
-        $this->data = $loaded;
+        $this->data = $loaded + ['_born' => time()];
         $this->loaded = $loaded;
         $this->started = true;
 
@@ -333,6 +341,7 @@ class Session
         }
 
         $this->id = $this->generateId();
+        $this->data['_born'] = time();
         $this->regenerated = true;
         $this->dirty = true;
     }

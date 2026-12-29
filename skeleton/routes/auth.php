@@ -5,6 +5,7 @@
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Account\TwoFactorController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -19,8 +20,12 @@ Route::group(['middleware' => ['guest']], function (): void {
     Route::post('/login', [LoginController::class, 'store']);
     Route::get('/two-factor', [TwoFactorChallengeController::class, 'show']);
     Route::post('/two-factor', [TwoFactorChallengeController::class, 'store']);
-    Route::get('/register', [RegisterController::class, 'show'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store']);
+
+    if (config('auth.registration', true)) {
+        Route::get('/register', [RegisterController::class, 'show'])->name('register');
+        Route::post('/register', [RegisterController::class, 'store']);
+    }
+
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'email']);
 });
@@ -46,6 +51,8 @@ Route::group(['middleware' => ['auth', 'verified']], function (): void {
 Route::group(['middleware' => ['auth']], function (): void {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::post('/email/verify', [EmailVerificationController::class, 'resend']);
+    Route::get('/confirm-password', [ConfirmPasswordController::class, 'show']);
+    Route::post('/confirm-password', [ConfirmPasswordController::class, 'store']);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::post('/profile', [ProfileController::class, 'update']);
     Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');

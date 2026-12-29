@@ -88,7 +88,7 @@ class SkeletonAuthTest extends TestCase
      */
     private function dropTables(): void
     {
-        foreach (['activities', 'social_accounts', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'role_permissions', 'migrations'] as $table) {
+        foreach (['activities', 'social_accounts', 'api_tokens', 'users', 'remember_tokens', 'password_reset_tokens', 'email_verification_tokens', 'two_factor_secrets', 'jobs', 'failed_jobs', 'role_permissions', 'migrations'] as $table) {
             $this->connection()->statement('drop table if exists ' . $table);
         }
     }
@@ -304,6 +304,61 @@ class SkeletonAuthTest extends TestCase
         $this->assertStringContainsString('value="Lain"', $html);
         $this->assertStringNotContainsString('pendek', $html);
         $this->assertSame(1, $this->connection()->table('users')->count());
+    }
+
+    public function test_guesses_from_many_addresses_stop_at_the_account_limit(): void
+    {
+        $this->register();
+        $this->post('/logout');
+
+        for ($i = 1; $i <= 21; $i++) {
+            $this->address = "198.51.100.{$i}";
+            $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'salah-' . $i], '/login');
+        }
+
+        $this->address = '203.0.113.77';
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123'], '/login');
+
+        $this->assertSame(302, $this->send('GET', '/dashboard')->getStatusCode(), 'still a guest');
+    }
+
+    public function test_a_token_does_only_what_it_was_given(): void
+    {
+        $this->register();
+        $this->post('/logout');
+        $id = $this->connection()->table('users')->first()['id'] ?? 0;
+        $tokens = new \Exora\Auth\ApiTokens($this->connection());
+        $reader = $tokens->issue($id, 'reader', ['cars:read']);
+        $expired = $tokens->issue($id, 'old', ['*'], 1);
+        $this->connection()->table('api_tokens')->where('name', '=', 'old')->update(['expires_at' => '2000-01-01 00:00:00']);
+
+        $this->assertSame(['cars:read'], $tokens->find($reader)['abilities'] ?? null);
+        $this->assertNull($tokens->find($expired));
+        $this->assertNull($tokens->find('nothing'));
+
+        $guard = new \Exora\Auth\TokenGuard(new \Exora\Auth\DatabaseUserProvider($this->connection(), 'users'), null, $tokens);
+        $guard->setRequest(\Exora\Http\Request::create('/', 'GET', [], [], [], ['HTTP_AUTHORIZATION' => "Bearer {$reader}"]));
+        $this->assertTrue($guard->tokenCan('cars:read'));
+        $this->assertFalse($guard->tokenCan('cars:write'));
+
+        $users = new \Exora\Auth\DatabaseUserProvider($this->connection(), 'users');
+        $user = $users->retrieveById($id);
+        $this->assertNotNull($user);
+        $users->updatePassword($user, 'sandi-baru-9021');
+        $this->assertNull($tokens->find($reader));
+    }
+
+    public function test_a_confirmed_password_opens_the_guarded_page_for_a_while(): void
+    {
+        $this->register();
+        file_put_contents($this->base . '/routes/web.php', "\n\\Exora\\Http\\Route::get('/vault', fn () => 'open')->middleware(['auth', 'confirm']);\n", FILE_APPEND);
+
+        $this->assertRedirect('/confirm-password', $this->send('GET', '/vault'));
+        $this->assertStringContainsString('name="password"', (string) $this->send('GET', '/confirm-password')->getBody());
+        $this->post('/confirm-password', ['password' => 'salah-sekali'], '/confirm-password');
+        $this->assertRedirect('/confirm-password', $this->send('GET', '/vault'));
+        $this->assertRedirect('/vault', $this->post('/confirm-password', ['password' => 'rahasia123'], '/confirm-password'));
+        $this->assertSame(200, $this->send('GET', '/vault')->getStatusCode());
     }
 
     public function test_weak_passwords_and_outside_referrers_are_refused(): void
@@ -745,6 +800,8 @@ class SkeletonAuthTest extends TestCase
         return new UploadedFile($path, $name, 'image/png', strlen($contents), UPLOAD_ERR_OK);
     }
 
+    private string $address = '127.0.0.1';
+
     private function register(): ResponseInterface
     {
         $this->send('GET', '/register');
@@ -780,9 +837,9 @@ class SkeletonAuthTest extends TestCase
         });
         $kernel = new HttpKernel($app, $router);
         $kernel->middlewareGroup('web', [StartSession::class, VerifyCsrfToken::class]);
-        $kernel->aliasMiddleware(['admin' => \Exora\Auth\Middleware\EnsureUserIsAdmin::class, 'auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
+        $kernel->aliasMiddleware(['ability' => \Exora\Auth\Middleware\EnsureTokenCan::class, 'confirm' => \Exora\Auth\Middleware\ConfirmPassword::class, 'signed' => \Exora\Http\Middleware\ValidateSignature::class, 'admin' => \Exora\Auth\Middleware\EnsureUserIsAdmin::class, 'auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
 
-        $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer]));
+        $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer, 'REMOTE_ADDR' => $this->address]));
 
         foreach ($response->getHeader('Set-Cookie') as $header) {
             [$pair] = explode(';', $header);

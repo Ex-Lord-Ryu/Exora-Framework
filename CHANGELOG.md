@@ -4,6 +4,31 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.10.0] - 2026-12-29
+
+### Ditambah
+
+- Token API bernama dengan izin dan masa berlaku: `token:create`, `token:list`,
+  `token:revoke`, middleware `ability`.
+- `signed_url()` dan middleware `signed`; middleware `confirm` untuk meminta
+  password lagi.
+- `user:create`, `AUTH_REGISTRATION`, batas tebakan per akun.
+- Tipe field `url` dan `phone` di `make:crud` dan `make:admin`; format angka dan
+  tanggal (`Exora\Core\Support\Format`).
+
+### Diubah
+
+- Daftar `make:crud` bisa dicari dan diurutkan seperti `make:admin`.
+- Halaman pertama hasil generator masuk menu cepat di HP.
+- Session berakhir 7 hari setelah login.
+- Proyek baru: `script-src 'self'`, `.htaccess` di akar, alamat email lama diberi
+  tahu saat diganti.
+
+### Diperbaiki
+
+- Aturan `regex` yang berisi koma terpotong.
+- Header `X-Powered-By` tidak lagi dikirim.
+
 ## [1.9.1] - 2026-12-29
 
 ### Ditambah

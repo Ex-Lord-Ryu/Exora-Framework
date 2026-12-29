@@ -244,3 +244,50 @@ Nama izin langsung dipakai seperti ability biasa: `can('sales.create')`,
 `@can('sales.create')`, `Gate::authorize('sales.create')`, atau middleware
 `can:sales.create`. Peran `admin` memiliki semua izin, termasuk nama yang belum
 pernah diberikan. Policy dan `Gate::define` tetap didahulukan.
+
+## Token API dengan izin
+
+```
+php exora token:create ani@toko.test "Aplikasi kasir" --can=cars:read,sales:write --days=90
+php exora token:list ani@toko.test
+php exora token:revoke 3
+```
+
+```php
+Route::get('/api/cars', [CarController::class, 'index'])->middleware('ability:cars:read');
+```
+
+`ability` memastikan tokennya sah dan punya izin itu. Tanpa `--can`, token boleh
+semuanya. Dari kode: `app(\Exora\Auth\ApiTokens::class)->issue($userId, 'nama', ['cars:read'], 90)`.
+Token tunggal di `users.api_token` tetap berlaku. Semua token mati saat password
+diganti.
+
+## Konfirmasi password
+
+```php
+Route::get('/laporan/gaji', [ReportController::class, 'salary'])->middleware(['auth', 'confirm']);
+```
+
+Pengguna diminta mengetik password lagi, berlaku `auth.confirm_minutes` menit.
+Formulir yang dikirim saat konfirmasi habis harus dikirim ulang.
+
+## Link bertanda tangan
+
+```php
+$link = signed_url('/invoice/7', ['copy' => 1], 60); // berlaku 60 menit
+
+Route::get('/invoice/{id}', [InvoiceController::class, 'show'])->middleware('signed');
+```
+
+Path atau query yang diubah ditolak (403). Tanda tangannya memakai `APP_KEY`.
+
+## Akun dari terminal dan menutup pendaftaran
+
+```
+php exora user:create ani@toko.test "Ani" --role=admin
+```
+
+`AUTH_REGISTRATION=false` menutup `/register`. `auth.account_attempts` (20)
+membatasi salah password per akun dalam 15 menit, dari alamat mana pun; reset
+password membukanya lagi. Session berakhir 7 hari setelah login
+(`session.absolute_lifetime`, 0 = tanpa batas).

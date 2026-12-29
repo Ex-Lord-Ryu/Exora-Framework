@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Account;
 
 use App\Support\ActivityLog;
+use App\Support\EmailChangedMail;
 use App\Support\VerificationMail;
 use Exora\Auth\EmailVerification;
 use Exora\Http\Request;
@@ -83,6 +84,8 @@ class ProfileController extends AccountController
             // A reset link sent to the old address must stop working.
             $this->table((string) config('auth.reset_table', 'password_reset_tokens'))->where('email', '=', $user->email)->delete();
             $this->table((string) config('auth.verification_table', 'email_verification_tokens'))->where('email', '=', $user->email)->delete();
+
+            EmailChangedMail::send((string) $user->email, (string) $data['email']);
 
             // The new address has not been proven yet.
             $verification->reset($user);

@@ -168,3 +168,16 @@ if (!function_exists('back')) {
         return $redirector->back($fallback, $status);
     }
 }
+
+if (!function_exists('signed_url')) {
+    /**
+     * A full link that stops working when altered, or after $minutes. The
+     * route takes the "signed" middleware.
+     *
+     * @param array<string, scalar> $query
+     */
+    function signed_url(string $path, array $query = [], ?int $minutes = null): string
+    {
+        return url((new \Exora\Http\SignedUrl((string) config('app.key', '')))->make($path, $query, $minutes));
+    }
+}
