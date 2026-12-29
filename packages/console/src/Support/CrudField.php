@@ -395,7 +395,7 @@ EXO;
         if ($this->isUpload()) {
             $address = "/{$uri}/{{ \${$variable}->id }}/file/{$this->name}";
             $inside = $this->type === 'image'
-                ? "<img class=\"thumb" . ($full ? ' thumb--large' : '') . "\" src=\"{$address}\" alt=\"{{ __('" . $this->label() . "') }}\" loading=\"lazy\">"
+                ? '<img class="thumb' . ($full ? ' thumb--large' : '') . "\" src=\"{$address}\" alt=\"{{ __('" . $this->label() . "') }}\" loading=\"lazy\">"
                 : "{{ __('Download') }}";
 
             return "@if({$value})<a href=\"{$address}\">{$inside}</a>@endif";
@@ -417,7 +417,7 @@ EXO;
             'text' => "{{ mb_strimwidth((string) {$value}, 0, 60, '…') }}",
             // Small whole numbers stay as they are: a year is not "2.026".
             'integer' => "{{ abs((int) {$value}) < 10000 ? {$value} : \\Exora\\Core\\Support\\Format::number({$value}) }}",
-            'money' => "{{ \\Exora\\Core\\Support\\Format::money({$value}" . ($this->currencyArgument() === '' ? '' : ', ' . $this->currencyArgument()) . ") }}",
+            'money' => "{{ \\Exora\\Core\\Support\\Format::money({$value}" . ($this->currencyArgument() === '' ? '' : ', ' . $this->currencyArgument()) . ') }}',
             'decimal' => "{{ \\Exora\\Core\\Support\\Format::number({$value}) }}",
             'date' => "{{ \\Exora\\Core\\Support\\Format::date({$value}) }}",
             'datetime' => "{{ \\Exora\\Core\\Support\\Format::date({$value}, true) }}",

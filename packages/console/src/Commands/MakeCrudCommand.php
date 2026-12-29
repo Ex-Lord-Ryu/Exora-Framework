@@ -394,7 +394,7 @@ class MakeCrudCommand extends Command
                 // The panel layout shows the message itself.
                 '%status%' => $panel ? '' : "        @if(session('status'))\n            @include('components.alert', ['message' => session('status')])\n        @endif\n",
                 '%headings%' => $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\">{{ __('{$f->label()}') }}</th>", 28),
-                '%cells%' => $this->lines($fields, static fn (CrudField $f): string => "<td data-label=\"{{ __('{$f->label()}') }}\">" . $f->cell($names['%one%'], $names['%uri%']) . '</td>', 32),
+                '%cells%' => $this->cells($names, $fields),
             ]), $names);
             $files["resources/views/{$names['%views%']}/show.exo.php"] = strtr(CrudStubs::show(), $names + $layout + [
                 '%rows%' => $this->lines($fields, static fn (CrudField $f): string => "<dt>{{ __('{$f->label()}') }}</dt>\n                    <dd>" . $f->cell($names['%one%'], $names['%uri%'], true) . '</dd>', 20),
@@ -468,6 +468,44 @@ class MakeCrudCommand extends Command
             '%uploads%' => "    /**\n     * The files that came with the form, stored.\n     *\n     * @return array<string, string|null>\n     */\n"
                 . "    private function uploads({$class}Request \$request): array\n    {\n        \$values = [];\n{$taken}\n        return \$values;\n    }\n\n",
         ] + $parts;
+    }
+
+    /**
+     * The cells of one row. The classes say what a phone's card shows: the
+     * picture, the title, the first amount, four more, and nothing else.
+     *
+     * @param array<string, string> $names
+     * @param list<CrudField>       $fields
+     */
+    private function cells(array $names, array $fields): string
+    {
+        $title = $this->typed($fields)[0] ?? null;
+        $photo = null;
+        $price = null;
+
+        foreach ($fields as $field) {
+            if ($field->type === 'image') {
+                $photo ??= $field;
+            } elseif ($field->type === 'money' && $field !== $title) {
+                $price ??= $field;
+            }
+        }
+
+        $facts = 0;
+        $cells = [];
+
+        foreach ($fields as $field) {
+            $class = match (true) {
+                $field === $title => 'card-title',
+                $field === $photo => 'card-photo',
+                $field === $price => 'card-price',
+                !$field->isUpload() && $facts++ < 4 => 'card-fact',
+                default => 'card-more',
+            };
+            $cells[] = "<td data-label=\"{{ __('{$field->label()}') }}\" class=\"{$class}\">" . $field->cell($names['%one%'], $names['%uri%']) . '</td>';
+        }
+
+        return implode("\n" . str_repeat(' ', 32), $cells);
     }
 
     /**
@@ -631,7 +669,7 @@ class MakeCrudCommand extends Command
      */
     private function listView(array $fields): string
     {
-        $headings = $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
+        $headings = $this->lines($fields, static fn (CrudField $f): string => $f->isUpload() ? "<th scope=\"col\">{{ __('{$f->label()}') }}</th>" : "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
         $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'url', 'phone', 'choice'], true));
 
         return strtr(CrudStubs::index(), [

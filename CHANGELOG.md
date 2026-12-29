@@ -12,6 +12,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Tipe field `image` dan `file` di `make:crud` dan `make:admin`.
 - Halaman detail dan ekspor Excel pada halaman hasil generator.
 
+### Diubah
+
+- Di HP, daftar hasil generator menampilkan kartu ringkas: foto, judul, harga,
+  dan empat field; sisanya di halaman detail.
+
 ### Diperbaiki
 
 - `FormRequest` dan `$request->validate()` tidak melihat berkas yang diunggah.

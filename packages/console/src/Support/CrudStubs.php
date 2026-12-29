@@ -447,7 +447,7 @@ PHP;
         @if($%many%->total() === 0)
             <p class="empty">{{ $search === '' ? __('No data yet.') : __('Nothing found.') }}</p>
         @else
-            <div class="table table--cards table--actions" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+            <div class="table table--cards table--actions table--compact" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
                 <table>
                     <thead data-label="{{ __('Sort by') }}">
                         <tr>
@@ -459,7 +459,7 @@ PHP;
                         @foreach($%many% as $%one%)
                             <tr>
                                 %cells%
-                                <td data-label="{{ __('Actions') }}" class="crud__row-actions"><a href="/%uri%/{{ $%one%->id }}">{{ __('View') }}</a> <a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
+                                <td data-label="{{ __('Actions') }}" class="crud__row-actions card-actions"><a href="/%uri%/{{ $%one%->id }}">{{ __('View') }}</a> <a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -679,6 +679,23 @@ PHP;
 .details { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.5rem 1.5rem; margin: 0 0 1.25rem; }
 .details dt { color: var(--muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+/* Phones: a generated list shows a short card; "View" has the rest. */
+@media (max-width: 640px) {
+    .table--compact tbody tr { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; }
+    .table--compact tbody td { display: block; text-align: left; overflow-wrap: anywhere; }
+    .table--compact tbody td::before { display: block; font-size: 0.8rem; }
+    .table--compact tbody .card-title { order: -2; grid-column: 1 / -1; font-weight: 700; }
+    .table--compact tbody .card-price { order: -1; grid-column: 1 / -1; font-size: 1.05rem; }
+    .table--compact tbody :is(.card-title, .card-price, .card-photo, .card-actions)::before { content: none; }
+    .table--compact tbody .card-photo { position: absolute; top: 0.6rem; left: 0.9rem; }
+    .table--compact tbody .card-photo:empty { display: none; }
+    .table--compact .card-photo .thumb { width: 3.25rem; height: 3.25rem; }
+    .table--compact tbody tr:has(.card-photo img) :is(.card-title, .card-price) { padding-left: 4.25rem; }
+    .table--compact tbody tr:has(.card-photo img) .card-title { min-height: 1.6rem; }
+    .table--compact tbody tr:has(.card-photo img):not(:has(.card-price)) .card-title { min-height: 3.25rem; }
+    .table--compact tbody .card-more { display: none; }
+    .table--compact tbody .card-actions { grid-column: 1 / -1; justify-self: end; }
+}
 CSS;
     }
 
