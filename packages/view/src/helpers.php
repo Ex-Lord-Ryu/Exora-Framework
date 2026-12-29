@@ -120,3 +120,10 @@ if (!function_exists('inertia')) {
         return $page->render($component, $props, $options);
     }
 }
+
+if (!function_exists('method_field')) {
+    function method_field(string $method): Exora\View\HtmlString
+    {
+        return new Exora\View\HtmlString('<input type="hidden" name="_method" value="' . e(strtoupper($method)) . '">');
+    }
+}

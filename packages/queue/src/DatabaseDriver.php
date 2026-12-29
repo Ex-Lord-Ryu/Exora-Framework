@@ -122,10 +122,19 @@ class DatabaseDriver implements QueueDriver
     protected function releaseAbandoned(string $queue): void
     {
         $limit = time() - $this->retryAfter;
-        $ids = $this->connection->table($this->jobsTable)
+        $ids = [];
+        $rows = $this->connection->table($this->jobsTable)
+            ->select('id', 'timeout', 'reserved_at')
             ->where('queue', '=', $queue)
             ->where('reserved_at', '<=', $limit)
-            ->pluck('id');
+            ->get();
+
+        foreach ($rows as $row) {
+            // A job allowed to run longer than retry_after is still running.
+            if ((int) $row['reserved_at'] <= time() - max($this->retryAfter, (int) $row['timeout'])) {
+                $ids[] = $row['id'];
+            }
+        }
 
         if ($ids === []) {
             return;

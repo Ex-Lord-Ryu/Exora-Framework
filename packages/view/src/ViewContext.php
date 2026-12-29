@@ -115,6 +115,18 @@ class ViewContext
         return implode('', $this->pushes[$name] ?? []);
     }
 
+    /** @var array<string, true> */
+    private array $onceKeys = [];
+
+    public function once(string $key): bool
+    {
+        if (isset($this->onceKeys[$key])) {
+            return false;
+        }
+
+        return $this->onceKeys[$key] = true;
+    }
+
     /**
      * Start capturing a component's slot content.
      *

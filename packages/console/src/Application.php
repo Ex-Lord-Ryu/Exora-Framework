@@ -62,6 +62,28 @@ class Application
         return $this->commands;
     }
 
+    /**
+     * Commands close to a mistyped one, the closest first.
+     *
+     * @return list<string>
+     */
+    private function nearest(string $name): array
+    {
+        $found = [];
+
+        foreach (array_keys($this->commands) as $known) {
+            $distance = levenshtein($name, $known);
+
+            if ($distance <= 2 || ($name !== '' && str_starts_with($known, $name . ':'))) {
+                $found[$known] = $distance;
+            }
+        }
+
+        asort($found);
+
+        return array_slice(array_keys($found), 0, 3);
+    }
+
     protected function help(Command $command, Output $output): void
     {
         $output->writeln("{$command->name()}  {$command->description()}");
@@ -92,6 +114,11 @@ class Application
 
         if ($command === null) {
             $output->error("Command [{$commandName}] is not defined.");
+            $near = $this->nearest($commandName);
+
+            if ($near !== []) {
+                $output->writeln('Did you mean: ' . implode(', ', $near) . '?');
+            }
 
             return 1;
         }

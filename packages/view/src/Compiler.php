@@ -39,6 +39,10 @@ class Compiler
 
     protected int $forelseCounter = 0;
 
+    protected int $onceCounter = 0;
+
+    private ?string $path = null;
+
     public function compile(string $template, ?string $path = null): string
     {
         $this->placeholders = [];
@@ -46,11 +50,14 @@ class Compiler
         $this->extends = null;
         $this->forelseStack = [];
         $this->forelseCounter = 0;
+        $this->onceCounter = 0;
+        $this->path = $path ?? md5($template);
 
         $template = $this->storeVerbatim($template);
         $template = $this->stripComments($template);
         $template = $this->storePhpBlocks($template);
         $template = $this->storeRawPhp($template);
+        $template = $this->compileComponentTags($template);
         $template = $this->compileStatements($template);
         $template = $this->compileEchoes($template);
 
@@ -103,9 +110,51 @@ class Compiler
         );
     }
 
+    /**
+     * <x-alert type="ok" :count="$n">text</x-alert> is the view
+     * components/alert with $type, $count, and $slot.
+     */
+    protected function compileComponentTags(string $template): string
+    {
+        $attributes = '((?:\s+:?[A-Za-z_][\w-]*(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'))?)*)\s*';
+
+        return (string) preg_replace_callback(
+            '/<x-([a-z0-9][a-z0-9._-]*)' . $attributes . '(\/?)>|<\/x-[a-z0-9][a-z0-9._-]*\s*>/i',
+            function (array $m): string {
+                if (!isset($m[1])) {
+                    return $this->placeholder('<?php $__ctx->renderComponent(); ?>');
+                }
+
+                preg_match_all('/(:?)([A-Za-z_][\w-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'))?/', $m[2], $found, PREG_SET_ORDER);
+                $data = [];
+
+                foreach ($found as $attribute) {
+                    $name = lcfirst(str_replace(' ', '', ucwords(str_replace('-', ' ', $attribute[2]))));
+                    $value = ($attribute[3] ?? '') !== '' ? $attribute[3] : ($attribute[4] ?? '');
+
+                    if ($attribute[1] === '' && (str_contains($value, '{{') || str_contains($value, '{!!'))) {
+                        throw new ViewException("<x-{$m[1]}>: write :{$attribute[2]}=\"\$value\" instead of {{ }} inside an attribute.");
+                    }
+
+                    $data[] = var_export($name, true) . ' => ' . match (true) {
+                        $attribute[1] === ':' => $value,
+                        !str_contains($attribute[0], '=') => 'true',
+                        default => var_export($value, true),
+                    };
+                }
+
+                $open = '<?php $__ctx->startComponent(' . var_export('components.' . $m[1], true) . ', [' . implode(', ', $data) . ']); ?>';
+
+                return $this->placeholder($m[3] === '/' ? $open . '<?php $__ctx->renderComponent(); ?>' : $open);
+            },
+            $template,
+        );
+    }
+
     protected function placeholder(string $content): string
     {
-        $key = '__EXORA_PLACEHOLDER_' . $this->placeholderCounter++ . '__';
+        // Not a letter at either end: "@endif" right before one stays "@endif".
+        $key = "\x1A" . 'EXORA_' . $this->placeholderCounter++ . "\x1A";
         $this->placeholders[$key] = $content;
 
         return $key;
@@ -191,7 +240,7 @@ class Compiler
         'if', 'elseif', 'else', 'endif', 'unless', 'endunless', 'isset', 'endisset', 'empty', 'endempty',
         'foreach', 'endforeach', 'forelse', 'endforelse', 'for', 'endfor', 'while', 'endwhile', 'break', 'continue',
         'extends', 'section', 'show', 'endsection', 'stop', 'yield', 'parent', 'include', 'includeIf',
-        'component', 'endcomponent', 'push', 'endpush', 'stack', 'json', 'php', 'method', 'error', 'enderror',
+        'component', 'endcomponent', 'checked', 'selected', 'disabled', 'readonly', 'required', 'once', 'endonce', 'push', 'endpush', 'stack', 'json', 'php', 'method', 'error', 'enderror',
         ...self::ACCESS_DIRECTIVES,
     ];
 
@@ -212,7 +261,7 @@ class Compiler
      */
     private function isDomain(string $template, string $name, int $after): bool
     {
-        return in_array($name, self::ACCESS_DIRECTIVES, true) && substr($template, $after, 1) === '.';
+        return in_array($name, [...self::ACCESS_DIRECTIVES, 'once', 'endonce'], true) && substr($template, $after, 1) === '.';
     }
 
     protected function compileDirective(string $name, ?string $expression): ?string
@@ -299,6 +348,26 @@ class Compiler
                 return "<?php \$__ctx->startComponent({$expr}); ?>";
             case 'endcomponent':
                 return '<?php $__ctx->renderComponent(); ?>';
+
+                // Form attributes: <option @selected($id === $old)>
+            case 'checked':
+            case 'selected':
+            case 'disabled':
+            case 'readonly':
+            case 'required':
+                if ($expression === null) {
+                    return null;
+                }
+
+                return "<?php if({$expr}): echo '{$name}'; endif; ?>";
+
+                // Only the first time on a page, however often the file is included.
+            case 'once':
+                $key = var_export(md5(($this->path ?? '') . '#' . ++$this->onceCounter), true);
+
+                return "<?php if (\$__ctx->once({$key})): ?>";
+            case 'endonce':
+                return '<?php endif; ?>';
 
                 // Stacks
             case 'push':

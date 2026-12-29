@@ -75,15 +75,33 @@ class QueueManager
     /**
      * Process jobs from the queue. Returns number of jobs processed.
      */
-    public function work(?string $queue = null, int $maxJobs = 0, bool $once = false): int
+    /**
+     * @param int                  $sleep    wait this long for more jobs when there are none; 0 stops instead
+     * @param int|null             $tries    how often a job may be tried, instead of its own number
+     * @param (callable(): bool)|null $stop asked between jobs
+     */
+    public function work(?string $queue = null, int $maxJobs = 0, bool $once = false, int $sleep = 0, ?int $tries = null, ?callable $stop = null): int
     {
         $processed = 0;
 
         while ($maxJobs === 0 || $processed < $maxJobs) {
+            if ($stop !== null && $stop()) {
+                break;
+            }
+
             $record = $this->driver->pop($queue);
 
             if ($record === null) {
-                break;
+                if ($sleep <= 0 || $once) {
+                    break;
+                }
+
+                sleep($sleep);
+                continue;
+            }
+
+            if ($tries !== null) {
+                $record = new JobRecord($record->id, $record->job, $record->queue, $record->attempts, $tries, $record->timeout, $record->backoff, $record->maxExceptions, $record->payload);
             }
 
             $this->process($record);
@@ -110,7 +128,7 @@ class QueueManager
         }
 
         try {
-            $job->handle();
+            $this->runWithin($job, $record->timeout);
         } catch (\Throwable $e) {
             $this->handleFailure($record, $e);
 
@@ -124,6 +142,33 @@ class QueueManager
 
         $this->driver->delete($record);
         $this->releaseLock($job);
+    }
+
+    /**
+     * Stop a job at its timeout, where PHP has pcntl (Linux and macOS). Windows
+     * has no way to interrupt it: there it is only reported afterwards.
+     */
+    protected function runWithin(Job $job, int $seconds): void
+    {
+        if ($seconds <= 0 || !function_exists('pcntl_alarm')) {
+            $job->handle();
+
+            return;
+        }
+
+        $async = pcntl_async_signals(true);
+        pcntl_signal(SIGALRM, static function () use ($job, $seconds): never {
+            throw new JobTimedOutException('Job [' . $job::class . "] was stopped after {$seconds}s.");
+        });
+        pcntl_alarm($seconds);
+
+        try {
+            $job->handle();
+        } finally {
+            pcntl_alarm(0);
+            pcntl_signal(SIGALRM, SIG_DFL);
+            pcntl_async_signals($async);
+        }
     }
 
     protected function handleFailure(JobRecord $record, \Throwable $e): void

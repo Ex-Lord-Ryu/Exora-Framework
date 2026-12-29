@@ -97,3 +97,10 @@ if (!function_exists('check_password')) {
         return Hash::check($password, $hash);
     }
 }
+
+if (!function_exists('bcrypt')) {
+    function bcrypt(#[SensitiveParameter] string $password): string
+    {
+        return Hash::make($password);
+    }
+}

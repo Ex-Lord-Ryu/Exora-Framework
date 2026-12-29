@@ -303,7 +303,7 @@ class Validator
         }
 
         foreach ($rules as $rule) {
-            if ($rule === 'nullable' || $rule === 'sometimes') {
+            if ($rule === 'nullable' || $rule === 'sometimes' || $rule === 'bail') {
                 continue;
             }
 
@@ -332,7 +332,8 @@ class Validator
             if ($failed) {
                 $this->errors->add($field, $message ?? $this->makeMessage('invalid', $field, []));
 
-                if ($this->stopOnFirstFailure) {
+                // "bail": the first failure of this field is enough.
+                if ($this->stopOnFirstFailure || in_array('bail', $this->ruleNames($rules), true)) {
                     return;
                 }
 
@@ -434,6 +435,22 @@ class Validator
             'mimes' => $this->mimes($value, $parameters),
             'uploaded' => $value instanceof UploadedFileInterface && $value->getError() === UPLOAD_ERR_OK,
             'accepted' => in_array($value, ['yes', 'on', '1', 1, true, 'true'], true),
+            'after' => $this->compareDates($field, $value, $parameters, static fn (int $a, int $b): bool => $a > $b),
+            'before' => $this->compareDates($field, $value, $parameters, static fn (int $a, int $b): bool => $a < $b),
+            'after_or_equal' => $this->compareDates($field, $value, $parameters, static fn (int $a, int $b): bool => $a >= $b),
+            'before_or_equal' => $this->compareDates($field, $value, $parameters, static fn (int $a, int $b): bool => $a <= $b),
+            'date_equals' => $this->compareDates($field, $value, $parameters, static fn (int $a, int $b): bool => $a === $b),
+            'uuid' => is_string($value) && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $value) === 1,
+            'starts_with' => is_string($value) && $this->affix($value, $parameters, 'str_starts_with'),
+            'ends_with' => is_string($value) && $this->affix($value, $parameters, 'str_ends_with'),
+            'lowercase' => is_string($value) && mb_strtolower($value) === $value,
+            'uppercase' => is_string($value) && mb_strtoupper($value) === $value,
+            'decimal' => $this->hasDecimals($value, $parameters),
+            'enum' => $this->inEnum($value, $parameters[0] ?? ''),
+            'prohibited' => $isEmpty,
+            'timezone' => is_string($value) && in_array($value, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true),
+            'mimetypes' => in_array($this->detectType($value), $parameters, true),
+            'dimensions' => $this->hasDimensions($value, $parameters),
             default => throw new \InvalidArgumentException("Validation rule [{$name}] does not exist."),
         };
     }
@@ -531,6 +548,162 @@ class Validator
         return $parts['error_count'] === 0 && $parts['warning_count'] === 0
             && is_int($parts['year']) && is_int($parts['month']) && is_int($parts['day'])
             && checkdate($parts['month'], $parts['day'], $parts['year']);
+    }
+
+    /**
+     * The other side is a field of the input, or a date such as "today".
+     *
+     * @param list<string>             $parameters
+     * @param Closure(int, int): bool $holds
+     */
+    protected function compareDates(string $field, mixed $value, array $parameters, Closure $holds): bool
+    {
+        $other = $parameters[0] ?? '';
+
+        // Under a wildcard, "after:items.*.start" means the same row.
+        if (str_contains($other, '*')) {
+            foreach (explode('.', $field) as $segment) {
+                if (ctype_digit($segment)) {
+                    $other = (string) preg_replace('/\*/', $segment, $other, 1);
+                }
+            }
+        }
+
+        $left = $this->timestamp($value);
+        $right = $this->timestamp(Arr::has($this->data, $other) ? Arr::get($this->data, $other) : $other);
+
+        return $left !== null && $right !== null && $holds($left, $right);
+    }
+
+    private function timestamp(mixed $value): ?int
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->getTimestamp();
+        }
+
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $time = strtotime($value);
+
+        return $time === false ? null : $time;
+    }
+
+    /**
+     * @param list<string>                  $parameters
+     * @param callable(string, string): bool $matches
+     */
+    private function affix(string $value, array $parameters, callable $matches): bool
+    {
+        foreach ($parameters as $affix) {
+            if ($matches($value, $affix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * "decimal:2" needs two places, "decimal:0,2" at most two.
+     *
+     * @param list<string> $parameters
+     */
+    private function hasDecimals(mixed $value, array $parameters): bool
+    {
+        if (!is_numeric($value) || preg_match('/^[+-]?\d*(?:\.(\d*))?$/', (string) $value, $match) !== 1) {
+            return false;
+        }
+
+        $places = strlen($match[1] ?? '');
+        $min = (int) ($parameters[0] ?? 0);
+
+        return $places >= $min && $places <= (int) ($parameters[1] ?? $min);
+    }
+
+    private function inEnum(mixed $value, string $class): bool
+    {
+        if (!is_subclass_of($class, \BackedEnum::class)) {
+            throw new \InvalidArgumentException("Rule [enum] needs a backed enum, got [{$class}].");
+        }
+
+        if (!is_string($value) && !is_int($value)) {
+            return false;
+        }
+
+        foreach ($class::cases() as $case) {
+            if ((string) $case->value === (string) $value) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What the content of an upload is, whatever the client called it.
+     */
+    private function detectType(mixed $value, int $bytes = 65536): ?string
+    {
+        $content = $this->readUpload($value, $bytes);
+
+        return $content === null ? null : (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
+    }
+
+    private function readUpload(mixed $value, int $bytes): ?string
+    {
+        if (!$value instanceof UploadedFileInterface || $value->getError() !== UPLOAD_ERR_OK) {
+            return null;
+        }
+
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $stream = $value->getStream();
+            $content = $stream->read($bytes);
+            $stream->close();
+
+            return $content;
+        } catch (\RuntimeException) {
+            return null;
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
+     * "dimensions:min_width=100,max_height=2000".
+     *
+     * @param list<string> $parameters
+     */
+    private function hasDimensions(mixed $value, array $parameters): bool
+    {
+        // The size of an image is in its header.
+        $content = $this->readUpload($value, 1048576);
+        $size = $content === null ? false : @getimagesizefromstring($content);
+
+        if ($size === false) {
+            return false;
+        }
+
+        foreach ($parameters as $parameter) {
+            [$name, $limit] = array_pad(explode('=', $parameter, 2), 2, '');
+            $actual = str_ends_with($name, 'height') ? $size[1] : $size[0];
+
+            $holds = match (true) {
+                $name === 'width', $name === 'height' => $actual === (int) $limit,
+                str_starts_with($name, 'min_') => $actual >= (int) $limit,
+                str_starts_with($name, 'max_') => $actual <= (int) $limit,
+                default => throw new \InvalidArgumentException("Unknown dimension [{$name}]."),
+            };
+
+            if (!$holds) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function matchesDateFormat(mixed $value, string $format): bool
@@ -915,6 +1088,13 @@ class Validator
             $replace[':other'] = $this->attributes[$parameters[0] ?? ''] ?? str_replace('_', ' ', $parameters[0] ?? '');
         } elseif (in_array($rule, ['in', 'not_in', 'mimes'], true)) {
             $replace[':values'] = implode(', ', $parameters);
+        } elseif (in_array($rule, ['after', 'before', 'after_or_equal', 'before_or_equal', 'date_equals'], true)) {
+            $other = $parameters[0] ?? '';
+            $replace[':date'] = $this->attributes[$other] ?? str_replace('_', ' ', $other);
+        } elseif (in_array($rule, ['starts_with', 'ends_with', 'mimetypes'], true)) {
+            $replace[':values'] = implode(', ', $parameters);
+        } elseif ($rule === 'decimal') {
+            $replace[':decimal'] = implode('-', $parameters);
         } elseif ($rule === 'date_format') {
             $replace[':format'] = $parameters[0] ?? '';
         }

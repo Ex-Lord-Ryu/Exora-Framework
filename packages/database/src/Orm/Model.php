@@ -150,6 +150,14 @@ abstract class Model implements ArrayAccess, JsonSerializable
         return $model;
     }
 
+    /**
+     * The column a route parameter is looked up in: show(Car $car).
+     */
+    public function getRouteKeyName(): string
+    {
+        return $this->getKeyName();
+    }
+
     public static function find(int|string $id, string $column = 'id'): ?static
     {
         $model = static::query()->where($column, '=', $id)->first();
