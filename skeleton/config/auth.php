@@ -11,6 +11,8 @@ return [
     // Wrong passwords allowed for one account in 15 minutes, from any address. 0 = off.
     'account_attempts' => 20,
     'remember_days' => 30,
+    // How long the "confirm" middleware trusts a password entered again.
+    'confirm_minutes' => 15,
     'reset_minutes' => 60,
     // Minimum "forgot password" response time; raise it if your SMTP is slower.
     'reset_response_seconds' => (float) env('RESET_RESPONSE_SECONDS', 2),

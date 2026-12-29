@@ -1,5 +1,31 @@
 # Upgrade
 
+## Dari 1.9.1 ke 1.10.0
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Berlaku otomatis: session berakhir 7 hari setelah login (ubah lewat
+`session.absolute_lifetime`), dan `make:crud` / `make:admin` berikutnya memakai
+format angka serta tanggal yang baru.
+
+Berkas aplikasi tidak diperbarui Composer. Untuk memakai fitur barunya di proyek
+lama, salin dari Exora-Skeleton:
+
+- Token berizin: `database/migrations/2026_12_29_000010_create_api_tokens_table.php`,
+  lalu `php exora migrate`.
+- Middleware `ability`, `confirm`, `signed`: alias di `bootstrap/http.php`.
+- Konfirmasi password: `ConfirmPasswordController`, `views/auth/confirm.exo.php`,
+  dua route `/confirm-password`, dan teksnya di `lang/`.
+- Batas per akun dan tutup pendaftaran: `LoginController`,
+  `PasswordResetController`, `routes/auth.php`, `config/auth.php`.
+- Pemberitahuan ganti email: `app/Support/EmailChangedMail.php` dan
+  `ProfileController`.
+- `.htaccess` di akar proyek, dan `script-src` di `config/security.php` (hapus
+  bila halaman Anda memakai skrip inline atau CDN).
+
 ## Dari 1.9.0 ke 1.9.1 (perbaikan keamanan)
 
 ```

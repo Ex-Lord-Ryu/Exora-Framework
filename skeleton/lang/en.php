@@ -2,6 +2,9 @@
 
 // English is the language of the keys; change a value here to reword it.
 return [
+    'Confirm your password' => 'Confirm your password',
+    'Enter your password again to continue.' => 'Enter your password again to continue.',
+    'Continue' => 'Continue',
     'The email address of your account was changed to :email.' => 'The email address of your account was changed to :email.',
     'If this was not you, contact the site administrator at once.' => 'If this was not you, contact the site administrator at once.',
     'Your email address was changed' => 'Your email address was changed',

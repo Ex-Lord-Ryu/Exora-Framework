@@ -5,6 +5,7 @@
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SecurityController;
 use App\Http\Controllers\Account\TwoFactorController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -50,6 +51,8 @@ Route::group(['middleware' => ['auth', 'verified']], function (): void {
 Route::group(['middleware' => ['auth']], function (): void {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::post('/email/verify', [EmailVerificationController::class, 'resend']);
+    Route::get('/confirm-password', [ConfirmPasswordController::class, 'show']);
+    Route::post('/confirm-password', [ConfirmPasswordController::class, 'store']);
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::post('/profile', [ProfileController::class, 'update']);
     Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');

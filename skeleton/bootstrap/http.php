@@ -1,10 +1,13 @@
 <?php
 
 use Exora\Auth\Middleware\Authenticate;
+use Exora\Auth\Middleware\ConfirmPassword;
 use Exora\Auth\Middleware\EnsureUserIsAdmin;
 use Exora\Auth\Middleware\EnsureEmailIsVerified;
+use Exora\Auth\Middleware\EnsureTokenCan;
 use Exora\Auth\Middleware\RedirectIfAuthenticated;
 use Exora\Core\Application;
+use Exora\Http\Middleware\ValidateSignature;
 use Exora\Http\HttpKernel;
 use Exora\Http\Router\Router;
 use Exora\Session\Middleware\StartSession;
@@ -33,7 +36,10 @@ return static function (Application $app): HttpKernel {
 
     $kernel->aliasMiddleware([
         'admin' => EnsureUserIsAdmin::class,
+        'ability' => EnsureTokenCan::class,
         'auth' => Authenticate::class,
+        'confirm' => ConfirmPassword::class,
+        'signed' => ValidateSignature::class,
         'guest' => RedirectIfAuthenticated::class,
         'verified' => EnsureEmailIsVerified::class,
     ]);

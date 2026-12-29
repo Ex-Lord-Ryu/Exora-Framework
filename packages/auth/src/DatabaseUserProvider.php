@@ -98,6 +98,8 @@ class DatabaseUserProvider implements UserProvider
         $this->connection->table($this->table)
             ->where('id', '=', $user->getAuthIdentifier())
             ->update($values);
+
+        (new ApiTokens($this->connection))->revokeAll($user->getAuthIdentifier());
     }
 
     public function retrieveByToken(string $token): ?Authenticatable

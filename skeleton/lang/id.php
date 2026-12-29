@@ -2,6 +2,9 @@
 
 // English text => Indonesian. An empty value shows the English text.
 return [
+    'Confirm your password' => 'Konfirmasi password',
+    'Enter your password again to continue.' => 'Masukkan lagi password Anda untuk melanjutkan.',
+    'Continue' => 'Lanjutkan',
     'The email address of your account was changed to :email.' => 'Alamat email akun Anda diganti menjadi :email.',
     'If this was not you, contact the site administrator at once.' => 'Jika bukan Anda yang melakukannya, segera hubungi admin situs.',
     'Your email address was changed' => 'Alamat email Anda diganti',

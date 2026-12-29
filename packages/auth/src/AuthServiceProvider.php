@@ -59,6 +59,16 @@ class AuthServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(ApiTokens::class, function (Application $app): ApiTokens {
+            $manager = $app->make(DatabaseManager::class);
+
+            if (!$manager instanceof DatabaseManager) {
+                throw new \RuntimeException('DatabaseManager is not available. Register DatabaseServiceProvider.');
+            }
+
+            return new ApiTokens($manager->connection());
+        });
+
         $this->app->singleton(PasswordResetTokens::class, function (Application $app): PasswordResetTokens {
             $manager = $app->make(DatabaseManager::class);
 
