@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Support\ActivityLog;
 use App\Support\DeleteAccount;
 use Exora\Auth\Authenticatable;
+use Exora\Auth\Permissions;
 use Exora\Auth\TwoFactor;
 use Exora\Auth\UserProvider;
 use Exora\Database\DB;
@@ -19,7 +20,7 @@ use Exora\View\View;
  */
 class UserController
 {
-    public function index(Request $request): View
+    public function index(Request $request, Permissions $permissions): View
     {
         $search = trim((string) $request->query('q', ''));
         $query = DB::table((string) config('auth.table', 'users'))->orderBy('id', 'desc');
@@ -33,14 +34,17 @@ class UserController
         return view('admin.users.index', [
             'users' => $query->paginate(15),
             'search' => $search,
+            'roles' => $permissions->roles(),
             'self' => $request->getAttribute('user')->getAuthIdentifier(),
         ]);
     }
 
-    public function role(Request $request, UserProvider $users, int $id): Response
+    public function role(Request $request, UserProvider $users, Permissions $permissions, int $id): Response
     {
         $user = $this->other($request, $users, $id);
-        $role = $request->input('role') === 'admin' ? 'admin' : 'user';
+        // Only a role that exists (php exora role:grant).
+        $role = (string) $request->input('role');
+        $role = in_array($role, $permissions->roles(), true) ? $role : 'user';
 
         DB::table((string) config('auth.table', 'users'))->where('id', '=', $id)->update(['role' => $role]);
         ActivityLog::record($user->getAuthIdentifier(), 'role', null);

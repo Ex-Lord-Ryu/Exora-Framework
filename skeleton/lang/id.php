@@ -240,4 +240,5 @@ return [
     'In this project' => 'Di proyek ini',
     'Delete :name?' => 'Hapus :name?',
     'This cannot be undone.' => 'Tidak bisa dikembalikan.',
+    'Save' => 'Simpan',
 ];

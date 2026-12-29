@@ -31,5 +31,7 @@ return [
         ],
     ],
 
-    'strict_mode' => false,
+    // On your own machine a relation loaded row by row is an error, so it is
+    // found early: load it with with('name'). Never strict in production.
+    'strict_mode' => env('APP_ENV', 'production') === 'local',
 ];

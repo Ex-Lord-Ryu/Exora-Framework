@@ -598,8 +598,13 @@ class Builder
         return $values;
     }
 
-    public function whereColumn(string $first, string $operator, string $second, string $boolean = 'and'): static
+    public function whereColumn(string $first, string $operator, ?string $second = null, string $boolean = 'and'): static
     {
+        // whereColumn('paid', 'total') compares for equality.
+        if ($second === null) {
+            [$operator, $second] = ['=', $operator];
+        }
+
         $this->assertColumn($first);
         $this->assertColumn($second);
         $this->assertOperator($operator);

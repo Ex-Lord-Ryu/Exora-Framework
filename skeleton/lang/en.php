@@ -240,4 +240,5 @@ return [
     'In this project' => 'In this project',
     'Delete :name?' => 'Delete :name?',
     'This cannot be undone.' => 'This cannot be undone.',
+    'Save' => 'Save',
 ];
