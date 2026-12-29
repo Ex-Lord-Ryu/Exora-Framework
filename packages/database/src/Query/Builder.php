@@ -23,6 +23,9 @@ class Builder
 
     public bool $distinct = false;
 
+    /** Whether "from" is a subquery already written as SQL. */
+    public bool $rawFrom = false;
+
     /** @var list<array{table: string, alias?: string|null, first: string, operator: string, second: string, type: string}> */
     public array $joins = [];
 
@@ -35,7 +38,7 @@ class Builder
     /** @var list<array{column: string|Expression, operator: string, value: mixed, boolean: string}> */
     public array $havings = [];
 
-    /** @var list<array{column: string, direction: string}> */
+    /** @var list<array{column: string|Expression, direction: string}> */
     public array $orders = [];
 
     /**
@@ -55,6 +58,7 @@ class Builder
     /** @var array<string, list<mixed>> */
     public array $bindings = [
         'select' => [],
+        'from' => [],
         'join' => [],
         'where' => [],
         'groupBy' => [],
@@ -702,6 +706,108 @@ class Builder
         return $this;
     }
 
+    /**
+     * SQL as written; never put input into it, pass it as bindings.
+     *
+     * @param list<mixed> $bindings
+     */
+    public function orderByRaw(string $sql, array $bindings = []): static
+    {
+        $this->orders[] = ['column' => new Expression($sql), 'direction' => ''];
+        $this->addBindings('order', $bindings);
+
+        return $this;
+    }
+
+    /**
+     * @param list<mixed> $bindings
+     */
+    public function havingRaw(string $sql, array $bindings = [], string $boolean = 'and'): static
+    {
+        $this->havings[] = ['column' => new Expression($sql), 'operator' => '', 'value' => null, 'boolean' => $boolean];
+        $this->addBindings('having', $bindings);
+
+        return $this;
+    }
+
+    /**
+     * A subquery as one column.
+     *
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function selectSub(Closure|Builder $query, string $as): static
+    {
+        $sub = $this->subquery($query);
+        $this->grammar->assertIdentifier($as);
+        $this->columns ??= ['*'];
+
+        return $this->selectRaw('(' . $sub->toSql() . ') as ' . $this->grammar->wrap($as), $sub->getBindings());
+    }
+
+    /**
+     * Select from the rows of a subquery.
+     *
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    public function fromSub(Closure|Builder $query, string $as): static
+    {
+        $sub = $this->subquery($query);
+        $this->grammar->assertIdentifier($as);
+        $this->from = '(' . $sub->toSql() . ') as ' . $this->grammar->wrap($as);
+        $this->rawFrom = true;
+        $this->bindings['from'] = $sub->getBindings();
+
+        return $this;
+    }
+
+    /**
+     * @param Closure(Builder): mixed|Builder $query
+     */
+    private function subquery(Closure|Builder $query): Builder
+    {
+        if ($query instanceof Builder) {
+            return $query;
+        }
+
+        $sub = new self($this->connection, $this->grammar);
+        $query($sub);
+
+        return $sub;
+    }
+
+    /**
+     * The day of a date or time column: whereDate('created_at', '2026-01-31').
+     */
+    public function whereDate(string $column, mixed $operator, mixed $value = null, string $boolean = 'and'): static
+    {
+        return $this->whereDatePart('date', $column, func_num_args() === 2 ? '=' : (string) $operator, func_num_args() === 2 ? $operator : $value, $boolean);
+    }
+
+    public function whereMonth(string $column, mixed $operator, mixed $value = null, string $boolean = 'and'): static
+    {
+        return $this->whereDatePart('month', $column, func_num_args() === 2 ? '=' : (string) $operator, (int) (func_num_args() === 2 ? $operator : $value), $boolean);
+    }
+
+    public function whereYear(string $column, mixed $operator, mixed $value = null, string $boolean = 'and'): static
+    {
+        return $this->whereDatePart('year', $column, func_num_args() === 2 ? '=' : (string) $operator, (int) (func_num_args() === 2 ? $operator : $value), $boolean);
+    }
+
+    private function whereDatePart(string $part, string $column, string $operator, mixed $value, string $boolean): static
+    {
+        $this->assertColumn($column);
+        $this->assertOperator($operator);
+
+        if ($value instanceof \DateTimeInterface) {
+            $value = $value->format('Y-m-d');
+        }
+
+        $this->wheres[] = ['type' => 'DatePart', 'part' => $part, 'column' => $column, 'operator' => $operator, 'value' => $value, 'boolean' => $boolean];
+        $this->addBinding('where', $value);
+
+        return $this;
+    }
+
     public function orderByDesc(string $column): static
     {
         return $this->orderBy($column, 'desc');
@@ -886,7 +992,7 @@ class Builder
             // The selected columns are not part of an aggregate, nor are their bindings.
             $bindings = [];
 
-            foreach (['join', 'where', 'groupBy', 'having'] as $type) {
+            foreach (['from', 'join', 'where', 'groupBy', 'having'] as $type) {
                 array_push($bindings, ...$this->bindings[$type]);
             }
         }
@@ -1110,7 +1216,7 @@ class Builder
     {
         $bindings = [];
 
-        foreach (['select', 'join', 'where', 'groupBy', 'having', 'union', 'order'] as $type) {
+        foreach (['select', 'from', 'join', 'where', 'groupBy', 'having', 'union', 'order'] as $type) {
             foreach ($this->bindings[$type] as $binding) {
                 $bindings[] = $binding;
             }

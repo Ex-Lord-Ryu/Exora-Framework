@@ -49,4 +49,13 @@ class MySqlGrammar extends Grammar
     {
         return $skipLocked ? 'for update skip locked' : 'for update';
     }
+
+    protected function datePart(string $part, string $column): string
+    {
+        return match ($part) {
+            'month' => "month({$column})",
+            'year' => "year({$column})",
+            default => "date({$column})",
+        };
+    }
 }

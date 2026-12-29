@@ -22,6 +22,9 @@ use JsonSerializable;
  * Active Record model.
  *
  * @implements ArrayAccess<string, mixed>
+ * @method static static firstOrNew(array<string, mixed> $attributes, array<string, mixed> $values = [])
+ * @method static static firstOrCreate(array<string, mixed> $attributes, array<string, mixed> $values = [])
+ * @method static static updateOrCreate(array<string, mixed> $attributes, array<string, mixed> $values = [])
  * @phpstan-consistent-constructor
  */
 abstract class Model implements ArrayAccess, JsonSerializable
@@ -58,6 +61,12 @@ abstract class Model implements ArrayAccess, JsonSerializable
 
     /** @var array<string, mixed> */
     protected array $original = [];
+
+    /** @var array<string, mixed> */
+    protected array $changes = [];
+
+    /** @var array<string, class-string<Model>> */
+    private static array $morphMap = [];
 
     /** @var array<string, mixed> */
     protected array $relations = [];
@@ -604,6 +613,82 @@ abstract class Model implements ArrayAccess, JsonSerializable
         return new BelongsToMany($this, $related, $table, $foreignPivotKey, $relatedPivotKey);
     }
 
+    /**
+     * Short names for the *_type column: Model::morphMap(['car' => Car::class]).
+     *
+     * @param array<string, class-string<Model>> $map
+     */
+    public static function morphMap(array $map): void
+    {
+        self::$morphMap = $map + self::$morphMap;
+    }
+
+    /**
+     * @return class-string<Model>|null null for a name that is no model
+     */
+    public static function morphedModel(string $type): ?string
+    {
+        $class = self::$morphMap[$type] ?? $type;
+
+        return is_subclass_of($class, self::class) ? $class : null;
+    }
+
+    public function getMorphClass(): string
+    {
+        $alias = array_search(static::class, self::$morphMap, true);
+
+        return $alias === false ? static::class : (string) $alias;
+    }
+
+    /**
+     * Many records of several kinds of owner, told apart by {name}_type.
+     *
+     * @param class-string<Model> $related
+     */
+    protected function morphMany(string $related, string $name): Relations\MorphMany
+    {
+        return new Relations\MorphMany($this, $related, $name);
+    }
+
+    /**
+     * @param class-string<Model> $related
+     */
+    protected function morphOne(string $related, string $name): Relations\MorphOne
+    {
+        return new Relations\MorphOne($this, $related, $name);
+    }
+
+    /**
+     * The owner named by {name}_type and {name}_id.
+     */
+    protected function morphTo(string $name): Relations\MorphTo
+    {
+        return new Relations\MorphTo($this, $name);
+    }
+
+    /**
+     * Records reached through another model: a branch has many sales through
+     * its cars.
+     *
+     * @param class-string<Model> $related
+     * @param class-string<Model> $through
+     * @param string|null         $firstKey  on $through, pointing here
+     * @param string|null         $secondKey on $related, pointing to $through
+     */
+    protected function hasManyThrough(string $related, string $through, ?string $firstKey = null, ?string $secondKey = null): Relations\HasManyThrough
+    {
+        return new Relations\HasManyThrough($this, $related, $through, $firstKey, $secondKey);
+    }
+
+    /**
+     * @param class-string<Model> $related
+     * @param class-string<Model> $through
+     */
+    protected function hasOneThrough(string $related, string $through, ?string $firstKey = null, ?string $secondKey = null): Relations\HasOneThrough
+    {
+        return new Relations\HasOneThrough($this, $related, $through, $firstKey, $secondKey);
+    }
+
     protected function loadRelationValue(string $key, Relation $relation): mixed
     {
         $context = $this->relationContext;
@@ -770,6 +855,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
         }
 
         $query->where($this->getKeyName(), '=', $this->getKey())->update($dirty);
+        $this->changes = $dirty;
         $this->syncOriginal();
 
         return true;
@@ -817,6 +903,118 @@ abstract class Model implements ArrayAccess, JsonSerializable
         $this->fire('deleted');
 
         return $deleted > 0;
+    }
+
+    public function wasRecentlyCreated(): bool
+    {
+        return $this->wasRecentlyCreated;
+    }
+
+    /**
+     * Add to a column of this record, safely while others do the same.
+     *
+     * @param array<string, mixed> $extra other columns to set
+     */
+    public function increment(string $column, int|float $amount = 1, array $extra = []): bool
+    {
+        if (!$this->exists) {
+            return false;
+        }
+
+        if ($this->usesTimestamps()) {
+            $extra += [$this->getUpdatedAtColumn() => $this->freshTimestampString()];
+        }
+
+        $query = $this->newQuery();
+
+        if ($this->usesSoftDeletes()) {
+            $query->withTrashed();
+        }
+
+        $changed = $query->where($this->getKeyName(), '=', $this->getKey())->getQuery()->increment($column, $amount, $extra);
+
+        $this->attributes[$column] = ($this->attributes[$column] ?? 0) + $amount;
+        $this->attributes = $extra + $this->attributes;
+        $this->changes = [$column => $this->attributes[$column]] + $extra;
+
+        foreach (array_keys($this->changes) as $name) {
+            $this->original[$name] = $this->attributes[$name];
+        }
+
+        return $changed > 0;
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     */
+    public function decrement(string $column, int|float $amount = 1, array $extra = []): bool
+    {
+        return $this->increment($column, -$amount, $extra);
+    }
+
+    /**
+     * Set updated_at to now.
+     */
+    public function touch(): bool
+    {
+        if (!$this->usesTimestamps()) {
+            return false;
+        }
+
+        $this->attributes[$this->getUpdatedAtColumn()] = $this->freshTimestampString();
+
+        return $this->save();
+    }
+
+    /**
+     * An unsaved copy, without key and timestamps.
+     *
+     * @param list<string> $except
+     */
+    public function replicate(array $except = []): static
+    {
+        $skip = [$this->getKeyName(), $this->getCreatedAtColumn(), $this->getUpdatedAtColumn(), ...$except];
+
+        if ($this->usesSoftDeletes()) {
+            $skip[] = $this->getDeletedAtColumn();
+        }
+
+        $copy = new static();
+        $copy->attributes = array_diff_key($this->attributes, array_flip($skip));
+
+        return $copy;
+    }
+
+    /**
+     * What the last save changed.
+     *
+     * @return array<string, mixed>
+     */
+    public function getChanges(): array
+    {
+        return $this->changes;
+    }
+
+    public function wasChanged(?string $key = null): bool
+    {
+        return $key === null ? $this->changes !== [] : array_key_exists($key, $this->changes);
+    }
+
+    public function load(string ...$relations): static
+    {
+        if ($relations !== []) {
+            $this->newQuery()->loadRelations([$this], array_values($relations));
+        }
+
+        return $this;
+    }
+
+    public function loadMissing(string ...$relations): static
+    {
+        return $this->load(...array_values(array_filter(
+            $relations,
+            fn (string $relation): bool => !$this->relationLoaded(explode('.', $relation)[0]),
+        )));
     }
 
     public function refresh(): static
