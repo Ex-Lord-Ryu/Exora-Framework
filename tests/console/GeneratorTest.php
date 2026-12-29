@@ -258,6 +258,10 @@ class GeneratorTest extends TestCase
         $this->assertStringContainsString('{!! $gizmos->links() !!}', $read('resources/views/admin/gizmos/index.exo.php'));
         $this->assertStringContainsString("foreignId('owner_id')->constrained('users')", $read((string) str_replace($this->base . '/', '', (glob($this->base . '/database/migrations/*gizmos*') ?: [''])[0])));
         $this->assertFileExists($this->base . '/tests/Feature/AdminGizmoTest.php');
+        $this->assertStringContainsString('admin/gizmos/options/{field}', $read('routes/admin.php'));
+        $this->assertStringContainsString('use Exora\\Database\\Orm\\Choices;', $read('app/Http/Controllers/Admin/GizmoController.php'));
+        $this->assertStringContainsString('public function options(Request $request, string $field): array', $read('app/Http/Controllers/Admin/GizmoController.php'));
+        $this->assertStringContainsString('data-source="/admin/gizmos/options/owner_id"', $read('resources/views/admin/gizmos/form.exo.php'));
 
         // A model that is already there is kept; its fields come from the table.
         Schema::create('crates', function (\Exora\Database\Schema\Blueprint $table): void {

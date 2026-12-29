@@ -247,5 +247,10 @@ php exora make:admin Car          # model Car sudah ada: kolom dibaca dari tabel
 - `choice:a,b` menjadi pilihan; `branch:belongs` menjadi kolom `branch_id`, relasi
   `branch()`, dan pilihan dari tabel `branches`. `owner:belongs:User` menunjuk
   model lain.
+- Pilihan dari tabel lain hanya memuat 50 baris pertama; kotak pencariannya
+  bertanya ke server (`options()` di controller) berdasarkan kolom `name`,
+  `title`, `label`, atau `code`. Hanya kunci dan label itu yang dikirim. Di
+  halaman sendiri: `Exora\Database\Orm\Choices::for(Branch::class, $search)`.
+  Butuh JavaScript (`public/js/app.js`).
 - Model dan form request yang sudah ada tidak diubah.
 - Controller halaman admin ada di `app/Http/Controllers/Admin/`.

@@ -150,7 +150,7 @@ class %Class%Controller
         return $this->done(__('Deleted.'));
     }
 
-    /**
+%options%    /**
      * Only checked input reaches the database.
      *
      * @return array<string, mixed>
@@ -238,7 +238,7 @@ class %Class%Controller
         return $this->done(__('Deleted.'));
     }
 
-    /**
+%options%    /**
      * Only checked input reaches the database.
      *
      * @return array<string, mixed>
@@ -260,6 +260,31 @@ class %Class%Controller
         return Response::redirect('/%uri%');
     }
 }
+
+PHP;
+    }
+
+    /**
+     * The action behind the search box of a "belongs" field.
+     */
+    public static function optionsAction(): string
+    {
+        return <<<'PHP'
+    /**
+     * Choices for the search box of a list, found by name.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function options(Request $request, string $field): array
+    {
+        $models = [
+            %sources%
+        ];
+        $search = $request->query('q');
+
+        return Choices::for($models[$field] ?? throw new NotFoundHttpException(), is_string($search) ? $search : '');
+    }
+
 
 PHP;
     }

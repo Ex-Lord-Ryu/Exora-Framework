@@ -16,6 +16,8 @@ Periksa bila proyek Anda memakai ini:
   `morphMap`, atau `getChanges` di model kini bentrok. Ganti namanya.
 - Ability yang tidak punya policy dan tidak di-`define` kini dicari di tabel
   `role_permissions` (bila tabelnya ada).
+- Di Windows, `queue:work` menjalankan job yang punya `timeout` di proses
+  terpisah. Job yang melewati batas kini benar-benar dihentikan.
 - `make:admin` menaruh controller di `app/Http/Controllers/Admin/`. Berkas yang
   sudah dibuat sebelumnya tidak dipindah.
 

@@ -18,6 +18,9 @@ class QueueManager
 
     protected JobSerializer $serializer;
 
+    /** @var (callable(Job, int): void)|null */
+    protected $isolate = null;
+
     /**
      * @param array<string, mixed> $config
      */
@@ -38,6 +41,16 @@ class QueueManager
     public function setDriver(QueueDriver $driver): void
     {
         $this->driver = $driver;
+    }
+
+    /**
+     * Run jobs that have a timeout through this, when PHP cannot interrupt them.
+     *
+     * @param (callable(Job, int): void)|null $runner
+     */
+    public function isolateWith(?callable $runner): void
+    {
+        $this->isolate = $runner;
     }
 
     /**
@@ -145,11 +158,17 @@ class QueueManager
     }
 
     /**
-     * Stop a job at its timeout, where PHP has pcntl (Linux and macOS). Windows
-     * has no way to interrupt it: there it is only reported afterwards.
+     * Stop a job at its timeout: with pcntl (Linux and macOS), or else by
+     * running it in a process of its own, when one was given to isolateWith().
      */
     protected function runWithin(Job $job, int $seconds): void
     {
+        if ($seconds > 0 && !function_exists('pcntl_alarm') && $this->isolate !== null) {
+            ($this->isolate)($job, $seconds);
+
+            return;
+        }
+
         if ($seconds <= 0 || !function_exists('pcntl_alarm')) {
             $job->handle();
 

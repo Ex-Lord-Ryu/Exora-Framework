@@ -61,8 +61,57 @@ if [ "$preset" = "auth" ]; then
     php exora make:admin Dealer name:string state:choice:open,closed owner:belongs:User
     php exora make:admin Gadget
     php exora migrate
+    # The search box of a "belongs" list asks the generated page.
+    cat > tests/Feature/ChoicesSearchTest.php <<'PHP'
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class ChoicesSearchTest extends TestCase
+{
+    public function test_an_administrator_searches_the_owners(): void
+    {
+        $this->get('/register');
+        $this->post('/register', ['name' => 'Zed Owner', 'email' => 'zed@example.test', 'password' => 'secret123!', 'password_confirmation' => 'secret123!']);
+        $this->assertSame(403, $this->get('/admin/dealers/options/owner_id?q=zed')->getStatusCode());
+        \Exora\Database\DB::table('users')->update(['role' => 'admin']);
+
+        $found = (string) $this->get('/admin/dealers/options/owner_id?q=zed')->getBody();
+        $this->assertStringContainsString('Zed Owner', $found);
+        $this->assertStringNotContainsString('zed@example.test', $found);
+        $this->assertSame(404, $this->get('/admin/dealers/options/password')->getStatusCode());
+    }
+}
+PHP
     php vendor/bin/phpunit
 fi
+
+# A job that runs too long is stopped, with or without pcntl.
+mkdir -p app/Jobs
+cat > app/Jobs/SlowJob.php <<'PHP'
+<?php
+
+namespace App\Jobs;
+
+use Exora\Queue\Job;
+
+class SlowJob extends Job
+{
+    public int $timeout = 2;
+
+    public function handle(): void
+    {
+        sleep(8);
+        file_put_contents(base_path('storage/slow-job-finished'), 'yes');
+    }
+}
+PHP
+php exora tinker --execute="dispatch(new \\App\\Jobs\\SlowJob())"
+QUEUE_CONNECTION=database php exora queue:work --once
+sleep 8
+test ! -f storage/slow-job-finished
 php exora lang:check
 php exora route:list
 

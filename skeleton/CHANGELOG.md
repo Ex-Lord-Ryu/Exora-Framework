@@ -10,7 +10,7 @@ Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 ### Ditambah
 
 - Tabel `role_permissions` dan pilihan peran di halaman pengguna.
-- Pencarian pada `<select>` panjang dan CSS tautan halaman.
+- Pencarian pada `<select>` panjang (juga ke server) dan CSS tautan halaman.
 - Daftar tabel dan halaman bawaan di `docs/`.
 
 ### Diubah

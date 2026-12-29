@@ -43,6 +43,20 @@ class Compiler
 
     private ?string $path = null;
 
+    /** @var (callable(string, ?string): void)|null */
+    private $unknownHandler = null;
+
+    /**
+     * Told about "@words" that look like a mistyped or unsupported directive and
+     * would be printed as they are. Set while debugging.
+     *
+     * @param callable(string $name, ?string $path): void $handler
+     */
+    public function onUnknownDirective(callable $handler): void
+    {
+        $this->unknownHandler = $handler;
+    }
+
     public function compile(string $template, ?string $path = null): string
     {
         $this->placeholders = [];
@@ -57,6 +71,7 @@ class Compiler
         $template = $this->stripComments($template);
         $template = $this->storePhpBlocks($template);
         $template = $this->storeRawPhp($template);
+        $this->reportUnknownDirectives($template, $path);
         $template = $this->compileComponentTags($template);
         $template = $this->compileStatements($template);
         $template = $this->compileEchoes($template);
@@ -79,6 +94,44 @@ class Compiler
             },
             $template,
         );
+    }
+
+    private function reportUnknownDirectives(string $template, ?string $path): void
+    {
+        if ($this->unknownHandler === null) {
+            return;
+        }
+
+        // "@" means other things inside scripts and styles.
+        $text = (string) preg_replace('#<(script|style)\b.*?</\1>#si', '', $template);
+        preg_match_all('/(?<![\w@.])@([A-Za-z]{2,})\b(?![.-])/', $text, $matches);
+
+        foreach (array_unique($matches[1]) as $name) {
+            if (!$this->isDirective($name) && $this->looksLikeDirective($name)) {
+                ($this->unknownHandler)($name, $path);
+            }
+        }
+    }
+
+    private function looksLikeDirective(string $name): bool
+    {
+        // Known from other template engines, and not supported here.
+        if (in_array($name, ['env', 'production', 'class', 'style', 'session', 'includeWhen', 'includeUnless', 'includeFirst', 'each', 'prepend', 'endprepend', 'pushOnce', 'use', 'inject', 'dd', 'dump', 'lang', 'choice', 'fragment', 'aware', 'props'], true)) {
+            return true;
+        }
+
+        $lower = strtolower($name);
+
+        foreach ([...self::BUILTIN_DIRECTIVES, ...array_keys($this->directives)] as $known) {
+            $known = (string) $known;
+
+            // A difference in capitals, or one letter in a word long enough to tell.
+            if ($lower === strtolower($known) || (strlen($name) >= 4 && levenshtein($lower, strtolower($known)) === 1)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function stripComments(string $template): string

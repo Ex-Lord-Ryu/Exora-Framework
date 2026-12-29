@@ -22,6 +22,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `queue:work --sleep/--tries/--memory` dan `queue:restart`.
 - `make:admin`: model yang sudah ada, field `choice` dan `belongs`.
 - Saran perintah saat salah ketik.
+- Pencarian ke server untuk pilihan `belongs` (`Choices`), 50 baris per muat.
+- Peringatan di mode debug untuk `@direktif` yang tidak dikenal.
 
 ### Diubah
 
@@ -30,7 +32,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ### Diperbaiki
 
-- Timeout job kini menghentikan job (perlu `pcntl`) dan tidak menjalankannya dua kali.
+- Timeout job kini menghentikan job, juga di Windows, sehingga tidak berjalan dua kali.
 - Direktif yang menempel pada blok yang dilindungi kini dikompilasi.
 - `lang:check` bersih setelah `make:crud` dan `make:admin`.
 

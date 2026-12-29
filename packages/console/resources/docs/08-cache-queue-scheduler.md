@@ -130,5 +130,9 @@ saat antrean kosong):
 schtasks /create /tn "Exora worker" /sc minute /tr "C:\php\php.exe C:\app\exora queue:work"
 ```
 
-Batas waktu job (`timeout`) menghentikan job yang sedang berjalan hanya bila
-ekstensi `pcntl` ada (Linux dan macOS).
+Batas waktu job (`timeout`) menghentikan job yang sedang berjalan. Di Linux dan
+macOS lewat `pcntl`. Di Windows, job yang punya batas waktu dijalankan di proses
+PHP terpisah (`queue:run-job`) supaya bisa dimatikan; akibatnya ada tambahan
+waktu sedikit per job, dan perubahan pada properti job di dalam `handle()` tidak
+terlihat oleh `failed()`. `queue:work --in-process` mematikan cara ini, dan
+`timeout = 0` berarti tanpa batas.

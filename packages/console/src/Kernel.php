@@ -67,6 +67,7 @@ use Exora\Queue\Commands\QueueFailedCommand;
 use Exora\Queue\Commands\QueueFlushCommand;
 use Exora\Queue\Commands\QueueRestartCommand;
 use Exora\Queue\Commands\QueueRetryCommand;
+use Exora\Queue\Commands\QueueRunJobCommand;
 use Exora\Queue\Commands\QueueWorkCommand;
 use Exora\Scheduler\Commands\ScheduleListCommand;
 use Exora\Scheduler\Commands\ScheduleRunCommand;
@@ -205,6 +206,7 @@ class Kernel
             new DocsCheckCommand(),
             new QueueWorkCommand(),
             new QueueRestartCommand(),
+            new QueueRunJobCommand(),
             new QueueFailedCommand(),
             new QueueRetryCommand(),
             new QueueFlushCommand(),

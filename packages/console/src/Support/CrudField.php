@@ -190,7 +190,7 @@ class CrudField
     /**
      * The form control, as a piece of a view.
      */
-    public function control(string $variable): string
+    public function control(string $variable, string $uri = ''): string
     {
         $label = "__('" . $this->label() . "')";
         $current = "\${$variable}->{$this->name}";
@@ -212,14 +212,16 @@ EXO;
             } else {
                 $class = $this->relatedClass();
                 $choices = <<<EXO
-            @foreach({$class}::query()->orderBy('id')->get() as \$option)
-                <option value="{{ \$option->id }}" @selected((string) old('{$this->name}', {$current}) === (string) \$option->id)>{{ \$option->name ?? \$option->title ?? \$option->id }}</option>
+            @foreach(\\Exora\\Database\\Orm\\Choices::for({$class}::class, selected: old('{$this->name}', {$current})) as \$option)
+                <option value="{{ \$option['value'] }}" @selected((string) old('{$this->name}', {$current}) === \$option['value'])>{{ \$option['label'] }}</option>
             @endforeach
 EXO;
             }
 
-            // A long list gets a box to search it (public/js/app.js).
-            $search = $this->type === 'belongs' ? ' data-search="{{ __(\'Search\') }}"' : '';
+            // A long list gets a box that searches the table (public/js/app.js).
+            $search = $this->type === 'belongs'
+                ? ' data-search="{{ __(\'Search\') }}" data-source="/' . $uri . '/options/' . $this->name . '"'
+                : '';
 
             return <<<EXO
 <div class="field @if(\$errors->has('{$this->name}')) field--invalid @endif">

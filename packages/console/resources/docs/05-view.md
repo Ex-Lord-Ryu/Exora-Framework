@@ -83,5 +83,9 @@ Buat `resources/views/errors/{status}.exo.php` (mis. `404`) untuk mengganti hala
 <x-alert type="success" :message="$message" />
 ```
 
+Saat `APP_DEBUG=true`, `@kata` yang mirip direktif tetapi tidak dikenal
+(misalnya `@forech`) dicatat sebagai peringatan di log ketika view dikompilasi.
+Tulis `@@kata` bila memang ingin tampil apa adanya.
+
 `<x-alert />` memanggil `resources/views/components/alert.exo.php`. Atribut biasa
 dikirim sebagai teks, yang berawalan `:` sebagai ekspresi PHP.

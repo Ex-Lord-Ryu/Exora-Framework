@@ -196,7 +196,7 @@ class MakeCrudCommand extends Command
             $output->writeln('  ' . $path);
         }
 
-        $this->routes($app->basePath($routes), $names, $api, $public);
+        $this->routes($app->basePath($routes), $names, $api, $public, !$api && $this->options($fields) !== '');
         $output->writeln('  ' . $routes);
 
         if (is_file(RouteCache::path($app->basePath()))) {
@@ -221,6 +221,15 @@ class MakeCrudCommand extends Command
             if ($field->type === 'belongs' && !$exists("app/Models/{$field->related}.php") && $field->related !== 'User') {
                 $output->writeln(Locale::choose("Model {$field->related} belum ada: make:model {$field->related}", "Model {$field->related} is not there yet: make:model {$field->related}"));
             }
+        }
+
+        $script = $app->basePath('public/js/app.js');
+
+        if (!$api && $this->options($fields) !== '' && is_file($script) && !str_contains((string) file_get_contents($script), 'data-source')) {
+            $output->writeln(Locale::choose(
+                'public/js/app.js versi lama: salin dari Exora-Skeleton agar pilihan bisa dicari (tanpa itu hanya 50 pertama yang tampil).',
+                'public/js/app.js is an older one: copy it from Exora-Skeleton to search the lists (without it only the first 50 show).',
+            ));
         }
 
         $output->newLine();
@@ -300,8 +309,9 @@ class MakeCrudCommand extends Command
             ];
             $controller = strtr(
                 $this->admin ? CrudStubs::adminController() : CrudStubs::controller(),
-                $names + $values + ($this->admin ? $this->listing($names, $fields) : []),
+                $names + $values + ['%options%' => $this->options($fields)] + ($this->admin ? $this->listing($names, $fields) : []),
             );
+            $controller = $this->imports($controller);
 
             // Administrator controllers live in their own folder.
             if ($this->admin) {
@@ -316,7 +326,7 @@ class MakeCrudCommand extends Command
                 '%cells%' => $this->lines($fields, static fn (CrudField $f): string => "<td data-label=\"{{ __('{$f->label()}') }}\">" . $f->cell($names['%one%']) . '</td>', 32),
             ]), $names);
             $files["resources/views/{$names['%views%']}/form.exo.php"] = strtr(CrudStubs::form(), $names + $layout + [
-                '%controls%' => str_replace("\n", "\n" . str_repeat(' ', 20), implode("\n", array_map(static fn (CrudField $f): string => $f->control($names['%one%']), $fields))),
+                '%controls%' => str_replace("\n", "\n" . str_repeat(' ', 20), implode("\n", array_map(static fn (CrudField $f): string => $f->control($names['%one%'], $names['%uri%']), $fields))),
             ]);
             $test = $this->admin ? "Admin{$class}Test" : "{$class}Test";
             $files["tests/Feature/{$test}.php"] = str_replace("class {$class}Test ", "class {$test} ", $this->webTest($names, $fields, $public));
@@ -329,6 +339,42 @@ class MakeCrudCommand extends Command
         }
 
         return $files;
+    }
+
+    /**
+     * The options() action, when a list is filled from another table.
+     *
+     * @param list<CrudField> $fields
+     */
+    private function options(array $fields): string
+    {
+        $sources = [];
+
+        foreach ($fields as $field) {
+            if ($field->type === 'belongs') {
+                $sources[] = "'{$field->name}' => {$field->relatedClass()}::class,";
+            }
+        }
+
+        return $sources === [] ? '' : strtr(CrudStubs::optionsAction(), ['%sources%' => implode("\n            ", $sources)]);
+    }
+
+    private function imports(string $controller): string
+    {
+        if (!str_contains($controller, 'public function options(')) {
+            return $controller;
+        }
+
+        // The stubs may have either kind of line ending.
+        $newline = str_contains($controller, "\r\n") ? "\r\n" : "\n";
+
+        foreach (['Exora\\Database\\Orm\\Choices', 'Exora\\Http\\Exception\\NotFoundHttpException', 'Exora\\Http\\Request'] as $class) {
+            if (!str_contains($controller, "use {$class};")) {
+                $controller = str_replace('use Exora\\Http\\Response;', "use {$class};{$newline}use Exora\\Http\\Response;", $controller);
+            }
+        }
+
+        return $controller;
     }
 
     /**
@@ -600,13 +646,18 @@ PHP;
     /**
      * @param array<string, string> $names
      */
-    private function routes(string $path, array $names, bool $api, bool $public): void
+    private function routes(string $path, array $names, bool $api, bool $public, bool $options): void
     {
         $folder = $api ? 'Api\\' : ($this->admin ? 'Admin\\' : '');
         $controller = '\\App\\Http\\Controllers\\' . $folder . $names['%Class%'] . 'Controller::class';
         $uri = ($api ? 'api/' : '') . $names['%uri%'];
-        $options = $api ? '' : ", ['except' => ['show']]";
-        $line = "\\Exora\\Http\\Route::resource('{$uri}', {$controller}{$options});";
+        $resourceOptions = $api ? '' : ", ['except' => ['show']]";
+        $line = "\\Exora\\Http\\Route::resource('{$uri}', {$controller}{$resourceOptions});";
+
+        // Before the resource, so "options" is never taken for an id.
+        if ($options) {
+            $line = "\\Exora\\Http\\Route::get('{$uri}/options/{field}', [{$controller}, 'options']);\n" . ($public ? '' : '    ') . $line;
+        }
 
         if (!$public) {
             $guard = $api ? "'auth:token'" : "'auth'";

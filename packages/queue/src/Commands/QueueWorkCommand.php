@@ -8,6 +8,7 @@ use Exora\Console\Command;
 use Exora\Console\Input;
 use Exora\Console\Output;
 use Exora\Core\Application;
+use Exora\Queue\IsolatedRunner;
 use Exora\Queue\QueueManager;
 
 class QueueWorkCommand extends Command
@@ -16,7 +17,7 @@ class QueueWorkCommand extends Command
 
     protected string $description = 'Process jobs on the queue';
 
-    protected ?array $accepts = ['queue', 'max-jobs', 'once', 'sleep', 'tries', 'memory'];
+    protected ?array $accepts = ['queue', 'max-jobs', 'once', 'sleep', 'tries', 'memory', 'in-process'];
 
     public function handle(Input $input, Output $output): int
     {
@@ -58,6 +59,13 @@ class QueueWorkCommand extends Command
         // Ends the worker so that its supervisor starts a fresh one.
         $stop = fn (): bool => ($memory > 0 && memory_get_usage(true) > $memory * 1048576)
             || $this->restartMark($signal) !== $started;
+
+        // Without pcntl a job can only be ended with a process of its own.
+        $script = $app->basePath('exora');
+
+        if (!function_exists('pcntl_alarm') && !$input->hasOption('in-process') && is_file($script)) {
+            $manager->isolateWith(new IsolatedRunner([PHP_BINARY, $script, 'queue:run-job']));
+        }
 
         $processed = $manager->work($queue, $maxJobs, $once, $sleep, $tries, $stop);
         $output->success("Processed {$processed} job(s).");
