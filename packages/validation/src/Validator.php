@@ -371,6 +371,11 @@ class Validator
         $name = $parts[0];
         $parameters = isset($parts[1]) && $parts[1] !== '' ? array_map('trim', explode(',', $parts[1])) : [];
 
+        // A pattern is one parameter, commas and all: "regex:/^.{2,5}$/".
+        if (str_contains($parts[0], 'regex') && isset($parts[1])) {
+            $parameters = [$parts[1]];
+        }
+
         return [$name, $parameters];
     }
 

@@ -87,4 +87,12 @@ class MoreRulesTest extends TestCase
         $this->assertFalse($passes('aaaaaaaa', 'uncommon_password'));
         $this->assertTrue($passes('kuda-makan-rumput', 'uncommon_password'));
     }
+
+    public function test_a_pattern_may_hold_commas(): void
+    {
+        $passes = static fn (string $value): bool => !(new \Exora\Validation\Validator(['x' => $value], ['x' => 'string|regex:/^[0-9]{2,4}$/']))->fails();
+
+        $this->assertTrue($passes('123'));
+        $this->assertFalse($passes('12345'));
+    }
 }

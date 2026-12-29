@@ -61,6 +61,7 @@
                 @include('components.nav-link', ['href' => '/profile', 'label' => __('Profile'), 'icon' => 'user'])
             @endif
             @include('components.nav-link', ['href' => '/account/security', 'label' => __('Security'), 'icon' => 'shield'])
+            {{-- make:crud and make:admin put one page here --}}
             <button type="button" data-side-open hidden aria-controls="menu-samping" aria-expanded="false">@include('components.icon', ['name' => 'more'])<span>{{ __('More') }}</span></button>
         </nav>
     </div>

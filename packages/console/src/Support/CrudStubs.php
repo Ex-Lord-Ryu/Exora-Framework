@@ -107,14 +107,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\%Class%Request;
 use App\Models\%Class%;
+use Exora\Http\Request;
 use Exora\Http\Response;
 use Exora\View\View;
 
 class %Class%Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('%views%.index', ['%many%' => %Class%::query()%with%->orderBy('id', 'desc')->paginate(15)]);
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
+        // Only these columns: the name goes into the query.
+        $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
+        $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
+        $query = %Class%::query()%with%->orderBy($sort, $direction);
+%search%
+        return view('%views%.index', ['%many%' => $query->paginate(15), 'search' => $search, 'sort' => $sort, 'direction' => $direction]);
     }
 
     public function create(): View
@@ -355,50 +363,6 @@ PHP;
     }
 
     public static function index(): string
-    {
-        return <<<'EXO'
-@extends('%layout%')
-
-@section('title', __('%Titles%'))
-
-@section('content')
-    <div class="%wrapper%">
-        <div class="crud__head">
-            <h2>{{ __('%Titles%') }}</h2>
-            <a class="button button--small" href="/%uri%/create">{{ __('Add') }}</a>
-        </div>
-%status%
-        @if($%many%->total() === 0)
-            <p class="empty">{{ __('No data yet.') }}</p>
-        @else
-            <div class="table table--cards table--actions" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
-                <table>
-                    <thead>
-                        <tr>
-                            %headings%
-                            <th scope="col">{{ __('Actions') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($%many% as $%one%)
-                            <tr>
-                                %cells%
-                                <td data-label="{{ __('Actions') }}"><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            {!! $%many%->links() !!}
-        @endif
-    </div>
-@endsection
-
-EXO;
-    }
-
-    public static function adminIndex(): string
     {
         return <<<'EXO'
 @extends('%layout%')

@@ -10,7 +10,7 @@ namespace Exora\Console\Support;
  */
 class CrudField
 {
-    public const TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'email'];
+    public const TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'email', 'url', 'phone'];
 
     private const RESERVED = ['id', 'created_at', 'updated_at', 'deleted_at'];
 
@@ -131,6 +131,8 @@ class CrudField
             'date' => 'date_format:Y-m-d',
             'datetime' => 'date',
             'email' => 'email|max:255',
+            'url' => 'url|max:255',
+            'phone' => 'string|max:30|regex:/^[0-9+() .-]{5,30}$/',
             'choice' => 'string|in:' . implode(',', $this->options),
             'belongs' => 'integer|exists:' . $this->relatedTable() . ',id',
             default => 'string|max:255',
@@ -180,6 +182,8 @@ class CrudField
             'date' => "2026-01-0{$variant}",
             'datetime' => "2026-01-0{$variant}T08:30",
             'email' => "sample{$variant}@example.test",
+            'url' => "https://example.test/{$variant}",
+            'phone' => "0812000000{$variant}",
             'choice' => $this->options[($variant - 1) % count($this->options)],
             // The test makes two related records first.
             'belongs' => (string) $variant,
@@ -258,6 +262,8 @@ EXO;
             'date' => 'date',
             'datetime' => 'datetime-local',
             'email' => 'email',
+            'url' => 'url',
+            'phone' => 'tel',
             default => 'text',
         };
         $value = $this->type === 'datetime' ? "str_replace(' ', 'T', substr((string) {$current}, 0, 16))" : "(string) {$current}";
@@ -298,6 +304,11 @@ EXO;
             'choice' => "{{ {$value} === null ? '' : __(ucfirst(str_replace(['_', '-'], ' ', (string) {$value}))) }}",
             'boolean' => "{{ {$value} ? __('Yes') : __('No') }}",
             'text' => "{{ mb_strimwidth((string) {$value}, 0, 60, '…') }}",
+            // Small whole numbers stay as they are: a year is not "2.026".
+            'integer' => "{{ abs((int) {$value}) < 10000 ? {$value} : \\Exora\\Core\\Support\\Format::number({$value}) }}",
+            'decimal' => "{{ \\Exora\\Core\\Support\\Format::number({$value}) }}",
+            'date' => "{{ \\Exora\\Core\\Support\\Format::date({$value}) }}",
+            'datetime' => "{{ \\Exora\\Core\\Support\\Format::date({$value}, true) }}",
             default => "{{ {$value} }}",
         };
     }

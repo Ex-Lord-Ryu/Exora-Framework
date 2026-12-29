@@ -264,7 +264,7 @@ class MakeCrudCommand extends Command
 
         if (!$api) {
             $this->styles($app->basePath('public/css/app.css'));
-            $this->menu($app->basePath('resources/views/layouts/panel.exo.php'), $names, $public);
+            $this->menu($app->basePath('resources/views/layouts/panel.exo.php'), $names, $public, $output);
         }
 
         if ($existing) {
@@ -366,7 +366,7 @@ class MakeCrudCommand extends Command
             ];
             $controller = strtr(
                 $this->admin ? CrudStubs::adminController() : CrudStubs::controller(),
-                $names + $values + ['%options%' => $this->options($fields)] + ($this->admin ? $this->listing($names, $fields) : []),
+                $names + $values + ['%options%' => $this->options($fields)] + $this->listing($names, $fields),
             );
             $controller = $this->imports($controller);
 
@@ -376,7 +376,7 @@ class MakeCrudCommand extends Command
             } else {
                 $files["app/Http/Controllers/{$class}Controller.php"] = $controller;
             }
-            $files["resources/views/{$names['%views%']}/index.exo.php"] = strtr(strtr($this->admin ? $this->adminIndex($names, $fields) : CrudStubs::index(), $layout + [
+            $files["resources/views/{$names['%views%']}/index.exo.php"] = strtr(strtr($this->listView($fields), $layout + [
                 // The panel layout shows the message itself.
                 '%status%' => $panel ? '' : "        @if(session('status'))\n            @include('components.alert', ['message' => session('status')])\n        @endif\n",
                 '%headings%' => $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\">{{ __('{$f->label()}') }}</th>", 28),
@@ -520,7 +520,7 @@ class MakeCrudCommand extends Command
     }
 
     /**
-     * The parts of the administrator's list that depend on the fields.
+     * The parts of the list that depend on the fields.
      *
      * @param array<string, string> $names
      * @param list<CrudField>       $fields
@@ -529,7 +529,7 @@ class MakeCrudCommand extends Command
      */
     private function listing(array $names, array $fields): array
     {
-        $text = array_values(array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'choice'], true)));
+        $text = array_values(array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'url', 'phone', 'choice'], true)));
         $search = '';
 
         if ($text !== []) {
@@ -549,15 +549,14 @@ class MakeCrudCommand extends Command
     }
 
     /**
-     * @param array<string, string> $names
-     * @param list<CrudField>       $fields
+     * @param list<CrudField> $fields
      */
-    private function adminIndex(array $names, array $fields): string
+    private function listView(array $fields): string
     {
         $headings = $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
-        $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'choice'], true));
+        $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'url', 'phone', 'choice'], true));
 
-        return strtr(CrudStubs::adminIndex(), [
+        return strtr(CrudStubs::index(), [
             '%searchform%' => $searchable === [] ? '' : CrudStubs::searchForm(),
             '%sortheadings%' => $headings,
         ]);
@@ -589,7 +588,7 @@ class MakeCrudCommand extends Command
     {
         foreach ($fields as $field) {
             $wrong = match ($field->type) {
-                'integer', 'decimal', 'date', 'datetime', 'email', 'boolean' => 'wrong',
+                'integer', 'decimal', 'date', 'datetime', 'email', 'url', 'phone', 'boolean' => 'wrong',
                 default => !$field->nullable ? '' : null,
             };
 
@@ -632,7 +631,7 @@ PHP, $names);
         }
 
         $changed = match ($first->type) {
-            'string', 'text', 'email' => "\$this->assertSame('{$first->sample(2)}', {$names['%Class%']}::findOrFail(\$id)->getAttribute('{$first->name}'));",
+            'string', 'text', 'email', 'url', 'phone' => "\$this->assertSame('{$first->sample(2)}', {$names['%Class%']}::findOrFail(\$id)->getAttribute('{$first->name}'));",
             default => "\$this->assertSame(1, {$names['%Class%']}::query()->count());",
         };
 
@@ -817,7 +816,7 @@ PHP;
      *
      * @param array<string, string> $names
      */
-    private function menu(string $path, array $names, bool $public): void
+    private function menu(string $path, array $names, bool $public, Output $output): void
     {
         if ($public || !is_file($path)) {
             return;
@@ -827,6 +826,30 @@ PHP;
         // The side menu of the signed-in area shows an icon beside each link.
         $icon = $this->admin || str_ends_with($path, 'panel.exo.php') ? ", 'icon' => 'box'" : '';
         $link = "@include('components.nav-link', ['href' => '/{$names['%uri%']}', 'label' => __('{$names['%Titles%']}'){$icon}])";
+        $quick = '{{-- make:crud and make:admin put one page here --}}';
+
+        if (str_contains($code, "'label' => __('{$names['%Titles%']}')")) {
+            $output->writeln(Locale::choose(
+                "Menu sudah punya \"{$names['%Titles%']}\": ganti salah satu labelnya di resources/views/layouts.",
+                "The menu already has \"{$names['%Titles%']}\": rename one of the labels in resources/views/layouts.",
+            ));
+        }
+
+        // Room for one: the first page made. It then needs no place under "More".
+        if (str_contains($code, $quick)) {
+            $entry = $link;
+
+            // Shown only to those who may open it.
+            if ($this->admin) {
+                $newline = str_contains($code, "\r\n") ? "\r\n" : "\n";
+                preg_match('/^([ \t]*)' . preg_quote($quick, '/') . '/m', $code, $match);
+                $indent = $match[1] ?? '';
+                $entry = '@if($admin)' . $newline . $indent . '    ' . $link . $newline . $indent . '@endif';
+            }
+
+            $code = str_replace($quick, $entry, $code);
+            $link = str_replace('])', ", 'tab' => true])", $link);
+        }
 
         if ($this->admin) {
             $code = (string) preg_replace_callback(
