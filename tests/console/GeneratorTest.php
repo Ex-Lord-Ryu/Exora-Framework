@@ -255,7 +255,7 @@ class GeneratorTest extends TestCase
         $this->assertStringContainsString("belongsTo(\\Exora\\Auth\\User::class, 'owner_id')", $read('app/Models/Gizmo.php'));
         $this->assertStringContainsString("->with('owner')", $read('app/Http/Controllers/Admin/GizmoController.php'));
         $this->assertStringContainsString('<option value="sold_out"', $read('resources/views/admin/gizmos/form.exo.php'));
-        $this->assertStringContainsString("{!! \$gizmos->links() !!}", $read('resources/views/admin/gizmos/index.exo.php'));
+        $this->assertStringContainsString('{!! $gizmos->links() !!}', $read('resources/views/admin/gizmos/index.exo.php'));
         $this->assertStringContainsString("foreignId('owner_id')->constrained('users')", $read((string) str_replace($this->base . '/', '', (glob($this->base . '/database/migrations/*gizmos*') ?: [''])[0])));
         $this->assertFileExists($this->base . '/tests/Feature/AdminGizmoTest.php');
 

@@ -4,6 +4,36 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.9.0] - 2026-12-29
+
+### Ditambah
+
+- ORM: scope lokal, `firstOrNew`, `firstOrCreate`, `updateOrCreate`, `increment`, `decrement`, `touch`, `replicate`, `wasChanged`, `getChanges`, `load`, `loadMissing`.
+- Relasi `morphOne`, `morphMany`, `morphTo`, `hasOneThrough`, `hasManyThrough`.
+- Query: `whereDate`, `whereMonth`, `whereYear`, `orderByRaw`, `havingRaw`, `selectSub`, `fromSub`, `whereColumn` dua argumen.
+- Method koleksi dan `links()` pada paginator.
+- Route model binding.
+- Aturan validasi tanggal pembanding, `uuid`, `starts_with`, `ends_with`, `decimal`, `enum`, `bail`, `prohibited`, `lowercase`, `timezone`, `mimetypes`, `dimensions`.
+- Email: lampiran, CC, BCC.
+- Middleware `throttle`.
+- Peran dan izin: tabel `role_permissions` dan perintah `role:grant`, `role:revoke`, `role:list`, `role:assign`.
+- Helper `abort`, `dd`, `dump`, `asset`, `url`, `back`, `trans_choice`, `data_get`, `optional`, `retry`, `tap`, `method_field`, `bcrypt`, `encrypt`, `decrypt`, `report`, `public_path`, `storage_path`.
+- View: `@checked`, `@selected`, `@disabled`, `@readonly`, `@required`, `@once`, dan `<x-nama>`.
+- `queue:work --sleep/--tries/--memory` dan `queue:restart`.
+- `make:admin`: model yang sudah ada, field `choice` dan `belongs`.
+- Saran perintah saat salah ketik.
+
+### Diubah
+
+- Controller `make:admin` dibuat di `app/Http/Controllers/Admin/`.
+- Daftar hasil `make:crud` memakai `links()`.
+
+### Diperbaiki
+
+- Timeout job kini menghentikan job (perlu `pcntl`) dan tidak menjalankannya dua kali.
+- Direktif yang menempel pada blok yang dilindungi kini dikompilasi.
+- `lang:check` bersih setelah `make:crud` dan `make:admin`.
+
 ## [1.8.0] - 2026-12-28
 
 ### Ditambah

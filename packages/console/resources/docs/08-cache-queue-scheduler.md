@@ -92,3 +92,43 @@ redis()->script("return redis.call('GET', KEYS[1])", ['pengunjung']);
 **Proyek yang dibuat sebelum 1.4** tidak punya `config/redis.php` dan pilihan
 `redis` di `config/cache.php`, `queue.php`, dan `session.php`: salin dari
 skeleton 1.4.
+
+## Menjaga worker tetap hidup
+
+`queue:work` berhenti saat antrean kosong. Dengan `--sleep=3` ia menunggu terus;
+pakai itu di bawah pengawas proses. `--tries=3` mengatur jumlah percobaan,
+`--memory=256` (MB) membuat worker berhenti agar dimulai ulang. Setelah deploy
+jalankan `php exora queue:restart`, karena worker masih memegang kode lama.
+
+Linux, Supervisor (`/etc/supervisor/conf.d/exora.conf`):
+
+```
+[program:exora-worker]
+command=php /var/www/app/exora queue:work --sleep=3 --memory=256
+autostart=true
+autorestart=true
+user=www-data
+```
+
+Linux, systemd (`/etc/systemd/system/exora-worker.service`, lalu
+`systemctl enable --now exora-worker`):
+
+```
+[Service]
+User=www-data
+ExecStart=/usr/bin/php /var/www/app/exora queue:work --sleep=3 --memory=256
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Windows, Task Scheduler: jalankan setiap menit tanpa `--sleep` (worker selesai
+saat antrean kosong):
+
+```
+schtasks /create /tn "Exora worker" /sc minute /tr "C:\php\php.exe C:\app\exora queue:work"
+```
+
+Batas waktu job (`timeout`) menghentikan job yang sedang berjalan hanya bila
+ekstensi `pcntl` ada (Linux dan macOS).

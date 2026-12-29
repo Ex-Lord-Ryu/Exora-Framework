@@ -53,3 +53,16 @@ public function store(StorePostRequest $request)
 Pemeriksaan terjadi sebelum controller berjalan. Kalau `authorize()` menjawab
 `false`, hasilnya 403. Kalau isian salah, pengguna kembali ke form dengan pesan
 error (atau 422 untuk JSON). `$request->route('id')` membaca bagian dari alamat.
+
+## Aturan lain
+
+| Aturan | Arti |
+| --- | --- |
+| `after:tanggal`, `before`, `after_or_equal`, `before_or_equal`, `date_equals` | dibandingkan dengan tanggal atau nama field lain |
+| `uuid`, `lowercase`, `timezone` | bentuk teks |
+| `starts_with:a,b`, `ends_with:a,b` | awalan dan akhiran |
+| `decimal:2` atau `decimal:1,3` | jumlah angka di belakang koma |
+| `enum:App\Enums\Status` | nilai backed enum |
+| `prohibited` | harus kosong |
+| `bail` | berhenti pada kesalahan pertama field itu |
+| `mimetypes:application/pdf`, `dimensions:min_width=200,max_height=2000` | berkas upload |

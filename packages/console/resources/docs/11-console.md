@@ -236,3 +236,16 @@ permintaan berbayar** sesuai tarif providermu; jumlah token ditampilkan.
   dalam kode.
 - **Baca perbedaannya sebelum setuju.** Menjalankan test berarti menjalankan
   kode yang baru ditulis AI di komputermu.
+
+## make:crud dan make:admin
+
+```
+php exora make:admin Car name:string price:decimal state:choice:new,sold branch:belongs
+php exora make:admin Car          # model Car sudah ada: kolom dibaca dari tabel
+```
+
+- `choice:a,b` menjadi pilihan; `branch:belongs` menjadi kolom `branch_id`, relasi
+  `branch()`, dan pilihan dari tabel `branches`. `owner:belongs:User` menunjuk
+  model lain.
+- Model dan form request yang sudah ada tidak diubah.
+- Controller halaman admin ada di `app/Http/Controllers/Admin/`.

@@ -69,3 +69,19 @@ Buat `resources/views/errors/{status}.exo.php` (mis. `404`) untuk mengganti hala
 - `html('<b>ok</b>')` — tandai string sebagai HTML aman.
 - `view('name', $data)`, `view()` — factory.
 - `php exora view:clear` menghapus cache kompilasi.
+
+## Atribut form, @once, dan komponen sebagai tag
+
+```
+<option value="new" @selected($car->state === 'new')>
+<input type="checkbox" @checked($car->active) @disabled($locked)>   {{-- juga @readonly, @required --}}
+
+@once
+    <script src="/js/chart.js"></script>
+@endonce
+
+<x-alert type="success" :message="$message" />
+```
+
+`<x-alert />` memanggil `resources/views/components/alert.exo.php`. Atribut biasa
+dikirim sebagai teks, yang berawalan `:` sebagai ekspresi PHP.

@@ -5,6 +5,21 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.9.0] - 2026-12-29
+
+### Ditambah
+
+- Tabel `role_permissions` dan pilihan peran di halaman pengguna.
+- Pencarian pada `<select>` panjang dan CSS tautan halaman.
+- Daftar tabel dan halaman bawaan di `docs/`.
+
+### Diubah
+
+- `strict_mode` aktif bila `APP_ENV=local`: relasi yang belum dimuat menjadi error.
+- Halaman pengguna memakai `links()`.
+
+Membutuhkan `exora/exora` 1.9.
+
 ## [1.8.0] - 2026-12-28
 
 ### Ditambah
@@ -17,10 +32,21 @@ Membutuhkan `exora/exora` 1.8.
 
 ## [1.7.0] - 2026-12-28
 
+### Ditambah
+
+- Test untuk hapus akun, sambungan akun sosial, dan perubahan role.
+
+### Diubah
+
+- Payload tabel `jobs` dan `failed_jobs` memakai `longText`.
+
 ### Diperbaiki
 
-- Admin terakhir tidak bisa menghapus akunnya; memutus akun sosial meminta
-  password; perubahan role tidak lagi mencatat perangkat dan IP admin.
+- Admin terakhir tidak bisa menghapus akunnya selama masih ada pengguna lain.
+- Memutus akun sosial meminta password.
+- Perubahan role tidak lagi mencatat perangkat dan IP admin.
+
+Membutuhkan `exora/exora` 1.7.
 
 ## [1.6.0] - 2026-12-28
 
