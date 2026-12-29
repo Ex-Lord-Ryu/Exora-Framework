@@ -12,7 +12,7 @@ class Redactor
 {
     public const HIDDEN = '(hidden)';
 
-    private const SECRET_KEY = '/pass|secret|key|token|credential|dsn|salt|auth|cookie|user(name)?$|private|webhook|header/i';
+    private const SECRET_KEY = '/pass|secret|key|token|credential|dsn|salt|auth|cookie|user(name)?$|private|webhook|header|sandi|(^|[_-])(pin|otp|api)($|[_-])/i';
 
     /** @var list<string> */
     private array $values = [];
@@ -55,7 +55,11 @@ class Redactor
             // Database errors repeat the value that broke a rule.
             '/(Duplicate entry )\'.*?\'( for key)/',
             '/(Key \([^)]*\)=)\([^)]*\)/',
-        ], ['$1' . self::HIDDEN . '@', self::HIDDEN, self::HIDDEN, "$1'" . self::HIDDEN . "'$2", '$1' . self::HIDDEN], $text);
+            // "password=..." in a log line, long numbers (identity, card), phones.
+            '/\b((?:password|passwd|pwd|pin|otp|sandi|secret|token|api_?key)["\']?\s*[=:]\s*)["\']?[^\s,;&"\']+["\']?/i',
+            '/(?<!\d)\d{12,19}(?!\d)/',
+            '/(?<![\d.])(?:\+62|62|0)8\d{7,11}(?!\d)/',
+        ], ['$1' . self::HIDDEN . '@', self::HIDDEN, self::HIDDEN, "$1'" . self::HIDDEN . "'$2", '$1' . self::HIDDEN, '$1' . self::HIDDEN, self::HIDDEN, self::HIDDEN], $text);
     }
 
     /**
@@ -65,7 +69,7 @@ class Redactor
      *
      * @return array<mixed>
      */
-    public function config(array $values, bool $top = true): array
+    public function config(array $values, bool $top = true, bool $hideText = false): array
     {
         $safe = [];
 
@@ -74,10 +78,11 @@ class Redactor
             $secret = !$top && is_string($key) && preg_match(self::SECRET_KEY, $key) === 1;
 
             if (is_array($value)) {
-                $safe[$key] = $secret ? self::HIDDEN : $this->config($value, false);
+                // Outside services name their secrets as they like: hide all their text.
+                $safe[$key] = $secret ? self::HIDDEN : $this->config($value, false, $hideText || ($top && $key === 'services'));
             } elseif ($value === null || is_bool($value) || $value === '') {
                 $safe[$key] = $value;
-            } elseif ($secret) {
+            } elseif ($secret || $hideText) {
                 $safe[$key] = self::HIDDEN;
             } else {
                 $safe[$key] = is_string($value) ? $this->text($value) : (is_scalar($value) ? $value : get_debug_type($value));

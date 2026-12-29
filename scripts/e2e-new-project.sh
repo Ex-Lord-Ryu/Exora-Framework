@@ -112,7 +112,8 @@ php exora tinker --execute="dispatch(new \\App\\Jobs\\SlowJob())"
 QUEUE_CONNECTION=database php exora queue:work --once
 sleep 8
 test ! -f storage/slow-job-finished
-php exora lang:check
+# Field names the generator does not know are left for a person to translate.
+[ ! -f lang/en.php ] || php exora lang:check en
 php exora route:list
 
 php exora db:backup --keep=3 || [ "${DB:-sqlite}" != "sqlite" ]

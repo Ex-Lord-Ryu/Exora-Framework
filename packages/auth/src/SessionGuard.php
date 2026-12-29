@@ -9,6 +9,8 @@ namespace Exora\Auth;
  */
 class SessionGuard
 {
+    private static ?string $decoy = null;
+
     protected const SESSION_KEY = '_auth_id';
 
     /** Fingerprint of the password this session was opened with. */
@@ -147,7 +149,18 @@ class SessionGuard
     {
         $user = $this->provider->retrieveByCredentials($credentials);
 
-        if ($user === null || !$this->provider->validateCredentials($user, $credentials)) {
+        if ($user === null) {
+            // Same work as for a wrong password, so the time does not tell
+            // which addresses have an account.
+            if (is_string($credentials['password'] ?? null)) {
+                // @phpstan-ignore staticMethod.resultUnused (only the time matters)
+                Hash::check($credentials['password'], self::$decoy ??= Hash::make(bin2hex(random_bytes(16))));
+            }
+
+            return null;
+        }
+
+        if (!$this->provider->validateCredentials($user, $credentials)) {
             return null;
         }
 

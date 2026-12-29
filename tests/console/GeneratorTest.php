@@ -263,6 +263,11 @@ class GeneratorTest extends TestCase
         $this->assertStringContainsString('public function options(Request $request, string $field): array', $read('app/Http/Controllers/Admin/GizmoController.php'));
         $this->assertStringContainsString('data-source="/admin/gizmos/options/owner_id"', $read('resources/views/admin/gizmos/form.exo.php'));
 
+        // Ordinary pages must not list every account.
+        [$code, $output] = $this->make(new MakeCrudCommand(), 'Errand', 'owner:belongs:User');
+        $this->assertSame(1, $code, $output);
+        $this->assertFileDoesNotExist($this->base . '/app/Models/Errand.php');
+
         // A model that is already there is kept; its fields come from the table.
         Schema::create('crates', function (\Exora\Database\Schema\Blueprint $table): void {
             $table->id();

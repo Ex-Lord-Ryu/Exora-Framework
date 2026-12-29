@@ -64,5 +64,7 @@ error (atau 422 untuk JSON). `$request->route('id')` membaca bagian dari alamat.
 | `decimal:2` atau `decimal:1,3` | jumlah angka di belakang koma |
 | `enum:App\Enums\Status` | nilai backed enum |
 | `prohibited` | harus kosong |
+| `url` | hanya `http` dan `https`; `url:ftp,https` untuk skema lain |
+| `uncommon_password` | menolak password yang paling sering ditebak |
 | `bail` | berhenti pada kesalahan pertama field itu |
 | `mimetypes:application/pdf`, `dimensions:min_width=200,max_height=2000` | berkas upload |

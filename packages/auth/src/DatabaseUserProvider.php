@@ -88,9 +88,16 @@ class DatabaseUserProvider implements UserProvider
      */
     public function updatePassword(Authenticatable $user, #[\SensitiveParameter] string $password): void
     {
+        $values = ['password' => Hash::make($password), 'updated_at' => date('Y-m-d H:i:s')];
+
+        // Whoever holds a leaked API token must lose it too.
+        if ($this->connection->getSchemaBuilder()->hasColumn($this->table, 'api_token')) {
+            $values['api_token'] = null;
+        }
+
         $this->connection->table($this->table)
             ->where('id', '=', $user->getAuthIdentifier())
-            ->update(['password' => Hash::make($password), 'updated_at' => date('Y-m-d H:i:s')]);
+            ->update($values);
     }
 
     public function retrieveByToken(string $token): ?Authenticatable

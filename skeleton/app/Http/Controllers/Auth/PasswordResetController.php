@@ -71,7 +71,7 @@ class PasswordResetController extends AuthController
             [
                 'token' => 'required|string',
                 'email' => 'required|email',
-                'password' => 'required|string|min:8|max:200|confirmed',
+                'password' => 'required|string|min:8|max:200|confirmed|uncommon_password',
             ],
         );
 

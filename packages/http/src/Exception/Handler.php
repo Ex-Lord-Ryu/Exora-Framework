@@ -97,16 +97,14 @@ class Handler
                 $oldInput = $request instanceof \Exora\Http\Request ? $request->all() : [];
                 // Secrets must not be written to the session store.
                 unset($oldInput['_token'], $oldInput['_method']);
-                $oldInput = array_filter(
-                    $oldInput,
-                    static fn (int|string $key): bool => !str_contains(strtolower((string) $key), 'password'),
-                    ARRAY_FILTER_USE_KEY,
-                );
+                $extra = Application::getInstance()?->config('app.dont_flash', []);
+                $oldInput = $this->withoutSecrets($oldInput, array_values(array_map('strval', (array) $extra)));
                 $session->flashErrors($e->getErrors(), $oldInput);
                 $session->save();
 
-                $target = $request->getHeaderLine('Referer');
-                $target = $target !== '' ? $target : '/';
+                // The Referer is the sender's to write: only back to this site.
+                $referer = $request->getHeaderLine('Referer');
+                $target = \Exora\Http\Redirector::isLocal($referer, $request) ? $referer : '/';
 
                 return Response::redirect($target, 302, ['Set-Cookie' => $session->cookieHeader()]);
             }
@@ -261,5 +259,32 @@ class Handler
         $contentType = strtolower($request->getHeaderLine('Content-Type'));
 
         return str_contains($contentType, '/json') || str_contains($contentType, '+json');
+    }
+
+    /**
+     * Old input without passwords, PINs, card numbers, and tokens, however deep.
+     * "app.dont_flash" adds names of your own.
+     *
+     * @param array<array-key, mixed> $input
+     * @param list<string>            $extra
+     *
+     * @return array<array-key, mixed>
+     */
+    private function withoutSecrets(array $input, array $extra): array
+    {
+        $clean = [];
+
+        foreach ($input as $key => $value) {
+            $name = strtolower((string) $key);
+
+            if (preg_match('/passw|passwd|secret|token|sandi|card_?number|credit_?card|cvv|cvc|(^|[_-])(pin|otp)($|[_-])/', $name) === 1
+                || in_array($name, array_map('strtolower', $extra), true)) {
+                continue;
+            }
+
+            $clean[$key] = is_array($value) ? $this->withoutSecrets($value, $extra) : $value;
+        }
+
+        return $clean;
     }
 }

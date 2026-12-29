@@ -17,6 +17,7 @@ return [
     'array' => 'The :attribute field must be an array.',
     'email' => 'The :attribute field must be a valid email address.',
     'url' => 'The :attribute field must be a valid URL.',
+    'uncommon_password' => 'This :attribute is too easy to guess. Choose another one.',
     'ip' => 'The :attribute field must be a valid IP address.',
     'json' => 'The :attribute field must be a valid JSON string.',
     'date' => 'The :attribute field must be a valid date.',

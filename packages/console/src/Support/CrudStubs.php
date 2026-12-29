@@ -371,7 +371,7 @@ PHP;
         @if($%many%->total() === 0)
             <p class="empty">{{ __('No data yet.') }}</p>
         @else
-            <div class="table table--cards" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+            <div class="table table--cards table--actions" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
                 <table>
                     <thead>
                         <tr>
@@ -420,7 +420,7 @@ EXO;
         @if($%many%->total() === 0)
             <p class="empty">{{ $search === '' ? __('No data yet.') : __('Nothing found.') }}</p>
         @else
-            <div class="table table--cards" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
+            <div class="table table--cards table--actions" tabindex="0" role="region" aria-label="{{ __('%Titles%') }}">
                 <table>
                     <thead data-label="{{ __('Sort by') }}">
                         <tr>
@@ -617,6 +617,7 @@ PHP;
 .pagination__link { min-width: 2.25rem; padding: 0.35rem 0.7rem; text-align: center; color: inherit; text-decoration: none; border: 1px solid var(--line); border-radius: var(--radius); }
 .pagination__link--current { color: var(--bg); background: var(--ink); border-color: var(--ink); }
 .pagination__gap { padding: 0.35rem 0.25rem; color: var(--muted); }
+@media (min-width: 48rem) { .table--actions tr > :last-child { position: sticky; right: 0; background: var(--bg); box-shadow: -1px 0 0 var(--line); } }
 
 CSS;
     }

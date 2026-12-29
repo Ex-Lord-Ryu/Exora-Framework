@@ -30,7 +30,7 @@ class RegisterController extends AuthController
             [
                 'name' => 'required|string|max:100',
                 'email' => 'required|email|max:255|unique:users,email',
-                'password' => 'required|string|min:8|max:200|confirmed',
+                'password' => 'required|string|min:8|max:200|confirmed|uncommon_password',
             ],
             [],
             ['name' => __('name')],

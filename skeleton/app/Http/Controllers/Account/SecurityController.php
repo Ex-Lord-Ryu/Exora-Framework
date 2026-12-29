@@ -37,7 +37,7 @@ class SecurityController extends AccountController
                 'password' => $request->input('password'),
                 'password_confirmation' => $request->input('password_confirmation'),
             ],
-            ['password' => 'required|string|min:8|max:200|confirmed'],
+            ['password' => 'required|string|min:8|max:200|confirmed|uncommon_password'],
         );
 
         $this->replaceHash($request, (string) $data['password']);
