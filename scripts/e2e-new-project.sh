@@ -55,6 +55,15 @@ php exora make:crud Gadget name:string note:text? stock:integer price:decimal? l
     made:date? seen:datetime? contact:email? $public
 php exora migrate
 php vendor/bin/phpunit
+
+# Administrator pages: choices, a relation, and a model that is already there.
+if [ "$preset" = "auth" ]; then
+    php exora make:admin Dealer name:string state:choice:open,closed owner:belongs:User
+    php exora make:admin Gadget
+    php exora migrate
+    php vendor/bin/phpunit
+fi
+php exora lang:check
 php exora route:list
 
 php exora db:backup --keep=3 || [ "${DB:-sqlite}" != "sqlite" ]

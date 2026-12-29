@@ -187,7 +187,6 @@ return [
     'Pages' => 'Pages',
     'Previous' => 'Previous',
     'Next' => 'Next',
-    'Page :page of :last' => 'Page :page of :last',
     'Saved.' => 'Saved.',
     'Deleted.' => 'Deleted.',
     'Continue with :service' => 'Continue with :service',

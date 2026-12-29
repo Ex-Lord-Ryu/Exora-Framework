@@ -23,7 +23,7 @@ class MakeCrudCommand extends Command
 {
     protected string $name = 'make:crud';
 
-    protected string $description = 'Create model, migration, controller, pages, routes, and test (--api, --public)';
+    protected string $description = 'Create model, migration, controller, pages, routes, and test: Car name:string price:integer (--api, --public)';
 
     protected ?array $accepts = ['api', 'public'];
 
@@ -48,6 +48,8 @@ class MakeCrudCommand extends Command
         'Search' => 'Cari',
         'Sort by' => 'Urutkan',
         'Nothing found.' => 'Tidak ditemukan.',
+        'Name' => 'Nama',
+        'Description' => 'Deskripsi',
     ];
 
     /**
@@ -58,7 +60,7 @@ class MakeCrudCommand extends Command
     {
         if ($admin) {
             $this->name = 'make:admin';
-            $this->description = 'Create administrator pages for a model: list with search and sorting, add, change, delete';
+            $this->description = 'Administrator pages for a model, new or existing: Car [name:string status:choice:new,sold owner:belongs:User]';
         }
     }
 
@@ -74,17 +76,34 @@ class MakeCrudCommand extends Command
             return 1;
         }
 
-        $definitions = array_slice($input->arguments(), 1) ?: ['name:string', 'description:text?'];
+        $app = app();
+        $exists = static fn (string $path): bool => is_file($app->basePath($path));
+        $given = array_slice($input->arguments(), 1);
+        // make:admin also works for a model that is already there.
+        $existing = $this->admin && $exists("app/Models/{$class}.php");
+        $definitions = $given;
+
+        if ($definitions === [] && $existing) {
+            $definitions = $this->fromDatabase($class);
+
+            if ($definitions === []) {
+                $output->error(Locale::choose(
+                    "Model {$class} sudah ada tetapi tabelnya belum: jalankan migrate dulu, atau sebutkan kolomnya.",
+                    "Model {$class} exists but its table does not: run migrate first, or list the fields.",
+                ));
+
+                return 1;
+            }
+        }
+
         $fields = [];
 
-        foreach ($definitions as $definition) {
+        foreach ($definitions ?: ['name:string', 'description:text?'] as $definition) {
             $field = CrudField::parse($definition);
             $fields[$field->name] = $field;
         }
 
         $fields = array_values($fields);
-        $app = app();
-        $exists = static fn (string $path): bool => is_file($app->basePath($path));
 
         $api = $input->hasOption('api') || !$exists('resources/views/layouts/base.exo.php');
         $public = $input->hasOption('public');
@@ -133,6 +152,19 @@ class MakeCrudCommand extends Command
         $routes = $this->admin ? 'routes/admin.php' : ($api ? 'routes/api.php' : 'routes/web.php');
         $files = $this->files($names, $fields, $api, $public);
         $migrations = glob($app->basePath("database/migrations/*_create_{$table}_table.php")) ?: [];
+        $makeMigration = true;
+
+        if ($existing) {
+            // What is already there is used as it is.
+            $makeMigration = $migrations === [] && !$this->tableExists($table);
+            $migrations = [];
+            unset($files["app/Models/{$class}.php"]);
+
+            if ($exists("app/Http/Requests/{$class}Request.php")) {
+                unset($files["app/Http/Requests/{$class}Request.php"]);
+            }
+        }
+
         $taken = [...array_filter(array_keys($files), $exists), ...$migrations];
 
         if (!$exists($routes)) {
@@ -152,10 +184,12 @@ class MakeCrudCommand extends Command
             return 1;
         }
 
-        $migration = 'database/migrations/' . date('Y_m_d_His') . "_create_{$table}_table.php";
-        $files[$migration] = StrictTypes::apply(strtr(CrudStubs::migration(), $names + [
-            '%columns%' => $this->lines($fields, static fn (CrudField $f): string => $f->column(), 12),
-        ]));
+        if ($makeMigration) {
+            $migration = 'database/migrations/' . date('Y_m_d_His') . "_create_{$table}_table.php";
+            $files[$migration] = StrictTypes::apply(strtr(CrudStubs::migration(), $names + [
+                '%columns%' => $this->lines($fields, static fn (CrudField $f): string => $f->column(), 12),
+            ]));
+        }
 
         foreach ($files as $path => $content) {
             FileWriter::write($app->basePath($path), $content);
@@ -169,11 +203,24 @@ class MakeCrudCommand extends Command
             unlink(RouteCache::path($app->basePath()));
             $output->writeln(Locale::choose('Cache route dihapus; jalankan route:cache lagi bila perlu.', 'Route cache removed; run route:cache again if you need it.'));
         }
-        $this->translate(array_keys($files), $fields, $names);
+        $this->translate($files, $fields, $names);
 
         if (!$api) {
             $this->styles($app->basePath('public/css/app.css'));
             $this->menu($app->basePath('resources/views/layouts/panel.exo.php'), $names, $public);
+        }
+
+        if ($existing) {
+            $output->writeln(Locale::choose(
+                "Model {$class} dipakai apa adanya. Pastikan \$fillable memuat: ",
+                "Model {$class} is used as it is. Make sure \$fillable has: ",
+            ) . implode(', ', array_map(static fn (CrudField $f): string => $f->name, $fields)));
+        }
+
+        foreach ($fields as $field) {
+            if ($field->type === 'belongs' && !$exists("app/Models/{$field->related}.php") && $field->related !== 'User') {
+                $output->writeln(Locale::choose("Model {$field->related} belum ada: make:model {$field->related}", "Model {$field->related} is not there yet: make:model {$field->related}"));
+            }
         }
 
         $output->newLine();
@@ -221,6 +268,7 @@ class MakeCrudCommand extends Command
             "app/Models/{$class}.php" => strtr(CrudStubs::model(), $names + [
                 '%fillable%' => implode(', ', array_map(static fn (CrudField $f): string => "'{$f->name}'", $fields)),
                 '%casts%' => implode(', ', $casts),
+                '%relations%' => $this->relations($fields),
             ]),
             "app/Http/Requests/{$class}Request.php" => strtr(CrudStubs::request(), $names + [
                 '%rules%' => $this->lines($fields, static fn (CrudField $f): string => "'{$f->name}' => '{$f->rules()}',", 12),
@@ -228,6 +276,18 @@ class MakeCrudCommand extends Command
             ]),
         ];
         $values = ['%values%' => $this->lines($fields, static fn (CrudField $f): string => $f->value(), 12)];
+
+        $model = 'App\\Models\\' . $class;
+        $existing = $this->admin && is_file(app()->basePath("app/Models/{$class}.php"));
+        $with = [];
+
+        foreach ($fields as $field) {
+            if (!$api && $field->type === 'belongs' && (!$existing || method_exists($model, $field->relation()))) {
+                $with[] = "'{$field->relation()}'";
+            }
+        }
+
+        $values['%with%'] = $with === [] ? '' : '->with(' . implode(', ', $with) . ')';
 
         if ($api) {
             $files["app/Http/Controllers/Api/{$class}Controller.php"] = strtr(CrudStubs::apiController(), $names + $values);
@@ -238,10 +298,17 @@ class MakeCrudCommand extends Command
                 '%layout%' => $panel ? 'layouts.panel' : 'layouts.public',
                 '%wrapper%' => $panel ? 'panel__page' : 'container page',
             ];
-            $files["app/Http/Controllers/{$class}Controller.php"] = strtr(
+            $controller = strtr(
                 $this->admin ? CrudStubs::adminController() : CrudStubs::controller(),
                 $names + $values + ($this->admin ? $this->listing($names, $fields) : []),
             );
+
+            // Administrator controllers live in their own folder.
+            if ($this->admin) {
+                $files["app/Http/Controllers/Admin/{$class}Controller.php"] = str_replace('namespace App\\Http\\Controllers;', 'namespace App\\Http\\Controllers\\Admin;', $controller);
+            } else {
+                $files["app/Http/Controllers/{$class}Controller.php"] = $controller;
+            }
             $files["resources/views/{$names['%views%']}/index.exo.php"] = strtr(strtr($this->admin ? $this->adminIndex($names, $fields) : CrudStubs::index(), $layout + [
                 // The panel layout shows the message itself.
                 '%status%' => $panel ? '' : "        @if(session('status'))\n            @include('components.alert', ['message' => session('status')])\n        @endif\n",
@@ -251,7 +318,8 @@ class MakeCrudCommand extends Command
             $files["resources/views/{$names['%views%']}/form.exo.php"] = strtr(CrudStubs::form(), $names + $layout + [
                 '%controls%' => str_replace("\n", "\n" . str_repeat(' ', 20), implode("\n", array_map(static fn (CrudField $f): string => $f->control($names['%one%']), $fields))),
             ]);
-            $files["tests/Feature/{$class}Test.php"] = $this->webTest($names, $fields, $public);
+            $test = $this->admin ? "Admin{$class}Test" : "{$class}Test";
+            $files["tests/Feature/{$test}.php"] = str_replace("class {$class}Test ", "class {$test} ", $this->webTest($names, $fields, $public));
         }
 
         foreach ($files as $path => $content) {
@@ -264,6 +332,91 @@ class MakeCrudCommand extends Command
     }
 
     /**
+     * @param list<CrudField> $fields
+     */
+    private function relations(array $fields): string
+    {
+        $code = '';
+
+        foreach ($fields as $field) {
+            if ($field->type === 'belongs') {
+                $related = $field->relatedClass();
+                $code .= "\n    public function {$field->relation()}(): \\Exora\\Database\\Orm\\Relations\\BelongsTo\n    {\n"
+                    . "        return \$this->belongsTo({$related}::class, '{$field->name}');\n    }\n";
+            }
+        }
+
+        return $code;
+    }
+
+    private function tableExists(string $table): bool
+    {
+        try {
+            return \Exora\Database\DB::connection()->getSchemaBuilder()->hasTable($table);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Field definitions read from the table of an existing model.
+     *
+     * @return list<string>
+     */
+    private function fromDatabase(string $class): array
+    {
+        $model = "App\\Models\\{$class}";
+        $instance = class_exists($model) ? new $model() : null;
+        $instance = $instance instanceof \Exora\Database\Orm\Model ? $instance : null;
+        $table = $instance?->getTable() ?? Str::plural(Str::snake($class));
+
+        if (!$this->tableExists($table)) {
+            return [];
+        }
+
+        $schema = \Exora\Database\DB::connection()->getSchemaBuilder();
+        $foreign = array_column($schema->getForeignKeys($table), 'on', 'column');
+        $definitions = [];
+        // An existing form request knows more than the column types do.
+        $request = app()->basePath("app/Http/Requests/{$class}Request.php");
+        $rules = is_file($request) ? (string) file_get_contents($request) : '';
+
+        foreach ($schema->getColumns($table) as $column) {
+            $name = (string) $column['name'];
+            $type = strtolower((string) $column['type']);
+
+            if (in_array($name, ['id', 'created_at', 'updated_at', 'deleted_at'], true) || preg_match('/^[a-z][a-z0-9_]*$/', $name) !== 1) {
+                continue;
+            }
+
+            $kind = match (true) {
+                isset($foreign[$name]) && str_ends_with($name, '_id') => 'belongs:' . ($foreign[$name] === 'users' ? 'User' : Str::studly(Str::singular((string) $foreign[$name]))),
+                // SQLite stores a boolean as a number; the model may know better.
+                $instance?->hasCast($name, 'boolean') === true, str_contains($type, 'bool'), $type === 'tinyint(1)' => 'boolean',
+                str_contains($type, 'int') => 'integer',
+                str_contains($type, 'decimal') || str_contains($type, 'numeric') || str_contains($type, 'double') || str_contains($type, 'float') => 'decimal',
+                str_contains($type, 'timestamp') || str_contains($type, 'datetime') => 'datetime',
+                $type === 'date' => 'date',
+                str_contains($type, 'text') => 'text',
+                str_contains($name, 'email') => 'email',
+                default => 'string',
+            };
+
+            $rule = preg_match("/'{$name}'\s*=>\s*'([^']*)'/", $rules, $match) === 1 ? $match[1] : '';
+
+            if ($kind === 'string' && preg_match('/(^|\|)email(\||$)/', $rule) === 1) {
+                $kind = 'email';
+            } elseif ($kind === 'string' && preg_match('/(^|\|)in:([A-Za-z0-9_,-]+)/', $rule, $in) === 1) {
+                $kind = 'choice:' . $in[2];
+            }
+
+            $definitions[] = $name . ':' . $kind . ($column['nullable'] ? '?' : '');
+        }
+
+        return $definitions;
+    }
+
+    /**
      * The parts of the administrator's list that depend on the fields.
      *
      * @param array<string, string> $names
@@ -273,7 +426,7 @@ class MakeCrudCommand extends Command
      */
     private function listing(array $names, array $fields): array
     {
-        $text = array_values(array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email'], true)));
+        $text = array_values(array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'choice'], true)));
         $search = '';
 
         if ($text !== []) {
@@ -299,7 +452,7 @@ class MakeCrudCommand extends Command
     private function adminIndex(array $names, array $fields): string
     {
         $headings = $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
-        $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email'], true));
+        $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'choice'], true));
 
         return strtr(CrudStubs::adminIndex(), [
             '%searchform%' => $searchable === [] ? '' : CrudStubs::searchForm(),
@@ -366,6 +519,15 @@ PHP, $names);
 
         $signIn = $public ? '' : "\$this->get('/register');\n        \$this->post('/register', ['name' => 'Test', 'email' => 'test@example.test', 'password' => 'secret123!', 'password_confirmation' => 'secret123!']);\n        ";
         $first = $fields[0];
+        $helper = '';
+
+        foreach ($fields as $field) {
+            if ($field->type === 'belongs') {
+                $signIn .= "\$this->related('{$field->relatedTable()}');\n        ";
+                $helper = CrudStubs::relatedHelper();
+            }
+        }
+
         $changed = match ($first->type) {
             'string', 'text', 'email' => "\$this->assertSame('{$first->sample(2)}', {$names['%Class%']}::findOrFail(\$id)->getAttribute('{$first->name}'));",
             default => "\$this->assertSame(1, {$names['%Class%']}::query()->count());",
@@ -386,6 +548,7 @@ PHP, $names);
         }
 
         return strtr(CrudStubs::test(), $names + [
+            '%helper%' => $helper,
             '%guest%' => $guest,
             '%sign_in%' => $signIn,
             '%first%' => $this->input($fields, 1),
@@ -439,7 +602,8 @@ PHP;
      */
     private function routes(string $path, array $names, bool $api, bool $public): void
     {
-        $controller = '\\App\\Http\\Controllers\\' . ($api ? 'Api\\' : '') . $names['%Class%'] . 'Controller::class';
+        $folder = $api ? 'Api\\' : ($this->admin ? 'Admin\\' : '');
+        $controller = '\\App\\Http\\Controllers\\' . $folder . $names['%Class%'] . 'Controller::class';
         $uri = ($api ? 'api/' : '') . $names['%uri%'];
         $options = $api ? '' : ", ['except' => ['show']]";
         $line = "\\Exora\\Http\\Route::resource('{$uri}', {$controller}{$options});";
@@ -469,7 +633,7 @@ PHP;
     /**
      * Add the new lines to every lang file, keeping what is there.
      *
-     * @param list<string>          $files
+     * @param array<string, string> $files  path => content
      * @param list<CrudField>       $fields
      * @param array<string, string> $names
      */
@@ -477,10 +641,19 @@ PHP;
     {
         $catalog = new Catalog(app()->basePath());
         $keys = [$names['%Title%'], $names['%Titles%'], ...array_map(static fn (CrudField $f): string => $f->label(), $fields)];
-        $words = array_keys(self::INDONESIAN);
-        // Only the administrator's list has a search box.
-        $words = $this->admin ? $words : array_diff($words, ['Search', 'Nothing found.']);
-        $keys = array_values(array_unique([...$keys, ...$words]));
+        $options = [];
+
+        foreach ($fields as $field) {
+            array_push($options, ...array_map(CrudField::optionLabel(...), $field->options));
+        }
+
+        // Only what the new files really say, so lang:check stays quiet.
+        $code = implode("\n", $files);
+        $links = str_contains($code, '->links()') ? ['Previous', 'Next', 'Pages'] : [];
+        $keys = array_values(array_filter(
+            array_unique([...$keys, ...$options, ...array_keys(self::INDONESIAN)]),
+            static fn (string $key): bool => in_array($key, $links, true) || str_contains($code, "__('" . str_replace("'", "\\'", $key) . "'"),
+        ));
 
         foreach ($catalog->locales() as $locale) {
             $lines = $catalog->read($locale);
@@ -491,7 +664,8 @@ PHP;
                     // Empty shows the English text until someone translates it.
                     $lines[$key] = match ($locale) {
                         'en' => $key,
-                        'id' => self::INDONESIAN[$key] ?? '',
+                        // A name with no known word stays as it is.
+                        'id' => self::INDONESIAN[$key] ?? $key,
                         default => '',
                     };
                     $added++;
@@ -506,8 +680,18 @@ PHP;
 
     private function styles(string $path): void
     {
-        if (is_file($path) && !str_contains((string) file_get_contents($path), '.crud__head')) {
+        if (!is_file($path)) {
+            return;
+        }
+
+        $css = (string) file_get_contents($path);
+
+        if (!str_contains($css, '.crud__head')) {
             file_put_contents($path, CrudStubs::css(), FILE_APPEND);
+        }
+
+        if (!str_contains($css, '.pagination')) {
+            file_put_contents($path, "\n" . CrudStubs::paginationCss(), FILE_APPEND);
         }
     }
 

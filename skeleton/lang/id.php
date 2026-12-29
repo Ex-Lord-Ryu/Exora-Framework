@@ -187,7 +187,6 @@ return [
     'Pages' => 'Halaman',
     'Previous' => 'Sebelumnya',
     'Next' => 'Berikutnya',
-    'Page :page of :last' => 'Halaman :page dari :last',
     'Saved.' => 'Tersimpan.',
     'Deleted.' => 'Terhapus.',
     'Continue with :service' => 'Lanjutkan dengan :service',

@@ -229,7 +229,37 @@
         if (dialog.hasAttribute('data-modal-show')) { dialog.showModal(); }
     }
 
+    // A long <select data-search="..."> gets a box that narrows its options.
+    function searchSelect(select) {
+        if (select.options.length <= 10) { return; }
+
+        var all = Array.prototype.slice.call(select.options);
+        var box = document.createElement('input');
+        box.type = 'search';
+        box.className = 'select-search';
+        box.placeholder = select.getAttribute('data-search');
+        box.setAttribute('aria-label', box.placeholder);
+        box.addEventListener('input', function () {
+            var wanted = box.value.toLowerCase();
+            var chosen = select.value;
+
+            while (select.firstChild) { select.removeChild(select.firstChild); }
+            all.forEach(function (option) {
+                if (option.value === '' || option.value === chosen || option.text.toLowerCase().indexOf(wanted) !== -1) {
+                    select.appendChild(option);
+                }
+            });
+            select.value = chosen;
+        });
+        // Enter would send the form halfway through.
+        box.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { event.preventDefault(); select.focus(); }
+        });
+        select.closest('.field').insertBefore(box, select.parentNode);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('select[data-search]').forEach(searchSelect);
         document.querySelectorAll('[data-side-open]').forEach(sideMenu);
         document.querySelectorAll('[data-side-collapse]').forEach(collapse);
         document.querySelectorAll('[data-toast]').forEach(toast);

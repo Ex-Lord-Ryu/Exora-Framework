@@ -63,17 +63,7 @@
                 </table>
             </div>
 
-            @if($users->lastPage() > 1)
-                <nav class="pager" aria-label="{{ __('Pages') }}">
-                    @if($users->currentPage() > 1)
-                        <a class="button button--secondary button--small" href="/admin/users?{{ http_build_query(['q' => $search, 'page' => $users->currentPage() - 1]) }}">{{ __('Previous') }}</a>
-                    @endif
-                    <span class="muted">{{ __('Page :page of :last', ['page' => $users->currentPage(), 'last' => $users->lastPage()]) }}</span>
-                    @if($users->hasMorePages())
-                        <a class="button button--secondary button--small" href="/admin/users?{{ http_build_query(['q' => $search, 'page' => $users->currentPage() + 1]) }}">{{ __('Next') }}</a>
-                    @endif
-                </nav>
-            @endif
+            {!! $users->links() !!}
         @endif
     </div>
 @endsection

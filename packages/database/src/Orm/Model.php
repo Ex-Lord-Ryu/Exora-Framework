@@ -354,6 +354,13 @@ abstract class Model implements ArrayAccess, JsonSerializable
         return $model;
     }
 
+    public function hasCast(string $key, string $type): bool
+    {
+        $casts = $this->meta()['casts'];
+
+        return is_array($casts) && ($casts[$key] ?? null) === $type;
+    }
+
     public function exists(): bool
     {
         return $this->exists;
