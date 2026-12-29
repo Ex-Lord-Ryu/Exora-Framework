@@ -43,12 +43,12 @@ class ProxyAndRedirectTest extends TestCase
         return $result;
     }
 
-    public function test_nothing_changes_without_a_list(): void
+    public function test_forwarded_headers_are_ignored_without_a_list(): void
     {
         $request = $this->through($this->request('203.0.113.9', ['X-Forwarded-For' => '1.2.3.4', 'X-Forwarded-Proto' => 'https']), '');
 
         $this->assertSame('203.0.113.9', $request->ip());
-        $this->assertTrue($request->secure());
+        $this->assertFalse($request->secure());
     }
 
     public function test_a_stranger_cannot_forward_anything(): void

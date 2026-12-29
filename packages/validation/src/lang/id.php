@@ -17,6 +17,7 @@ return [
     'array' => 'Kolom :attribute harus berupa array.',
     'email' => 'Kolom :attribute harus berupa alamat email yang valid.',
     'url' => 'Kolom :attribute harus berupa URL yang valid.',
+    'uncommon_password' => 'Kolom :attribute terlalu mudah ditebak. Pilih yang lain.',
     'ip' => 'Kolom :attribute harus berupa alamat IP yang valid.',
     'json' => 'Kolom :attribute harus berupa string JSON yang valid.',
     'date' => 'Kolom :attribute harus berupa tanggal yang valid.',

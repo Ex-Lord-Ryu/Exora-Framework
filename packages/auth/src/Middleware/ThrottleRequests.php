@@ -60,12 +60,18 @@ class ThrottleRequests
         return $request->getMethod() . ' ' . $path;
     }
 
+    /**
+     * The signed-in account when "auth" ran first, else the address. Nothing the
+     * sender can make up: a random Authorization header must not reset the count.
+     */
     private function caller(ServerRequestInterface $request): string
     {
-        $authorization = $request->getHeaderLine('Authorization');
+        $user = $request->getAttribute('user');
 
-        // A made-up token must not give a fresh count, so the address stays in.
-        return ($request->getAttribute('client_ip') ?? $request->getServerParams()['REMOTE_ADDR'] ?? '')
-            . ($authorization === '' ? '' : '|' . sha1($authorization));
+        if ($user instanceof \Exora\Auth\Authenticatable) {
+            return 'user|' . $user->getAuthIdentifier();
+        }
+
+        return 'ip|' . ($request->getAttribute('client_ip') ?? $request->getServerParams()['REMOTE_ADDR'] ?? '');
     }
 }

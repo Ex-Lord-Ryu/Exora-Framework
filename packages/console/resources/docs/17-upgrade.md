@@ -1,5 +1,28 @@
 # Upgrade
 
+## Dari 1.9.0 ke 1.9.1 (perbaikan keamanan)
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Periksa bila proyek Anda memakai ini:
+
+- **Di belakang proxy atau load balancer** (Nginx di depan, Cloudflare, dan
+  sejenisnya): isi `TRUSTED_PROXIES` di `.env`. Tanpa itu `X-Forwarded-Proto`
+  kini diabaikan, sehingga aplikasi menganggap koneksinya HTTP.
+- Token API mati saat password diganti atau direset, dan saat "keluar dari
+  perangkat lain". Buat token baru setelahnya.
+- Aturan `url` menolak skema selain `http` dan `https`.
+- Route `throttle` tidak lagi memisahkan hitungan per header `Authorization`.
+  Taruh `auth:token` sebelum `throttle` agar dihitung per akun.
+- `make:crud` menolak `belongs:User`; pakai `make:admin`.
+
+Berkas aplikasi tidak ikut diperbarui oleh Composer. Untuk proyek lama,
+tambahkan `|uncommon_password` pada aturan password di `RegisterController`,
+`PasswordResetController`, dan `SecurityController`.
+
 ## Dari 1.8.0 ke 1.9.0
 
 ```

@@ -71,4 +71,20 @@ class MoreRulesTest extends TestCase
         $this->assertFalse(Validator::make(['photo' => $file], ['photo' => 'dimensions:min_width=100'])->passes());
         unlink($path);
     }
+
+    public function test_only_web_addresses_and_uncommon_passwords(): void
+    {
+        $passes = static fn (mixed $value, string $rule): bool => !(new \Exora\Validation\Validator(['x' => $value], ['x' => $rule]))->fails();
+
+        $this->assertTrue($passes('https://exora.test/a', 'url'));
+        $this->assertTrue($passes('ftp://files.test', 'url:ftp'));
+
+        foreach (['javascript://alert(1)%0Aalert(2)', 'file:///etc/passwd', 'ftp://x.test'] as $address) {
+            $this->assertFalse($passes($address, 'url'), $address);
+        }
+
+        $this->assertFalse($passes('Password123', 'uncommon_password'));
+        $this->assertFalse($passes('aaaaaaaa', 'uncommon_password'));
+        $this->assertTrue($passes('kuda-makan-rumput', 'uncommon_password'));
+    }
 }

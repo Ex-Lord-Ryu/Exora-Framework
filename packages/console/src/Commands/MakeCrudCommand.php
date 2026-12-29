@@ -50,6 +50,53 @@ class MakeCrudCommand extends Command
         'Nothing found.' => 'Tidak ditemukan.',
         'Name' => 'Nama',
         'Description' => 'Deskripsi',
+        'Price' => 'Harga',
+        'Weight' => 'Berat',
+        'Active' => 'Aktif',
+        'Owner' => 'Pemilik',
+        'Title' => 'Judul',
+        'Code' => 'Kode',
+        'Stock' => 'Stok',
+        'Quantity' => 'Jumlah',
+        'Amount' => 'Nominal',
+        'Total' => 'Total',
+        'Date' => 'Tanggal',
+        'Status' => 'Status',
+        'State' => 'Keadaan',
+        'Note' => 'Catatan',
+        'Notes' => 'Catatan',
+        'Email' => 'Email',
+        'Phone' => 'Telepon',
+        'Address' => 'Alamat',
+        'City' => 'Kota',
+        'Category' => 'Kategori',
+        'Type' => 'Jenis',
+        'Brand' => 'Merek',
+        'Color' => 'Warna',
+        'Size' => 'Ukuran',
+        'Photo' => 'Foto',
+        'Image' => 'Gambar',
+        'Year' => 'Tahun',
+        'Month' => 'Bulan',
+        'Branch' => 'Cabang',
+        'Customer' => 'Pelanggan',
+        'Supplier' => 'Pemasok',
+        'Product' => 'Produk',
+        'Products' => 'Produk',
+        'User' => 'Pengguna',
+        'Users' => 'Pengguna',
+        'Content' => 'Isi',
+        'Author' => 'Penulis',
+        'Published' => 'Terbit',
+        'Contact' => 'Kontak',
+        'Birthday' => 'Tanggal lahir',
+        'New' => 'Baru',
+        'Sold' => 'Terjual',
+        'Open' => 'Buka',
+        'Closed' => 'Tutup',
+        'Draft' => 'Draf',
+        'Paid' => 'Lunas',
+        'Pending' => 'Menunggu',
     ];
 
     /**
@@ -123,6 +170,16 @@ class MakeCrudCommand extends Command
             $output->error(Locale::choose(
                 'Proyek ini tidak punya login, jadi siapa pun bisa mengubah datanya. Tambahkan --public kalau memang itu maunya.',
                 'This project has no login, so anyone could change the data. Add --public if that is what you want.',
+            ));
+
+            return 1;
+        }
+
+        // Such a list would show the name of every account to anyone signed in.
+        if (!$this->admin && !$api && array_filter($fields, static fn (CrudField $f): bool => $f->type === 'belongs' && $f->related === 'User')) {
+            $output->error(Locale::choose(
+                'belongs:User hanya untuk make:admin: di halaman biasa, semua pengguna akan melihat nama semua akun.',
+                'belongs:User is for make:admin only: on ordinary pages every user would see the name of every account.',
             ));
 
             return 1;
@@ -203,7 +260,7 @@ class MakeCrudCommand extends Command
             unlink(RouteCache::path($app->basePath()));
             $output->writeln(Locale::choose('Cache route dihapus; jalankan route:cache lagi bila perlu.', 'Route cache removed; run route:cache again if you need it.'));
         }
-        $this->translate($files, $fields, $names);
+        $this->translate($files, $fields, $names, $output);
 
         if (!$api) {
             $this->styles($app->basePath('public/css/app.css'));
@@ -688,7 +745,7 @@ PHP;
      * @param list<CrudField>       $fields
      * @param array<string, string> $names
      */
-    private function translate(array $files, array $fields, array $names): void
+    private function translate(array $files, array $fields, array $names, Output $output): void
     {
         $catalog = new Catalog(app()->basePath());
         $keys = [$names['%Title%'], $names['%Titles%'], ...array_map(static fn (CrudField $f): string => $f->label(), $fields)];
@@ -715,8 +772,8 @@ PHP;
                     // Empty shows the English text until someone translates it.
                     $lines[$key] = match ($locale) {
                         'en' => $key,
-                        // A name with no known word stays as it is.
-                        'id' => self::INDONESIAN[$key] ?? $key,
+                        // Unknown words stay empty, so lang:check asks for them.
+                        'id' => self::INDONESIAN[$key] ?? '',
                         default => '',
                     };
                     $added++;
@@ -725,6 +782,15 @@ PHP;
 
             if ($added > 0) {
                 $catalog->write($locale, $lines);
+            }
+
+            $untranslated = array_values(array_filter($keys, static fn (string $key): bool => ($lines[$key] ?? '') === ''));
+
+            if ($locale === 'id' && $untranslated !== []) {
+                $output->writeln(Locale::choose(
+                    'Belum diterjemahkan, isi di lang/id.php: ',
+                    'Not translated yet, fill them in lang/id.php: ',
+                ) . implode(', ', $untranslated));
             }
         }
     }

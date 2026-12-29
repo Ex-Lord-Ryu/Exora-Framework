@@ -493,3 +493,5 @@ main { flex: 1; }
 .pagination__gap { padding: 0.35rem 0.25rem; color: var(--muted); }
 .field__control select { flex: 1; min-width: 0; padding: 0.55rem 0.9rem; font: inherit; color: inherit; background: var(--bg); border: 0; border-radius: var(--radius); outline: 0; }
 .select-search { display: block; width: 100%; margin-bottom: 0.4rem; padding: 0.4rem 0.9rem; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+/* The actions of a wide table stay in view while it scrolls. */
+@media (min-width: 48rem) { .table--actions tr > :last-child { position: sticky; right: 0; background: var(--bg); box-shadow: -1px 0 0 var(--line); } }

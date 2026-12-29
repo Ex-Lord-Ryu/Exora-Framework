@@ -220,6 +220,14 @@ Route::group(['middleware' => ['throttle:60,1']], function (): void {   // 60 ka
 });
 ```
 
+Hitungan `throttle` berdasarkan alamat IP, atau akun bila middleware `auth`
+dijalankan lebih dulu. Header buatan pengirim tidak memengaruhinya.
+
+Mengganti password (`updatePassword`) juga mematikan token API akun itu.
+
+Setelah validasi gagal, isian lama disimpan tanpa password, PIN, OTP, token, dan
+nomor kartu. Tambahkan nama lain lewat `app.dont_flash` di `config/app.php`.
+
 ## Peran dan izin
 
 Satu akun punya satu peran (`users.role`). Izin per peran disimpan di tabel

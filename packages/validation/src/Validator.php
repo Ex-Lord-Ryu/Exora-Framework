@@ -402,7 +402,8 @@ class Validator
             'boolean' => in_array($value, [true, false, 0, 1, '0', '1'], true),
             'array' => is_array($value),
             'email' => is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL) !== false,
-            'url' => is_string($value) && filter_var($value, FILTER_VALIDATE_URL) !== false,
+            'url' => $this->isWebUrl($value, $parameters),
+            'uncommon_password' => is_string($value) && !CommonPasswords::has($value),
             'ip' => is_string($value) && filter_var($value, FILTER_VALIDATE_IP) !== false,
             'json' => $this->isJsonString($value),
             'date' => $this->isDate($value),
@@ -519,6 +520,19 @@ class Validator
         }
 
         return true;
+    }
+
+    /**
+     * http and https, unless the rule names others: "url:ftp,https". A
+     * "javascript:" address in a link would run as script.
+     *
+     * @param list<string> $schemes
+     */
+    private function isWebUrl(mixed $value, array $schemes): bool
+    {
+        return is_string($value)
+            && filter_var($value, FILTER_VALIDATE_URL) !== false
+            && in_array(strtolower((string) parse_url($value, PHP_URL_SCHEME)), $schemes === [] ? ['http', 'https'] : $schemes, true);
     }
 
     protected function isJsonString(mixed $value): bool

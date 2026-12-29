@@ -78,6 +78,29 @@ class BindingAndThrottleTest extends TestCase
         $this->assertGreaterThan(0, (int) $third->getHeaderLine('Retry-After'));
     }
 
+    public function test_a_made_up_token_does_not_reset_the_count(): void
+    {
+        $this->router->get('/guess', static fn (): array => [])->middleware('throttle:2,1');
+        $statuses = [];
+
+        foreach (['a', 'b', 'c', 'd'] as $token) {
+            $statuses[] = $this->kernel->handle(Request::create('/guess', 'GET', [], [], [], ['HTTP_AUTHORIZATION' => "Bearer {$token}"]))->getStatusCode();
+        }
+
+        $this->assertSame([200, 200, 429, 429], $statuses);
+    }
+
+    public function test_old_input_keeps_no_secrets_however_deep(): void
+    {
+        $method = new \ReflectionMethod(\Exora\Http\Exception\Handler::class, 'withoutSecrets');
+        $clean = $method->invoke(new \Exora\Http\Exception\Handler(), [
+            'name' => 'Ani', 'pin' => '1', 'card_number' => '2', 'shipping' => 'x',
+            'user' => ['password' => '3', 'city' => 'Solo'], 'nik' => '4',
+        ], ['NIK']);
+
+        $this->assertSame(['name' => 'Ani', 'shipping' => 'x', 'user' => ['city' => 'Solo']], $clean);
+    }
+
     private function send(string $uri): ResponseInterface
     {
         return $this->kernel->handle(Request::create($uri, 'GET'));

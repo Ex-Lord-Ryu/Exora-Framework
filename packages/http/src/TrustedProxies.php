@@ -24,7 +24,8 @@ class TrustedProxies
         $proxies = array_values(array_filter(array_map(static fn (mixed $proxy): string => trim((string) $proxy), $proxies)));
 
         if ($proxies === []) {
-            return $request;
+            // No proxy was named, so these headers are the visitor's own words.
+            return $request->withoutHeader('X-Forwarded-For')->withoutHeader('X-Forwarded-Proto');
         }
 
         $peer = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '');

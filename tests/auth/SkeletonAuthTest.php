@@ -306,6 +306,28 @@ class SkeletonAuthTest extends TestCase
         $this->assertSame(1, $this->connection()->table('users')->count());
     }
 
+    public function test_weak_passwords_and_outside_referrers_are_refused(): void
+    {
+        $this->send('GET', '/register');
+        $response = $this->post('/register', ['name' => 'Ani', 'email' => 'ani@toko.test', 'password' => 'password', 'password_confirmation' => 'password'], 'https://evil.example/login');
+
+        $this->assertRedirect('/', $response);
+        $this->assertSame(0, $this->connection()->table('users')->count());
+    }
+
+    public function test_a_new_password_ends_the_api_token(): void
+    {
+        $this->register();
+        $users = new \Exora\Auth\DatabaseUserProvider($this->connection(), 'users');
+        $user = $users->retrieveByCredentials(['email' => 'budi@toko.test']);
+        $this->assertNotNull($user);
+        $token = $users->createToken($user);
+
+        $users->updatePassword($user, 'sandi-baru-9021');
+
+        $this->assertNull($users->retrieveByToken($token));
+    }
+
     public function test_login_checks_the_password_and_is_rate_limited(): void
     {
         $this->register();

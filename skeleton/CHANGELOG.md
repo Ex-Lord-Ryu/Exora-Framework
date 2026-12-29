@@ -5,6 +5,18 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.9.1] - 2026-12-29
+
+### Diubah
+
+- Password baru tidak boleh yang umum ditebak.
+
+### Diperbaiki
+
+- Kolom aksi tabel lebar tetap terlihat.
+
+Membutuhkan `exora/exora` 1.9.1.
+
 ## [1.9.0] - 2026-12-29
 
 ### Ditambah

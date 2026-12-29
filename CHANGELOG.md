@@ -4,6 +4,28 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.9.1] - 2026-12-29
+
+### Ditambah
+
+- Aturan `uncommon_password`.
+
+### Diubah
+
+- `url` hanya menerima `http` dan `https`.
+- `X-Forwarded-*` diabaikan bila `TRUSTED_PROXIES` kosong.
+- `make:crud` menolak `belongs:User`.
+
+### Diperbaiki
+
+- Keamanan: `throttle` bisa dilewati dengan header `Authorization` acak.
+- Keamanan: token API tetap hidup setelah password diganti.
+- Keamanan: alat MCP menampilkan PIN, sandi, dan data pribadi dari config dan log.
+- Keamanan: validasi gagal bisa mengalihkan ke situs luar, dan menyimpan PIN atau nomor kartu di session.
+- Keamanan: waktu login menunjukkan email yang terdaftar.
+- Kolom aksi tabel hasil generator tidak lagi keluar layar.
+- Label yang belum diterjemahkan tidak lagi diisi teks Inggris di `lang/id.php`.
+
 ## [1.9.0] - 2026-12-29
 
 ### Ditambah

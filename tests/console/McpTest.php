@@ -89,7 +89,20 @@ class McpTest extends TestCase
             'services' => ['shop' => ['api_key' => 'abc', 'token' => 123, 'host' => 'api.test', 'secret' => null, 'headers' => ['X' => 'y']]],
         ]);
         $this->assertSame(['verify_email' => true, 'table' => 'users', 'passwords' => '(hidden)'], $config['auth']);
-        $this->assertSame(['api_key' => '(hidden)', 'token' => '(hidden)', 'host' => 'api.test', 'secret' => null, 'headers' => '(hidden)'], $config['services']['shop']);
+        $this->assertSame(['api_key' => '(hidden)', 'token' => '(hidden)', 'host' => '(hidden)', 'secret' => null, 'headers' => '(hidden)'], $config['services']['shop']);
+    }
+
+    public function test_logs_and_outside_services_give_nothing_away(): void
+    {
+        $redactor = new Redactor();
+        $text = $redactor->text('login password=hunter2secret pin: 123456 nik=3174012345678901 phone 081234567890');
+
+        foreach (['hunter2secret', '123456', '3174012345678901', '081234567890'] as $secret) {
+            $this->assertStringNotContainsString($secret, $text);
+        }
+
+        $config = $redactor->config(['services' => ['pay' => ['pin' => '9911', 'sandi' => 'buka', 'merchant' => 'M-1', 'live' => true]]]);
+        $this->assertSame(['pin' => '(hidden)', 'sandi' => '(hidden)', 'merchant' => '(hidden)', 'live' => true], $config['services']['pay']);
     }
 
     public function test_the_tools_read_the_project(): void

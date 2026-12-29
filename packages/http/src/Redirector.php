@@ -42,12 +42,12 @@ class Redirector
         $referer = $request instanceof ServerRequestInterface ? $request->getHeaderLine('Referer') : '';
 
         return Response::redirect(
-            $request instanceof ServerRequestInterface && $this->isLocal($referer, $request) ? $referer : $fallback,
+            $request instanceof ServerRequestInterface && self::isLocal($referer, $request) ? $referer : $fallback,
             $status,
         );
     }
 
-    private function isLocal(string $url, ServerRequestInterface $request): bool
+    public static function isLocal(string $url, ServerRequestInterface $request): bool
     {
         // Browsers read "\" as "/", which turns a path into another host.
         if ($url === '' || str_contains($url, '\\') || preg_match('/[\x00-\x20]/', $url) === 1) {
