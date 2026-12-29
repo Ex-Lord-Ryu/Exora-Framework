@@ -50,6 +50,11 @@ class MakeCrudCommand extends Command
         'Nothing found.' => 'Tidak ditemukan.',
         'Name' => 'Nama',
         'Description' => 'Deskripsi',
+        'Export' => 'Ekspor',
+        'View' => 'Lihat',
+        'Remove' => 'Hapus',
+        'Current file' => 'Berkas saat ini',
+        'Download' => 'Unduh',
         'Price' => 'Harga',
         'Weight' => 'Berat',
         'Active' => 'Aktif',
@@ -153,6 +158,15 @@ class MakeCrudCommand extends Command
         $fields = array_values($fields);
 
         $api = $input->hasOption('api') || !$exists('resources/views/layouts/base.exo.php');
+
+        if (array_filter($fields, static fn (CrudField $f): bool => $f->isUpload()) !== [] && ($api || $this->typed($fields) === [])) {
+            $output->error(Locale::choose(
+                'image dan file hanya untuk halaman web, dan perlu minimal satu field lain.',
+                'image and file are for web pages only, and need at least one other field.',
+            ));
+
+            return 1;
+        }
         $public = $input->hasOption('public');
         $accounts = $exists('database/migrations/2026_12_23_000001_create_users_table.php') || $exists('routes/auth.php');
 
@@ -253,7 +267,7 @@ class MakeCrudCommand extends Command
             $output->writeln('  ' . $path);
         }
 
-        $this->routes($app->basePath($routes), $names, $api, $public, !$api && $this->options($fields) !== '');
+        $this->routes($app->basePath($routes), $names, $api, $public, !$api && $this->options($fields) !== '', array_filter($fields, static fn (CrudField $f): bool => $f->isUpload()) !== []);
         $output->writeln('  ' . $routes);
 
         if (is_file(RouteCache::path($app->basePath()))) {
@@ -337,11 +351,11 @@ class MakeCrudCommand extends Command
                 '%relations%' => $this->relations($fields),
             ]),
             "app/Http/Requests/{$class}Request.php" => strtr(CrudStubs::request(), $names + [
-                '%rules%' => $this->lines($fields, static fn (CrudField $f): string => "'{$f->name}' => '{$f->rules()}',", 12),
+                '%rules%' => $this->lines($fields, static fn (CrudField $f): string => "'{$f->name}' => {$f->rulesCode()},", 12),
                 '%attributes%' => $this->lines($fields, static fn (CrudField $f): string => "'{$f->name}' => __('{$f->label()}'),", 12),
             ]),
         ];
-        $values = ['%values%' => $this->lines($fields, static fn (CrudField $f): string => $f->value(), 12)];
+        $values = ['%values%' => $this->lines(array_values(array_filter($fields, static fn (CrudField $f): bool => !$f->isUpload())), static fn (CrudField $f): string => $f->value(), 12)];
 
         $model = 'App\\Models\\' . $class;
         $existing = $this->admin && is_file(app()->basePath("app/Models/{$class}.php"));
@@ -366,7 +380,7 @@ class MakeCrudCommand extends Command
             ];
             $controller = strtr(
                 $this->admin ? CrudStubs::adminController() : CrudStubs::controller(),
-                $names + $values + ['%options%' => $this->options($fields)] + $this->listing($names, $fields),
+                $names + $values + ['%options%' => $this->options($fields)] + $this->listing($names, $fields) + $this->actions($names, $fields),
             );
             $controller = $this->imports($controller);
 
@@ -380,9 +394,13 @@ class MakeCrudCommand extends Command
                 // The panel layout shows the message itself.
                 '%status%' => $panel ? '' : "        @if(session('status'))\n            @include('components.alert', ['message' => session('status')])\n        @endif\n",
                 '%headings%' => $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\">{{ __('{$f->label()}') }}</th>", 28),
-                '%cells%' => $this->lines($fields, static fn (CrudField $f): string => "<td data-label=\"{{ __('{$f->label()}') }}\">" . $f->cell($names['%one%']) . '</td>', 32),
+                '%cells%' => $this->cells($names, $fields),
             ]), $names);
+            $files["resources/views/{$names['%views%']}/show.exo.php"] = strtr(CrudStubs::show(), $names + $layout + [
+                '%rows%' => $this->lines($fields, static fn (CrudField $f): string => "<dt>{{ __('{$f->label()}') }}</dt>\n                    <dd>" . $f->cell($names['%one%'], $names['%uri%'], true) . '</dd>', 20),
+            ]);
             $files["resources/views/{$names['%views%']}/form.exo.php"] = strtr(CrudStubs::form(), $names + $layout + [
+                '%enctype%' => array_filter($fields, static fn (CrudField $f): bool => $f->isUpload()) === [] ? '' : ' enctype="multipart/form-data"',
                 '%controls%' => str_replace("\n", "\n" . str_repeat(' ', 20), implode("\n", array_map(static fn (CrudField $f): string => $f->control($names['%one%'], $names['%uri%']), $fields))),
             ]);
             $test = $this->admin ? "Admin{$class}Test" : "{$class}Test";
@@ -396,6 +414,98 @@ class MakeCrudCommand extends Command
         }
 
         return $files;
+    }
+
+    /**
+     * What the web controller does with uploads and in an exported sheet.
+     *
+     * @param array<string, string> $names
+     * @param list<CrudField>       $fields
+     *
+     * @return array<string, string>
+     */
+    private function actions(array $names, array $fields): array
+    {
+        $class = $names['%Class%'];
+        $one = '$' . $names['%one%'];
+        $uploads = array_values(array_filter($fields, static fn (CrudField $f): bool => $f->isUpload()));
+        $shown = array_values(array_filter($fields, static fn (CrudField $f): bool => !$f->isUpload()));
+        $parts = [
+            '%exportcells%' => $this->lines($shown, static fn (CrudField $f): string => $f->export($names['%one%']) . ',', 16),
+            '%exportheadings%' => implode(', ', array_map(static fn (CrudField $f): string => "__('{$f->label()}')", $shown)),
+            '%stored%' => '$this->values($request)',
+            '%update%' => "{$one} = {$class}::findOrFail(\$id);\n        {$one}->fill(\$this->values(\$request));\n        {$one}->save();",
+            '%destroy%' => "{$class}::findOrFail(\$id)->delete();",
+            '%file%' => '',
+            '%uploads%' => '',
+        ];
+
+        if ($uploads === []) {
+            return $parts;
+        }
+
+        $columns = implode(', ', array_map(static fn (CrudField $f): string => "'{$f->name}'", $uploads));
+        $old = implode(', ', array_map(static fn (CrudField $f): string => "{$one}->{$f->name}", $uploads));
+        $taken = '';
+
+        foreach ($uploads as $field) {
+            $taken .= "\n        \$file = \$request->request()->file('{$field->name}');\n\n"
+                . "        if (Uploads::given(\$file)) {\n"
+                . "            \$values['{$field->name}'] = Uploads::{$field->type}(\$file, '{$names['%table%']}');\n"
+                . ($field->nullable ? "        } elseif (\$request->request()->input('remove_{$field->name}')) {\n            \$values['{$field->name}'] = null;\n" : '')
+                . "        }\n";
+        }
+
+        return [
+            '%stored%' => '$this->values($request) + $this->uploads($request)',
+            '%update%' => "{$one} = {$class}::findOrFail(\$id);\n        \$uploads = \$this->uploads(\$request);\n"
+                . "        \$replaced = array_map(static fn (string \$column) => {$one}->getAttribute(\$column), array_keys(\$uploads));\n"
+                . "        {$one}->fill(\$this->values(\$request) + \$uploads);\n        {$one}->save();\n        Uploads::forget(...\$replaced);",
+            '%destroy%' => "{$one} = {$class}::findOrFail(\$id);\n        {$one}->delete();\n        Uploads::forget({$old});",
+            '%file%' => "\n    public function file(int \$id, string \$field): Response\n    {\n"
+                . "        if (!in_array(\$field, [{$columns}], true)) {\n            throw new NotFoundHttpException();\n        }\n\n"
+                . "        return Uploads::response({$class}::findOrFail(\$id)->getAttribute(\$field), \$field . '-' . \$id);\n    }\n",
+            '%uploads%' => "    /**\n     * The files that came with the form, stored.\n     *\n     * @return array<string, string|null>\n     */\n"
+                . "    private function uploads({$class}Request \$request): array\n    {\n        \$values = [];\n{$taken}\n        return \$values;\n    }\n\n",
+        ] + $parts;
+    }
+
+    /**
+     * The cells of one row. The classes say what a phone's card shows: the
+     * picture, the title, the first amount, four more, and nothing else.
+     *
+     * @param array<string, string> $names
+     * @param list<CrudField>       $fields
+     */
+    private function cells(array $names, array $fields): string
+    {
+        $title = $this->typed($fields)[0] ?? null;
+        $photo = null;
+        $price = null;
+
+        foreach ($fields as $field) {
+            if ($field->type === 'image') {
+                $photo ??= $field;
+            } elseif ($field->type === 'money' && $field !== $title) {
+                $price ??= $field;
+            }
+        }
+
+        $facts = 0;
+        $cells = [];
+
+        foreach ($fields as $field) {
+            $class = match (true) {
+                $field === $title => 'card-title',
+                $field === $photo => 'card-photo',
+                $field === $price => 'card-price',
+                !$field->isUpload() && $facts++ < 4 => 'card-fact',
+                default => 'card-more',
+            };
+            $cells[] = "<td data-label=\"{{ __('{$field->label()}') }}\" class=\"{$class}\">" . $field->cell($names['%one%'], $names['%uri%']) . '</td>';
+        }
+
+        return implode("\n" . str_repeat(' ', 32), $cells);
     }
 
     /**
@@ -418,14 +528,20 @@ class MakeCrudCommand extends Command
 
     private function imports(string $controller): string
     {
-        if (!str_contains($controller, 'public function options(')) {
-            return $controller;
+        $needed = [];
+
+        if (str_contains($controller, 'public function options(')) {
+            array_push($needed, 'Exora\\Database\\Orm\\Choices', 'Exora\\Http\\Exception\\NotFoundHttpException', 'Exora\\Http\\Request');
+        }
+
+        if (str_contains($controller, 'Uploads::')) {
+            array_push($needed, 'Exora\\Http\\Exception\\NotFoundHttpException', 'Exora\\Http\\Uploads');
         }
 
         // The stubs may have either kind of line ending.
         $newline = str_contains($controller, "\r\n") ? "\r\n" : "\n";
 
-        foreach (['Exora\\Database\\Orm\\Choices', 'Exora\\Http\\Exception\\NotFoundHttpException', 'Exora\\Http\\Request'] as $class) {
+        foreach (array_unique($needed) as $class) {
             if (!str_contains($controller, "use {$class};")) {
                 $controller = str_replace('use Exora\\Http\\Response;', "use {$class};{$newline}use Exora\\Http\\Response;", $controller);
             }
@@ -553,7 +669,7 @@ class MakeCrudCommand extends Command
      */
     private function listView(array $fields): string
     {
-        $headings = $this->lines($fields, static fn (CrudField $f): string => "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
+        $headings = $this->lines($fields, static fn (CrudField $f): string => $f->isUpload() ? "<th scope=\"col\">{{ __('{$f->label()}') }}</th>" : "<th scope=\"col\"><a href=\"{{ \$sorted('{$f->name}') }}\">{{ __('{$f->label()}') }}{{ \$mark('{$f->name}') }}</a></th>", 28);
         $searchable = array_filter($fields, static fn (CrudField $f): bool => in_array($f->type, ['string', 'text', 'email', 'url', 'phone', 'choice'], true));
 
         return strtr(CrudStubs::index(), [
@@ -580,15 +696,29 @@ class MakeCrudCommand extends Command
     }
 
     /**
+     * The fields a form sends as text.
+     *
+     * @param list<CrudField> $fields
+     *
+     * @return list<CrudField>
+     */
+    private function typed(array $fields): array
+    {
+        return array_values(array_filter($fields, static fn (CrudField $f): bool => !$f->isUpload()));
+    }
+
+    /**
      * Input that must be refused, or one that leaves everything empty.
      *
      * @param list<CrudField> $fields
      */
     private function invalid(array $fields): string
     {
+        $fields = $this->typed($fields);
+
         foreach ($fields as $field) {
             $wrong = match ($field->type) {
-                'integer', 'decimal', 'date', 'datetime', 'email', 'url', 'phone', 'boolean' => 'wrong',
+                'integer', 'decimal', 'money', 'date', 'datetime', 'email', 'url', 'phone', 'boolean' => 'wrong',
                 default => !$field->nullable ? '' : null,
             };
 
@@ -649,12 +779,23 @@ PHP, $names);
 PHP, $names);
         }
 
+        $uploads = array_values(array_filter($fields, static fn (CrudField $f): bool => $f->isUpload()));
+        $files = '';
+
+        if ($uploads !== []) {
+            // A one-pixel picture, or a few words.
+            $files = ', [], [' . implode(', ', array_map(static fn (CrudField $f): string => "'{$f->name}' => " . ($f->type === 'image'
+                ? "\$this->file('a.png', (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), 'image/png')"
+                : "\$this->file('a.txt', 'Sample', 'text/plain')"), $uploads)) . ']';
+        }
+
         return strtr(CrudStubs::test(), $names + [
+            '%files%' => $files,
             '%helper%' => $helper,
             '%guest%' => $guest,
             '%sign_in%' => $signIn,
-            '%first%' => $this->input($fields, 1),
-            '%second%' => $this->input($fields, 2),
+            '%first%' => $this->input($this->typed($fields), 1),
+            '%second%' => $this->input($this->typed($fields), 2),
             '%changed%' => $changed,
             '%invalid%' => $this->invalid($fields),
         ]);
@@ -702,17 +843,29 @@ PHP;
     /**
      * @param array<string, string> $names
      */
-    private function routes(string $path, array $names, bool $api, bool $public, bool $options): void
+    private function routes(string $path, array $names, bool $api, bool $public, bool $options, bool $uploads): void
     {
         $folder = $api ? 'Api\\' : ($this->admin ? 'Admin\\' : '');
         $controller = '\\App\\Http\\Controllers\\' . $folder . $names['%Class%'] . 'Controller::class';
         $uri = ($api ? 'api/' : '') . $names['%uri%'];
-        $resourceOptions = $api ? '' : ", ['except' => ['show']]";
-        $line = "\\Exora\\Http\\Route::resource('{$uri}', {$controller}{$resourceOptions});";
+        $line = "\\Exora\\Http\\Route::resource('{$uri}', {$controller});";
+        // Before the resource, so "options" or "export" is never taken for an id.
+        $before = [];
 
-        // Before the resource, so "options" is never taken for an id.
+        if (!$api) {
+            $before[] = "{$uri}/export', [{$controller}, 'export'";
+        }
+
         if ($options) {
-            $line = "\\Exora\\Http\\Route::get('{$uri}/options/{field}', [{$controller}, 'options']);\n" . ($public ? '' : '    ') . $line;
+            $before[] = "{$uri}/options/{field}', [{$controller}, 'options'";
+        }
+
+        if ($uploads && !$api) {
+            $before[] = "{$uri}/{id}/file/{field}', [{$controller}, 'file'";
+        }
+
+        foreach (array_reverse($before) as $route) {
+            $line = "\\Exora\\Http\\Route::get('{$route}]);\n" . ($public ? '' : '    ') . $line;
         }
 
         if (!$public) {
@@ -808,6 +961,10 @@ PHP;
 
         if (!str_contains($css, '.pagination')) {
             file_put_contents($path, "\n" . CrudStubs::paginationCss(), FILE_APPEND);
+        }
+
+        if (!str_contains($css, '.thumb')) {
+            file_put_contents($path, "\n" . CrudStubs::pagesCss(), FILE_APPEND);
         }
     }
 

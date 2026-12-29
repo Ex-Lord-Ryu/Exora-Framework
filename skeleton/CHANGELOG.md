@@ -5,6 +5,14 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.11.0] - 2026-12-29
+
+### Ditambah
+
+- `APP_CURRENCY` di `.env.example` dan `config/app.php`; gaya halaman hasil generator.
+
+Membutuhkan `exora/exora` 1.11.0.
+
 ## [1.10.0] - 2026-12-29
 
 ### Ditambah

@@ -4,6 +4,23 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.11.0] - 2026-12-29
+
+### Ditambah
+
+- Semua mata uang ISO 4217: `APP_CURRENCY`, `Format::money()`, tipe field `money`.
+- Tipe field `image` dan `file` di `make:crud` dan `make:admin`.
+- Halaman detail dan ekspor Excel pada halaman hasil generator.
+
+### Diubah
+
+- Di HP, daftar hasil generator menampilkan kartu ringkas: foto, judul, harga,
+  dan empat field; sisanya di halaman detail.
+
+### Diperbaiki
+
+- `FormRequest` dan `$request->validate()` tidak melihat berkas yang diunggah.
+
 ## [1.10.0] - 2026-12-29
 
 ### Ditambah

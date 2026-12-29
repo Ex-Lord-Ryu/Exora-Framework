@@ -533,7 +533,10 @@ class Request implements ServerRequestInterface
             /** @var callable $validator */
             $validator = $app->make('validator');
 
-            return (array) $validator($this->all(), $rules, $messages, $attributes);
+            // Uploads are input too; a file box left empty is not.
+            $files = array_filter($this->uploadedFiles, static fn (mixed $file): bool => !$file instanceof \Psr\Http\Message\UploadedFileInterface || $file->getError() !== UPLOAD_ERR_NO_FILE);
+
+            return (array) $validator($files + $this->all(), $rules, $messages, $attributes);
         }
 
         throw new ValidationException('Validation is not available. Register ValidationServiceProvider.');

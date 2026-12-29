@@ -13,6 +13,9 @@ return [
     // Proxies in front of the site (Cloudflare, a load balancer): their
     // addresses or ranges, comma separated, or "*" for whoever connects.
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+    // ISO 4217 code of the amounts shown, e.g. IDR, USD, EUR, JPY. Empty: IDR
+    // when APP_LOCALE is "id", else USD.
+    'currency' => env('APP_CURRENCY', ''),
     // Times shown and stored, e.g. Asia/Jakarta.
     'timezone' => env('APP_TIMEZONE') ?: 'UTC',
     // Colour theme: mono, ocean, forest, teal, amber, or orange. Visitors can
