@@ -6,6 +6,10 @@ return [
     'login' => '/login',
     // Where to go after logging in, and where guest pages send signed-in users.
     'home' => '/dashboard',
+    // false closes /register; add accounts with "php exora make:user".
+    'registration' => env('AUTH_REGISTRATION', true),
+    // Wrong passwords allowed for one account in 15 minutes, from any address. 0 = off.
+    'account_attempts' => 20,
     'remember_days' => 30,
     'reset_minutes' => 60,
     // Minimum "forgot password" response time; raise it if your SMTP is slower.

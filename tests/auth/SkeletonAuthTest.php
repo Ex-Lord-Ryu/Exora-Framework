@@ -306,6 +306,22 @@ class SkeletonAuthTest extends TestCase
         $this->assertSame(1, $this->connection()->table('users')->count());
     }
 
+    public function test_guesses_from_many_addresses_stop_at_the_account_limit(): void
+    {
+        $this->register();
+        $this->post('/logout');
+
+        for ($i = 1; $i <= 21; $i++) {
+            $this->address = "198.51.100.{$i}";
+            $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'salah-' . $i], '/login');
+        }
+
+        $this->address = '203.0.113.77';
+        $this->post('/login', ['email' => 'budi@toko.test', 'password' => 'rahasia123'], '/login');
+
+        $this->assertSame(302, $this->send('GET', '/dashboard')->getStatusCode(), 'still a guest');
+    }
+
     public function test_weak_passwords_and_outside_referrers_are_refused(): void
     {
         $this->send('GET', '/register');
@@ -745,6 +761,8 @@ class SkeletonAuthTest extends TestCase
         return new UploadedFile($path, $name, 'image/png', strlen($contents), UPLOAD_ERR_OK);
     }
 
+    private string $address = '127.0.0.1';
+
     private function register(): ResponseInterface
     {
         $this->send('GET', '/register');
@@ -782,7 +800,7 @@ class SkeletonAuthTest extends TestCase
         $kernel->middlewareGroup('web', [StartSession::class, VerifyCsrfToken::class]);
         $kernel->aliasMiddleware(['admin' => \Exora\Auth\Middleware\EnsureUserIsAdmin::class, 'auth' => Authenticate::class, 'guest' => RedirectIfAuthenticated::class, 'verified' => EnsureEmailIsVerified::class]);
 
-        $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer]));
+        $response = $kernel->handle(Request::create($uri, $method, $data, $this->cookies, $files, ['HTTP_REFERER' => $referer, 'REMOTE_ADDR' => $this->address]));
 
         foreach ($response->getHeader('Set-Cookie') as $header) {
             [$pair] = explode(';', $header);

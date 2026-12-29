@@ -2,6 +2,9 @@
 
 // English text => Indonesian. An empty value shows the English text.
 return [
+    'The email address of your account was changed to :email.' => 'Alamat email akun Anda diganti menjadi :email.',
+    'If this was not you, contact the site administrator at once.' => 'Jika bukan Anda yang melakukannya, segera hubungi admin situs.',
+    'Your email address was changed' => 'Alamat email Anda diganti',
     'Down for maintenance' => 'Sedang dalam perbaikan',
     'We will be back shortly.' => 'Kami segera kembali.',
     'Skip to content' => 'Lewati ke konten',

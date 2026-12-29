@@ -19,8 +19,12 @@ Route::group(['middleware' => ['guest']], function (): void {
     Route::post('/login', [LoginController::class, 'store']);
     Route::get('/two-factor', [TwoFactorChallengeController::class, 'show']);
     Route::post('/two-factor', [TwoFactorChallengeController::class, 'store']);
-    Route::get('/register', [RegisterController::class, 'show'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store']);
+
+    if (config('auth.registration', true)) {
+        Route::get('/register', [RegisterController::class, 'show'])->name('register');
+        Route::post('/register', [RegisterController::class, 'store']);
+    }
+
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'email']);
 });

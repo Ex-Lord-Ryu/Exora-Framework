@@ -286,4 +286,20 @@ class SessionTest extends TestCase
 
         return $app;
     }
+
+    public function test_a_busy_session_still_ends_after_its_absolute_lifetime(): void
+    {
+        $store = new \Exora\Session\ArraySessionStore();
+        $config = new \Exora\Session\SessionConfig(absoluteLifetime: 60);
+        $id = str_repeat('a', 40);
+
+        foreach ([30 => 'ani', 90 => null] as $minutesAgo => $expected) {
+            $store->write($id, ['user' => 'ani', '_born' => time() - $minutesAgo * 60], 120);
+            $session = new \Exora\Session\Session($store, $config);
+            $session->start(\Exora\Http\Request::create('/', 'GET', [], ['exora_session' => $id]));
+
+            $this->assertSame($expected, $session->get('user'), "{$minutesAgo} minutes");
+        }
+
+    }
 }

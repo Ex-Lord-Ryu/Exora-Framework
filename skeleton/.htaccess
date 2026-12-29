@@ -1,0 +1,11 @@
+# Only public/ is meant to be served. If the document root points here by
+# mistake, everything is passed on to it, so .env and storage/ stay private.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    <FilesMatch "^(\.env.*|composer\.(json|lock)|.*\.(sqlite|log))$">
+        Require all denied
+    </FilesMatch>
+</IfModule>

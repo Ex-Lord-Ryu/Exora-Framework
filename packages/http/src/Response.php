@@ -223,6 +223,8 @@ class Response implements ResponseInterface
         }
 
         http_response_code($this->statusCode);
+        // Which PHP version runs here is nobody's business.
+        header_remove('X-Powered-By');
 
         foreach ($this->headers as $name => $values) {
             foreach ($values as $value) {

@@ -43,6 +43,7 @@ use Exora\Console\Commands\MigrateRollbackCommand;
 use Exora\Console\Commands\MigrateStatusCommand;
 use Exora\Console\Commands\NotificationTableCommand;
 use Exora\Console\Commands\RoleCommand;
+use Exora\Console\Commands\UserCreateCommand;
 use Exora\Console\Commands\RouteCacheCommand;
 use Exora\Console\Commands\RouteClearCommand;
 use Exora\Console\Commands\RouteListCommand;
@@ -189,6 +190,7 @@ class Kernel
             new RoleCommand('revoke'),
             new RoleCommand('list'),
             new RoleCommand('assign'),
+            new UserCreateCommand(),
             new TinkerCommand(),
             new VibeEnableCommand(),
             new VibeDisableCommand(),

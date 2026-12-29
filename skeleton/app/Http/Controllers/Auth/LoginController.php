@@ -28,6 +28,14 @@ class LoginController extends AuthController
         $this->throttle($key, 5, 60);
         $this->throttle('login|' . $request->ip(), 30, 60);
 
+        // One account, guessed from many addresses. A password reset lifts it.
+        $account = 'login-account|' . $email;
+        $allowed = (int) config('auth.account_attempts', 20);
+
+        if ($allowed > 0) {
+            $this->throttle($account, $allowed, 900);
+        }
+
         $credentials = ['email' => $email, 'password' => $data['password']];
 
         $user = $this->guard()->validate($credentials);
@@ -37,6 +45,7 @@ class LoginController extends AuthController
         }
 
         $this->limiter->clear($key);
+        $this->limiter->clear($account);
         $remember = (bool) $request->input('remember');
 
         // Not logged in yet: only remembered until the code is given.

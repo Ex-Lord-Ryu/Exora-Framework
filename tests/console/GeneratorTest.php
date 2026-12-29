@@ -306,6 +306,30 @@ class GeneratorTest extends TestCase
         $this->assertSame('user', $role());
     }
 
+    public function test_an_account_can_be_made_from_the_terminal(): void
+    {
+        $this->boot();
+        Schema::create('users', function (\Exora\Database\Schema\Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('email');
+            $table->string('password');
+            $table->string('role')->default('user');
+            $table->timestamp('email_verified_at')->nullable();
+            $table->timestamps();
+        });
+
+        [$code, $output] = $this->make(new \Exora\Console\Commands\UserCreateCommand(), 'Ani@Example.test', 'Ani', '--role=admin');
+        $this->assertSame(0, $code, $output);
+        $user = DB::table('users')->first();
+        $this->assertSame(['ani@example.test', 'admin'], [$user['email'] ?? null, $user['role'] ?? null]);
+        preg_match('/: ([0-9a-f]{16})/', $output, $shown);
+        $this->assertTrue(\Exora\Auth\Hash::check($shown[1] ?? '', (string) ($user['password'] ?? '')));
+
+        $this->assertSame(1, $this->make(new \Exora\Console\Commands\UserCreateCommand(), 'ani@example.test', 'Ani')[0]);
+        $this->assertSame(1, $this->make(new \Exora\Console\Commands\UserCreateCommand(), 'x', 'Ani')[0]);
+    }
+
     public function test_a_model_that_is_not_found_is_a_404(): void
     {
         $app = $this->boot();

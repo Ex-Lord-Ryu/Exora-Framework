@@ -82,6 +82,7 @@ class PasswordResetController extends AuthController
         }
 
         $this->users()->updatePassword($user, (string) $data['password']);
+        $this->limiter->clear('login-account|' . $data['email']);
         // Connected sign-ins end with the old password; a verified address joins again.
         SocialAccounts::forget($user->getAuthIdentifier());
         // The link came by email, so the address is theirs.
