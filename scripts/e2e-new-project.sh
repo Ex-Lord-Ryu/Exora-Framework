@@ -58,7 +58,7 @@ php vendor/bin/phpunit
 
 # Administrator pages: choices, a relation, and a model that is already there.
 if [ "$preset" = "auth" ]; then
-    php exora make:admin Dealer name:string state:choice:open,closed owner:belongs:User
+    php exora make:admin Dealer name:string state:choice:open,closed owner:belongs:User fee:money:USD photo:image? permit:file website:url? phone:phone?
     php exora make:admin Gadget
     php exora migrate
     # The search box of a "belongs" list asks the generated page.

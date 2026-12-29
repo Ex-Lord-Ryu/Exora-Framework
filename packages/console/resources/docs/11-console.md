@@ -254,3 +254,39 @@ php exora make:admin Car          # model Car sudah ada: kolom dibaca dari tabel
   Butuh JavaScript (`public/js/app.js`).
 - Model dan form request yang sudah ada tidak diubah.
 - Controller halaman admin ada di `app/Http/Controllers/Admin/`.
+
+## Field `money`, `image`, dan `file`
+
+```
+php exora make:admin Car name:string price:money fee:money:USD photo:image? permit:file
+```
+
+- `money`: disimpan sebagai angka, ditampilkan dengan mata uang aplikasi.
+  `money:USD` memberi mata uang sendiri untuk field itu.
+- `image`: JPG, PNG, WebP, GIF, atau BMP; diperkecil hingga 1600 piksel bila ada GD.
+- `file`: pdf, jpg, png, doc, docx, xls, xlsx, csv, txt, atau zip.
+
+Berkas disimpan di `storage/app` (bukan `public/`) dan hanya bisa dibuka lewat
+halaman itu, dengan hak akses yang sama. Batas 8 MB; naikkan juga
+`upload_max_filesize` dan `post_max_size` di `php.ini` bila lebih kecil.
+
+Setiap daftar punya halaman detail dan tombol **Ekspor** (Excel, mengikuti
+pencarian, maksimal 10.000 baris).
+
+## Mata uang
+
+```
+APP_CURRENCY=IDR
+```
+
+Semua kode ISO 4217 dikenal, dengan simbol dan jumlah desimalnya. Tanpa diisi:
+`IDR` bila `APP_LOCALE=id`, selain itu `USD`. Di kode:
+
+```php
+use Exora\Core\Support\Format;
+
+Format::money(27500000);          // Rp 27.500.000
+Format::money(1250.5, 'EUR');     // € 1.250,50
+```
+
+Ini hanya format tampilan; tidak ada konversi kurs.

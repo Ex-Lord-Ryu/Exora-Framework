@@ -108,6 +108,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\%Class%Request;
 use App\Models\%Class%;
 use Exora\Http\Request;
+use Exora\Excel\Excel;
 use Exora\Http\Response;
 use Exora\View\View;
 
@@ -115,16 +116,30 @@ class %Class%Controller
 {
     public function index(Request $request): View
     {
-        $search = $request->query('q');
-        $search = is_string($search) ? trim($search) : '';
-        // Only these columns: the name goes into the query.
-        $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
-        $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
-        $query = %Class%::query()%with%->orderBy($sort, $direction);
-%search%
+        [$query, $search, $sort, $direction] = $this->listing($request);
+
         return view('%views%.index', ['%many%' => $query->paginate(15), 'search' => $search, 'sort' => $sort, 'direction' => $direction]);
     }
 
+    public function show(int $id): View
+    {
+        return view('%views%.show', ['%one%' => %Class%::query()%with%->findOrFail($id)]);
+    }
+
+    public function export(Request $request): Response
+    {
+        [$query] = $this->listing($request);
+        $rows = [];
+
+        foreach ($query->limit(10000)->get() as $%one%) {
+            $rows[] = [
+                %exportcells%
+            ];
+        }
+
+        return Excel::download('%table%.xlsx', $rows, [%exportheadings%]);
+    }
+%file%
     public function create(): View
     {
         return view('%views%.form', ['%one%' => new %Class%()]);
@@ -132,7 +147,7 @@ class %Class%Controller
 
     public function store(%Class%Request $request): Response
     {
-        %Class%::create($this->values($request));
+        %Class%::create(%stored%);
 
         return $this->done(__('Saved.'));
     }
@@ -144,21 +159,36 @@ class %Class%Controller
 
     public function update(%Class%Request $request, int $id): Response
     {
-        $%one% = %Class%::findOrFail($id);
-        $%one%->fill($this->values($request));
-        $%one%->save();
+        %update%
 
         return $this->done(__('Saved.'));
     }
 
     public function destroy(int $id): Response
     {
-        %Class%::findOrFail($id)->delete();
+        %destroy%
 
         return $this->done(__('Deleted.'));
     }
 
 %options%    /**
+     * The records the list shows, searched and sorted as asked.
+     *
+     * @return array{\Exora\Database\Orm\Builder, string, string, string}
+     */
+    private function listing(Request $request): array
+    {
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
+        // Only these columns: the name goes into the query.
+        $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
+        $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
+        $query = %Class%::query()%with%->orderBy($sort, $direction);
+%search%
+        return [$query, $search, $sort, $direction];
+    }
+
+%uploads%    /**
      * Only checked input reaches the database.
      *
      * @return array<string, mixed>
@@ -196,6 +226,7 @@ use App\Http\Requests\%Class%Request;
 use App\Models\%Class%;
 use App\Support\ActivityLog;
 use Exora\Http\Request;
+use Exora\Excel\Excel;
 use Exora\Http\Response;
 use Exora\View\View;
 
@@ -203,16 +234,30 @@ class %Class%Controller
 {
     public function index(Request $request): View
     {
-        $search = $request->query('q');
-        $search = is_string($search) ? trim($search) : '';
-        // Only these columns: the name goes into the query.
-        $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
-        $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
-        $query = %Class%::query()%with%->orderBy($sort, $direction);
-%search%
+        [$query, $search, $sort, $direction] = $this->listing($request);
+
         return view('%views%.index', ['%many%' => $query->paginate(15), 'search' => $search, 'sort' => $sort, 'direction' => $direction]);
     }
 
+    public function show(int $id): View
+    {
+        return view('%views%.show', ['%one%' => %Class%::query()%with%->findOrFail($id)]);
+    }
+
+    public function export(Request $request): Response
+    {
+        [$query] = $this->listing($request);
+        $rows = [];
+
+        foreach ($query->limit(10000)->get() as $%one%) {
+            $rows[] = [
+                %exportcells%
+            ];
+        }
+
+        return Excel::download('%table%.xlsx', $rows, [%exportheadings%]);
+    }
+%file%
     public function create(): View
     {
         return view('%views%.form', ['%one%' => new %Class%()]);
@@ -220,7 +265,7 @@ class %Class%Controller
 
     public function store(%Class%Request $request): Response
     {
-        %Class%::create($this->values($request));
+        %Class%::create(%stored%);
 
         return $this->done(__('Saved.'));
     }
@@ -232,21 +277,36 @@ class %Class%Controller
 
     public function update(%Class%Request $request, int $id): Response
     {
-        $%one% = %Class%::findOrFail($id);
-        $%one%->fill($this->values($request));
-        $%one%->save();
+        %update%
 
         return $this->done(__('Saved.'));
     }
 
     public function destroy(int $id): Response
     {
-        %Class%::findOrFail($id)->delete();
+        %destroy%
 
         return $this->done(__('Deleted.'));
     }
 
 %options%    /**
+     * The records the list shows, searched and sorted as asked.
+     *
+     * @return array{\Exora\Database\Orm\Builder, string, string, string}
+     */
+    private function listing(Request $request): array
+    {
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
+        // Only these columns: the name goes into the query.
+        $sort = in_array($request->query('sort'), [%sortable%], true) ? (string) $request->query('sort') : 'id';
+        $direction = $request->query('dir') === 'asc' ? 'asc' : 'desc';
+        $query = %Class%::query()%with%->orderBy($sort, $direction);
+%search%
+        return [$query, $search, $sort, $direction];
+    }
+
+%uploads%    /**
      * Only checked input reaches the database.
      *
      * @return array<string, mixed>
@@ -378,7 +438,10 @@ PHP;
     <div class="%wrapper%">
         <div class="crud__head">
             <h2>{{ __('%Titles%') }}</h2>
-            <a class="button button--small" href="/%uri%/create">{{ __('Add') }}</a>
+            <div class="crud__actions">
+                <a class="button button--small button--secondary" href="/%uri%/export?{{ http_build_query(['q' => $search, 'sort' => $sort, 'dir' => $direction]) }}">{{ __('Export') }}</a>
+                <a class="button button--small" href="/%uri%/create">{{ __('Add') }}</a>
+            </div>
         </div>
 %status%%searchform%
         @if($%many%->total() === 0)
@@ -396,7 +459,7 @@ PHP;
                         @foreach($%many% as $%one%)
                             <tr>
                                 %cells%
-                                <td data-label="{{ __('Actions') }}"><a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
+                                <td data-label="{{ __('Actions') }}" class="crud__row-actions"><a href="/%uri%/{{ $%one%->id }}">{{ __('View') }}</a> <a href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -405,6 +468,34 @@ PHP;
 
             {!! $%many%->links() !!}
         @endif
+    </div>
+@endsection
+
+EXO;
+    }
+
+    public static function show(): string
+    {
+        return <<<'EXO'
+@extends('%layout%')
+
+@section('title', __('%Title%'))
+
+@section('content')
+    <div class="%wrapper%">
+        <div class="settings">
+            <div class="crud__head">
+                <h2>{{ __('%Title%') }}</h2>
+                <a class="button button--small" href="/%uri%/{{ $%one%->id }}/edit">{{ __('Edit') }}</a>
+            </div>
+
+            <section class="card">
+                <dl class="details">
+                    %rows%
+                </dl>
+                <a class="button button--secondary" href="/%uri%">{{ __('Back') }}</a>
+            </section>
+        </div>
     </div>
 @endsection
 
@@ -440,7 +531,7 @@ EXO;
             <h2>{{ $title }} — {{ __('%Title%') }}</h2>
 
             <section class="card">
-                <form method="post" action="/%uri%{{ $%one%->exists() ? '/' . $%one%->id : '' }}">
+                <form method="post" action="/%uri%{{ $%one%->exists() ? '/' . $%one%->id : '' }}"%enctype%>
                     {!! csrf_field() !!}
                     @if($%one%->exists())
                         @method('PUT')
@@ -488,12 +579,14 @@ class %Class%Test extends TestCase
 %guest%    public function test_%one_snake%_can_be_added_changed_and_deleted(): void
     {
         %sign_in%$this->get('/%uri%/create');
-        $this->post('/%uri%', [%first%]);
+        $this->post('/%uri%', [%first%]%files%);
         $this->assertSame(1, %Class%::query()->count());
 
         $id = %Class%::query()->firstOrFail()->getKey();
         $this->assertSame(200, $this->get('/%uri%')->getStatusCode());
         $this->assertSame(200, $this->get("/%uri%/{$id}/edit")->getStatusCode());
+        $this->assertSame(200, $this->get("/%uri%/{$id}")->getStatusCode());
+        $this->assertSame(200, $this->get('/%uri%/export')->getStatusCode());
 
         $this->post("/%uri%/{$id}", ['_method' => 'PUT', %second%]);
         %changed%
@@ -572,6 +665,21 @@ class %Class%Test extends TestCase
 %body%}
 
 PHP;
+    }
+
+    /**
+     * Actions of the list, pictures, and the page of one record.
+     */
+    public static function pagesCss(): string
+    {
+        return <<<'CSS'
+.crud__actions, .crud__row-actions a { display: inline-flex; gap: 0.5rem; }
+.thumb { width: 3rem; height: 3rem; object-fit: cover; border-radius: var(--radius); vertical-align: middle; }
+.thumb--large { width: auto; height: auto; max-width: 100%; max-height: 20rem; }
+.details { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.5rem 1.5rem; margin: 0 0 1.25rem; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+CSS;
     }
 
     public static function paginationCss(): string

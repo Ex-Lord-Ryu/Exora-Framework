@@ -116,6 +116,45 @@ class BindingAndThrottleTest extends TestCase
         $this->assertFalse((new \Exora\Http\SignedUrl('other-key'))->valid(Request::create($link, 'GET')));
     }
 
+    public function test_a_form_request_sees_uploaded_files(): void
+    {
+        $empty = new \Exora\Http\Message\UploadedFile('', '', '', 0, UPLOAD_ERR_NO_FILE);
+        $path = (string) tempnam(sys_get_temp_dir(), 'exora');
+        file_put_contents($path, 'hello');
+        $given = new \Exora\Http\Message\UploadedFile($path, 'a.txt', 'text/plain', 5);
+        $request = Request::create('/', 'POST', ['name' => 'x'], [], ['photo' => $empty, 'note' => $given]);
+        $validator = static fn (array $data, array $rules): array => (new \Exora\Validation\Validator($data, $rules))->validated();
+        $app = new Application($this->base);
+        Application::setInstance($app);
+        $app->instance('validator', $validator);
+
+        $data = $request->validate(['name' => 'required', 'photo' => 'nullable|image', 'note' => 'required|file|mimes:txt']);
+
+        $this->assertSame($given, $data['note'] ?? null);
+        $this->assertArrayNotHasKey('photo', array_filter($data));
+        unlink($path);
+    }
+
+    public function test_uploads_are_served_so_that_only_pictures_open(): void
+    {
+        $directory = sys_get_temp_dir() . '/exora-up-' . bin2hex(random_bytes(6));
+        $app = new Application($this->base);
+        $app->instance('config', new Repository(['filesystems' => ['default' => 'local', 'disks' => ['local' => ['driver' => 'local', 'root' => $directory]]]]));
+        $app->instance(\Exora\Storage\StorageManager::class, new \Exora\Storage\StorageManager($app));
+        Application::setInstance($app);
+        storage()->put('cars/a.html', '<script>alert(1)</script>');
+
+        $response = \Exora\Http\Uploads::response('cars/a.html', 'permit-1');
+
+        $this->assertSame('application/octet-stream', $response->getHeaderLine('Content-Type'));
+        $this->assertStringStartsWith('attachment;', $response->getHeaderLine('Content-Disposition'));
+        $this->assertSame(404, \Exora\Http\Uploads::response('cars/none.png', 'x')->getStatusCode());
+        \Exora\Http\Uploads::forget('cars/a.html', null);
+        $this->assertFalse(storage()->exists('cars/a.html'));
+        @rmdir($directory . '/cars');
+        @rmdir($directory);
+    }
+
     private function send(string $uri): ResponseInterface
     {
         return $this->kernel->handle(Request::create($uri, 'GET'));

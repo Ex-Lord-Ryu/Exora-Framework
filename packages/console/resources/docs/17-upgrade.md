@@ -1,5 +1,19 @@
 # Upgrade
 
+## Dari 1.10.0 ke 1.11.0
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Isi `APP_CURRENCY` di `.env` (mis. `IDR`). Halaman yang sudah dibuat tidak
+berubah; field `money`, `image`, `file`, halaman detail, dan ekspor hanya pada
+`make:crud` / `make:admin` berikutnya, yang juga menambahkan gayanya ke
+`public/css/app.css`.
+
+`FormRequest` dan `$request->validate()` kini melihat berkas yang diunggah.
+
 ## Dari 1.9.1 ke 1.10.0
 
 ```
