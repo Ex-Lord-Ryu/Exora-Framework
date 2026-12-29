@@ -588,7 +588,7 @@ class MakeCrudCommand extends Command
     {
         foreach ($fields as $field) {
             $wrong = match ($field->type) {
-                'integer', 'decimal', 'date', 'datetime', 'email', 'url', 'phone', 'boolean' => 'wrong',
+                'integer', 'decimal', 'money', 'date', 'datetime', 'email', 'url', 'phone', 'boolean' => 'wrong',
                 default => !$field->nullable ? '' : null,
             };
 

@@ -62,6 +62,12 @@ class DoctorCommand extends DatabaseCommand
             $this->check($output, 'APP_DEBUG', false, Locale::choose('Matikan di produksi: APP_DEBUG=false', 'Turn it off in production: APP_DEBUG=false'));
         }
 
+        $currency = \Exora\Core\Support\Currency::current();
+
+        if (!isset(\Exora\Core\Support\Currency::all()[$currency])) {
+            $this->warn($output, 'APP_CURRENCY', Locale::choose("{$currency} bukan kode ISO 4217.", "{$currency} is not an ISO 4217 code."));
+        }
+
         if (!extension_loaded('gd')) {
             $this->warn($output, 'ext-gd', Locale::choose('Tanpa ini foto yang diunggah tidak diperkecil.', 'Without it uploaded pictures are not shrunk.'));
         }

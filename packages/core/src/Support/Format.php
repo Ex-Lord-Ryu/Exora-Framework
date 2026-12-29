@@ -33,6 +33,33 @@ class Format
     }
 
     /**
+     * An amount with its sign: "Rp 27.500.000", "$1,250.00", "€ 1.250,00" in
+     * Indonesian. Without $currency, that of the application (APP_CURRENCY).
+     * Empty stays empty; nothing is converted.
+     */
+    public static function money(mixed $value, ?string $currency = null): string
+    {
+        if (!is_numeric($value)) {
+            return is_scalar($value) ? (string) $value : '';
+        }
+
+        $currency = strtoupper($currency ?? Currency::current());
+        $decimals = Currency::decimals($currency);
+
+        // A fraction is not rounded away where none is usual, as with rupiah.
+        if ($decimals === 0 && $currency === 'IDR' && floor((float) $value) !== (float) $value) {
+            $decimals = 2;
+        }
+
+        $sign = Currency::symbol($currency);
+        $number = self::number(abs((float) $value), $decimals);
+        // Letters are set apart from the number, a lone sign is not.
+        $space = preg_match('/\pL$/u', $sign) === 1 ? ' ' : '';
+
+        return ((float) $value < 0 && trim($number, '0.,') !== '' ? '-' : '') . $sign . $space . $number;
+    }
+
+    /**
      * "19 Nov 2026", with the hour and minute when $time is true. A value that
      * is no date is returned as it is.
      */
