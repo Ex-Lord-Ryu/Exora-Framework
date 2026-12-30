@@ -25,6 +25,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `find()` dan `findOrFail()` mencari di `$primaryKey` model, bukan selalu di `id`.
 - `sync()` dan `attach()` berjalan dalam satu transaksi: satu id gagal tidak
   meninggalkan pivot setengah tertulis.
+- `?page=` yang sangat besar menampilkan halaman kosong, bukan error 500.
 
 ## [1.11.0] - 2026-12-29
 

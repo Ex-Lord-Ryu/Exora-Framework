@@ -861,7 +861,8 @@ class Builder
 
     public function forPage(int $page, int $perPage = 15): static
     {
-        $page = max(1, $page);
+        // A page from the address bar must not overflow the offset.
+        $page = max(1, min($page, intdiv(PHP_INT_MAX, max(1, $perPage))));
 
         return $this->limit($perPage)->offset(($page - 1) * $perPage);
     }
