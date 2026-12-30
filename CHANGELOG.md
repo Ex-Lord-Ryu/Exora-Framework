@@ -23,6 +23,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Koneksi yang diputus server disambung lagi di luar transaksi, sehingga
   worker yang lama diam tidak berhenti.
 - `find()` dan `findOrFail()` mencari di `$primaryKey` model, bukan selalu di `id`.
+- `sync()` dan `attach()` berjalan dalam satu transaksi: satu id gagal tidak
+  meninggalkan pivot setengah tertulis.
 
 ## [1.11.0] - 2026-12-29
 

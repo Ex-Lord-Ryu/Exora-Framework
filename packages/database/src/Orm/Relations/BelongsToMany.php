@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Database\Orm\Relations;
 
 use Exora\Core\Support\Str;
+use Exora\Database\Connection;
 use Exora\Database\Orm\Model;
 use Exora\Database\Orm\ModelCollection;
 use Exora\Database\Orm\ModelQuery;
@@ -206,9 +207,11 @@ class BelongsToMany extends Relation
         }
 
         // One insert per row: each may carry its own pivot columns.
-        foreach ($rows as $row) {
-            $this->parent->getConnection()->table($this->table)->insert($row);
-        }
+        $this->parent->getConnection()->transaction(function (Connection $db) use ($rows): void {
+            foreach ($rows as $row) {
+                $db->table($this->table)->insert($row);
+            }
+        });
 
         return count($rows);
     }
@@ -239,6 +242,15 @@ class BelongsToMany extends Relation
      * @return array{attached: list<string>, detached: list<string>, updated: list<string>}
      */
     public function sync(array $ids): array
+    {
+        return $this->parent->getConnection()->transaction(fn (): array => $this->applySync($ids));
+    }
+
+    /**
+     * @param array<int|string, mixed> $ids
+     * @return array{attached: list<string>, detached: list<string>, updated: list<string>}
+     */
+    private function applySync(array $ids): array
     {
         /** @var array<string, array<string, mixed>> $target */
         $target = [];
