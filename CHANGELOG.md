@@ -10,10 +10,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 - Membaca properti, `with()`, `whereHas()`, dan `withCount()` tidak lagi bisa
   menjalankan method model yang bukan relasi (mis. `$car->forceDelete`).
-- `save()`, `delete()`, `increment()`, dan `refresh()` memakai primary key asli\n  baris itu; mengubah `id` tidak lagi menimpa baris lain. Key auto-increment\n  tidak pernah diubah oleh `save()`.
+- `save()`, `delete()`, `increment()`, dan `refresh()` memakai primary key asli
+  baris itu; mengubah `id` tidak lagi menimpa baris lain. Key auto-increment
+  tidak pernah diubah oleh `save()`.
 - `commit()` yang gagal tidak lagi membiarkan transaksi terbuka.
-- Transaksi yang ditinggalkan sebuah job dibatalkan oleh worker, sehingga tulisan\n  job berikutnya tetap ter-commit.
-- Route web kini mengirim cookie `XSRF-TOKEN`, sehingga `post`, `put`, `delete`,\n  dan `stream` pada client JavaScript tidak lagi ditolak 419.
+- Transaksi yang ditinggalkan sebuah job dibatalkan oleh worker, sehingga tulisan
+  job berikutnya tetap ter-commit.
+- Route web kini mengirim cookie `XSRF-TOKEN`, sehingga `post`, `put`, `delete`,
+  dan `stream` pada client JavaScript tidak lagi ditolak 419.
+- PostgreSQL: transaksi yang sudah batal karena query gagal kini melempar error
+  saat commit, bukan di-rollback diam-diam.
 
 ## [1.11.0] - 2026-12-29
 

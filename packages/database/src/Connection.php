@@ -404,6 +404,12 @@ class Connection
         // Counted down only once it worked: after a failed commit the
         // transaction is still open and rollBack() must see it.
         if ($this->transactions === 1) {
+            // PostgreSQL answers COMMIT on a failed transaction with a silent
+            // rollback; any statement before it reports the failure instead.
+            if ($this->getDriverName() === 'pgsql') {
+                $this->pdo()->exec('SELECT 1');
+            }
+
             $this->pdo()->commit();
         } else {
             $this->pdo()->exec('RELEASE SAVEPOINT trans' . $this->transactions);

@@ -10,6 +10,7 @@ use Exora\Database\Migrations\Migrator;
 use Exora\Database\Orm\Model;
 use Exora\Database\Schema;
 use Exora\Database\Schema\Blueprint;
+use Exora\Database\UniqueConstraintViolationException;
 use Exora\Queue\DatabaseDriver;
 use Exora\Queue\Job;
 use Exora\Validation\Factory;
@@ -174,6 +175,39 @@ class DriverCompatibilityTest extends TestCase
 
         $migrator->reset();
         $this->assertFalse(Schema::hasTable('jobs'));
+    }
+
+    #[DataProvider('drivers')]
+    public function test_a_caught_query_error_never_loses_writes_silently(string $driver): void
+    {
+        $db = $this->connect($driver);
+
+        Schema::create('codes', function (Blueprint $table): void {
+            $table->string('code')->primary();
+        });
+
+        $threw = false;
+
+        try {
+            $db->transaction(function () use ($db): void {
+                $db->table('codes')->insert(['code' => 'a']);
+
+                try {
+                    $db->table('codes')->insert(['code' => 'a']);
+                } catch (UniqueConstraintViolationException) {
+                }
+            });
+        } catch (\PDOException) {
+            $threw = true;
+        }
+
+        // Either the write is there, or the application was told it is not.
+        self::assertSame($threw ? 0 : 1, $db->table('codes')->count());
+        self::assertSame($driver === 'pgsql', $threw);
+        self::assertSame(0, $db->transactionLevel());
+
+        $db->transaction(fn () => $db->table('codes')->insert(['code' => 'b']));
+        self::assertSame($threw ? 1 : 2, $db->table('codes')->count());
     }
 
     private function connect(string $driver): Connection
