@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Ai\Tool;
 
 use Exora\Ai\AiException;
+use Exora\Ai\Structured\SchemaValidator;
 
 /**
  * A PHP function the model may call. The model's arguments are untrusted:
@@ -85,7 +86,10 @@ abstract class Tool
             }
         }
 
-        return null;
+        // Everything else the schema says: ranges, enum, nested values.
+        $errors = SchemaValidator::validate($arguments, ['type' => 'object'] + $schema);
+
+        return $errors === [] ? null : 'Invalid arguments for tool [' . $this->name() . ']: ' . implode('; ', $errors) . '.';
     }
 
     /**

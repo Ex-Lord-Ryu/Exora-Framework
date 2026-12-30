@@ -62,6 +62,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   menjalankan berkas yang baru setengah tertulis.
 - Email yang sudah diterima server tidak lagi dianggap gagal (dan dikirim ulang)
   hanya karena `QUIT` gagal.
+- Argumen tool AI divalidasi terhadap seluruh schema (rentang, `enum`, nilai
+  bersarang, `additionalProperties`), bukan hanya tipe tingkat atas.
 
 ## [1.11.0] - 2026-12-29
 
