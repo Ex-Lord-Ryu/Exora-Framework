@@ -374,6 +374,39 @@ class GeneratorTest extends TestCase
         $this->assertStringNotContainsString('base64:keep', (string) file_get_contents($this->base . '/.env'));
     }
 
+    public function test_a_broken_photo_is_a_validation_error_and_a_cut_export_says_so(): void
+    {
+        $this->boot();
+        mkdir($this->base . '/routes');
+        mkdir($this->base . '/resources/views/layouts', 0777, true);
+        file_put_contents($this->base . '/resources/views/layouts/base.exo.php', "\n");
+        file_put_contents($this->base . '/routes/web.php', "<?php\n");
+
+        [$code, $output] = $this->make(new MakeCrudCommand(), 'Trinket', 'label:string', 'photo:image', '--public');
+        $this->assertSame(0, $code, $output);
+        require $this->base . '/app/Http/Requests/TrinketRequest.php';
+        require $this->base . '/app/Http/Controllers/TrinketController.php';
+        $file = $this->base . '/broken.png';
+        // A valid header with nothing behind it.
+        file_put_contents($file, "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x02\0\0\0");
+        $upload = new \Exora\Http\Message\UploadedFile($file, 'broken.png', 'image/png', 30);
+        // Generated a moment ago, so named in pieces.
+        $class = implode('\\', ['App', 'Http', 'Requests', 'TrinketRequest']);
+        $form = (new $class())->resolve(Request::create('/trinkets', 'POST', ['label' => 'x'], [], ['photo' => $upload]));
+        $controller = implode('\\', ['App', 'Http', 'Controllers', 'TrinketController']);
+
+        try {
+            (new \ReflectionMethod($controller, 'uploads'))->invoke(new $controller(), $form);
+            $this->fail('A broken picture was accepted.');
+        } catch (\Exora\Http\Exception\ValidationException $e) {
+            $this->assertArrayHasKey('photo', $e->getErrors());
+        }
+
+        $code = (string) file_get_contents($this->base . '/app/Http/Controllers/TrinketController.php');
+        $this->assertStringContainsString('->limit(10001)', $code);
+        $this->assertStringContainsString('Only the first 10,000 rows', $code);
+    }
+
     private function boot(): Application
     {
         $app = new Application($this->base);

@@ -71,6 +71,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Client JavaScript tidak mengirim token CSRF ke origin lain.
 - Adapter Svelte berjalan di Svelte 5 bila diberi `mount` dan `unmount`.
 - Jawaban `visit()` yang lambat tidak lagi menimpa halaman yang lebih baru.
+- Halaman hasil `make:crud`/`make:admin`: foto yang rusak atau terlalu besar menjadi
+  pesan validasi, bukan error 500.
 
 ## [1.11.0] - 2026-12-29
 
