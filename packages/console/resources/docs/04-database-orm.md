@@ -103,7 +103,7 @@ class Product extends Model
   `Sale::created(fn (Sale $sale) => ...)` atau `Sale::observe(SaleObserver::class)`.
   Listener `-ing` yang mengembalikan `false` membatalkan. Perubahan lewat query
   (`where()->update()`) tidak memicu event.
-- `cursor()`, `chunk()`, `paginate()` mengembalikan `ModelCollection` / `Paginator`.
+- `paginate()` mengembalikan `Paginator`; `cursor()` mengembalikan `Generator`; `chunk(100, fn (ModelCollection $rows) => ...)` mengembalikan `bool` (`false` bila callback menghentikannya).
 
 ## Perbedaan PostgreSQL
 
