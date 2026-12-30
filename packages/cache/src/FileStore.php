@@ -12,7 +12,11 @@ use Exora\Core\Support\AtomicFile;
  */
 class FileStore implements CacheStore
 {
-    public function __construct(protected string $directory)
+    /**
+     * @param int $pruneChance one write in this many also removes expired
+     *                         files; 0 never does
+     */
+    public function __construct(protected string $directory, protected int $pruneChance = 1000)
     {
     }
 
@@ -109,7 +113,33 @@ class FileStore implements CacheStore
             'expires_at' => $seconds !== null ? time() + max(0, $seconds) : null,
         ]);
 
-        return AtomicFile::write($this->path($key), $payload);
+        $written = AtomicFile::write($this->path($key), $payload);
+
+        if ($this->pruneChance > 0 && random_int(1, $this->pruneChance) === 1) {
+            $this->prune();
+        }
+
+        return $written;
+    }
+
+    /**
+     * Remove the files of entries that have expired. Returns how many.
+     */
+    public function prune(): int
+    {
+        $removed = 0;
+
+        foreach (glob(rtrim($this->directory, '/\\') . DIRECTORY_SEPARATOR . '*.cache') ?: [] as $file) {
+            // No objects are built: only the expiry matters here.
+            $data = @unserialize((string) AtomicFile::read($file), ['allowed_classes' => false]);
+            $expiresAt = is_array($data) ? ($data['expires_at'] ?? null) : null;
+
+            if (is_int($expiresAt) && time() >= $expiresAt && @unlink($file)) {
+                $removed++;
+            }
+        }
+
+        return $removed;
     }
 
     public function forget(string $key): bool
