@@ -51,6 +51,8 @@ class MakeCrudCommand extends Command
         'Name' => 'Nama',
         'Description' => 'Deskripsi',
         'Export' => 'Ekspor',
+        'Only the first 10,000 rows are here. Search to get the rest.' => 'Hanya 10.000 baris pertama. Gunakan pencarian untuk mendapat sisanya.',
+        'This photo cannot be read. Try another one.' => 'Foto ini tidak bisa dibaca. Coba foto lain.',
         'View' => 'Lihat',
         'Remove' => 'Hapus',
         'Current file' => 'Berkas saat ini',
