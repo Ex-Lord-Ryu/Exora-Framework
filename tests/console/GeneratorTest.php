@@ -391,8 +391,10 @@ class GeneratorTest extends TestCase
         file_put_contents($file, "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x02\0\0\0");
         $upload = new \Exora\Http\Message\UploadedFile($file, 'broken.png', 'image/png', 30);
         // Generated a moment ago, so named in pieces.
+        /** @var class-string<\Exora\Http\FormRequest> $class */
         $class = implode('\\', ['App', 'Http', 'Requests', 'TrinketRequest']);
         $form = (new $class())->resolve(Request::create('/trinkets', 'POST', ['label' => 'x'], [], ['photo' => $upload]));
+        /** @var class-string $controller */
         $controller = implode('\\', ['App', 'Http', 'Controllers', 'TrinketController']);
 
         try {
