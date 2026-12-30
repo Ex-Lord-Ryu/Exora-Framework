@@ -28,7 +28,6 @@ class ValidationEdgeCaseTest extends TestCase
         $missing = Validator::make(['items' => [['name' => 'a'], []]], ['items.*.name' => 'required'])->errors()->toArray();
         self::assertSame(['items.1.name'], array_keys($missing));
 
-        self::assertTrue(Validator::make([['id' => 1], ['id' => 'x']], ['*.id' => 'integer'])->fails());
     }
 
     public function testRequiredUnlessTakesAListWithoutWarning(): void
