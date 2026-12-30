@@ -117,6 +117,21 @@ final class OrmSafetyTest extends TestCase
 
         self::assertSame(['B2'], array_column($this->db->select('select code from codes'), 'code'));
     }
+
+    // DB-03
+    public function testConnectionIsUsableAfterAFailedCommit(): void
+    {
+        $this->db->statement('create table child (p integer references items(id) deferrable initially deferred)');
+
+        try {
+            $this->db->transaction(fn (Connection $db) => $db->insert('insert into child values (?)', [999]));
+            self::fail('the commit should fail');
+        } catch (\PDOException) {
+        }
+
+        self::assertFalse($this->db->getPdo()->inTransaction(), 'the transaction is still open');
+        $this->db->transaction(fn () => null);
+    }
 }
 
 /**

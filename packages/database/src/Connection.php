@@ -401,13 +401,15 @@ class Connection
             return;
         }
 
-        $this->transactions--;
-
-        if ($this->transactions === 0) {
+        // Counted down only once it worked: after a failed commit the
+        // transaction is still open and rollBack() must see it.
+        if ($this->transactions === 1) {
             $this->pdo()->commit();
         } else {
-            $this->pdo()->exec('RELEASE SAVEPOINT trans' . ($this->transactions + 1));
+            $this->pdo()->exec('RELEASE SAVEPOINT trans' . $this->transactions);
         }
+
+        $this->transactions--;
     }
 
     public function rollBack(): void
