@@ -22,6 +22,12 @@ abstract class Job
     /** @deprecated Has no effect; $tries limits the attempts. */
     public int $maxExceptions = 1;
 
+    /**
+     * Push this job only once the open database transaction has committed, and
+     * not at all when it rolls back.
+     */
+    public bool $afterCommit = false;
+
     /** Cache lock to release when this job is done; set by the scheduler. */
     public ?string $lockKey = null;
 

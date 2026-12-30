@@ -38,6 +38,9 @@ dispatch(new SendWelcomeEmailJob('a@test.test'));
   di-rollback oleh worker dan dicatat di log. Pakai `DB::transaction()`.
 - Job gagal di-retry dengan backoff sampai `$tries`, lalu pindah ke `failed_jobs`.
 - Job yang ditinggalkan worker mati diambil lagi setelah `retry_after` detik (`config/queue.php`, default 90). Nilainya harus lebih lama dari job terlama, kalau tidak job bisa jalan dua kali.
+- Dispatch di dalam transaksi: pasang `public bool $afterCommit = true;` pada
+  job supaya baru dikirim setelah commit (koneksi default), dan batal bila
+  rollback. Tanpa itu, worker Redis bisa berjalan sebelum datanya ada.
 - `php exora queue:failed`, `php exora queue:retry <id|all>`, `php exora queue:flush`.
 
 ## Scheduler

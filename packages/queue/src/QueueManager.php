@@ -59,6 +59,21 @@ class QueueManager
      */
     public function dispatch(Job $job, ?string $queue = null, int $delay = 0): void
     {
+        $manager = $job->afterCommit && $this->container->has(DatabaseManager::class)
+            ? $this->container->make(DatabaseManager::class)
+            : null;
+
+        if ($manager instanceof DatabaseManager) {
+            $manager->connection()->afterCommit(fn () => $this->push($job, $queue, $delay));
+
+            return;
+        }
+
+        $this->push($job, $queue, $delay);
+    }
+
+    private function push(Job $job, ?string $queue, int $delay): void
+    {
         // The sync driver runs the job here and now.
         if ($this->driver instanceof SyncDriver) {
             try {

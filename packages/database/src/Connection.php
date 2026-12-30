@@ -16,6 +16,9 @@ class Connection
 
     protected int $transactions = 0;
 
+    /** @var list<array{int, \Closure}> the transaction depth with what waits for it */
+    private array $afterCommit = [];
+
     /** @var list<array{sql: string, bindings: array<int, mixed>, time: float}> */
     protected array $queryLog = [];
 
@@ -424,6 +427,53 @@ class Connection
         }
 
         $this->transactions--;
+        $this->settle();
+    }
+
+    /**
+     * Run this once the outermost transaction has committed, or right away when
+     * there is none. It is forgotten if the transaction around it rolls back.
+     */
+    public function afterCommit(\Closure $callback): void
+    {
+        if ($this->transactions === 0) {
+            $callback();
+
+            return;
+        }
+
+        $this->afterCommit[] = [$this->transactions, $callback];
+    }
+
+    /**
+     * After a commit: what waited for a savepoint now waits for the level
+     * around it, and runs when there is none left.
+     */
+    private function settle(): void
+    {
+        foreach ($this->afterCommit as &$waiting) {
+            $waiting[0] = min($waiting[0], $this->transactions);
+        }
+
+        unset($waiting);
+
+        if ($this->transactions > 0) {
+            return;
+        }
+
+        [$ready, $this->afterCommit] = [$this->afterCommit, []];
+
+        foreach ($ready as [, $callback]) {
+            $callback();
+        }
+    }
+
+    private function forget(int $level): void
+    {
+        $this->afterCommit = array_values(array_filter(
+            $this->afterCommit,
+            static fn (array $waiting): bool => $waiting[0] < $level,
+        ));
     }
 
     public function rollBack(): void
@@ -431,6 +481,8 @@ class Connection
         if ($this->transactions <= 0) {
             return;
         }
+
+        $this->forget($this->transactions);
 
         if ($this->transactions === 1) {
             $this->transactions = 0;
@@ -606,6 +658,7 @@ class Connection
     {
         $this->pdo = null;
         $this->transactions = 0;
+        $this->afterCommit = [];
     }
 
     public function __destruct()

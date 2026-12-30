@@ -36,6 +36,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   tetap tercatat di failed jobs.
 - `before()` yang gagal tidak lagi mengunci tugas satu jam;
   `withoutOverlapping($menit)` mengatur lama lock.
+- Job dengan `$afterCommit = true` baru dikirim setelah transaksi commit, dan
+  batal bila rollback.
 
 ## [1.11.0] - 2026-12-29
 
