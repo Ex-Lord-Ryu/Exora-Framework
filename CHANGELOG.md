@@ -28,6 +28,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `?page=` yang sangat besar menampilkan halaman kosong, bukan error 500.
 - `migrate:rollback` di SQLite dan PostgreSQL transaksional: `down()` yang gagal
   tidak meninggalkan skema setengah terhapus.
+- Eager load atas puluhan ribu induk dan `insert`/`upsert` massal dipecah menjadi
+  beberapa query, tidak lagi gagal "too many variables".
 
 ## [1.11.0] - 2026-12-29
 

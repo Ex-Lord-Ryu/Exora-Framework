@@ -95,13 +95,14 @@ class HasManyThrough extends Relation
     {
         $table = $this->getRelated()->getTable();
         $through = $this->through->getTable();
-        $query = $this->joined()->whereIn($through . '.' . $this->firstKey, $keys);
         $found = [];
 
-        foreach ($query->getRows() as $row) {
-            $owner = (string) $row['__through'];
-            unset($row['__through']);
-            $found[] = [$owner, $this->getRelated()->newFromRow($row)];
+        foreach ($this->batches($keys) as $batch) {
+            foreach ($this->joined()->whereIn($through . '.' . $this->firstKey, $batch)->getRows() as $row) {
+                $owner = (string) $row['__through'];
+                unset($row['__through']);
+                $found[] = [$owner, $this->getRelated()->newFromRow($row)];
+            }
         }
 
         return $found;

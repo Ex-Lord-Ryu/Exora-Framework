@@ -147,9 +147,9 @@ class BelongsToMany extends Relation
         /** @var array<string, list<Model>> $dictionary */
         $dictionary = [];
 
-        if ($values !== []) {
+        foreach ($this->batches($values) as $batch) {
             $rows = $this->baseQuery()
-                ->whereIn($this->table . '.' . $this->foreignPivotKey, array_values($values))
+                ->whereIn($this->table . '.' . $this->foreignPivotKey, $batch)
                 ->getRows();
 
             foreach ($rows as $row) {

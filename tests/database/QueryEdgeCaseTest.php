@@ -39,10 +39,10 @@ class QueryEdgeCaseTest extends TestCase
     {
         $this->db->insert("insert into edge_codes (code) values ('A1')");
 
-        self::assertNotNull(EdgeCode::find('A1'));
-        self::assertNotNull(EdgeCode::findOrFail('A1'));
-        self::assertNotNull(EdgeCode::query()->find('A1'));
-        self::assertNotNull(EdgeCode::query()->findOrFail('A1'));
+        self::assertSame('A1', EdgeCode::find('A1')?->getAttribute('code'));
+        self::assertSame('A1', EdgeCode::findOrFail('A1')->getAttribute('code'));
+        self::assertSame('A1', EdgeCode::query()->find('A1')?->getAttribute('code'));
+        self::assertSame('A1', EdgeCode::query()->findOrFail('A1')->getAttribute('code'));
         self::assertNull(EdgeCode::find('B2'));
     }
 
@@ -118,8 +118,9 @@ class QueryEdgeCaseTest extends TestCase
         $items = EdgeItem::query()->with('tags')->get();
 
         self::assertSame(40000, $items->count());
-        $all = $items->models();
-        self::assertSame(1, end($all)->getRelation('tags')->count());
+        $last = $items->models()[39999];
+        self::assertInstanceOf(EdgeItem::class, $last);
+        self::assertCount(1, $last->getRelation('tags'));
     }
 
     public function testABulkInsertLargerThanOneStatementCanBind(): void
