@@ -437,7 +437,7 @@ class HttpKernel
 
         // An address that does not fit the type names no page.
         return match ($type->getName()) {
-            'int' => preg_match('/^-?\d+$/', $value) === 1 && is_int($value + 0) ? (int) $value : throw new NotFoundHttpException(),
+            'int' => preg_match('/^-?\d+$/', $value) === 1 && abs((float) $value) < PHP_INT_MAX ? (int) $value : throw new NotFoundHttpException(),
             'float' => is_numeric($value) ? (float) $value : throw new NotFoundHttpException(),
             'bool' => in_array(strtolower($value), ['1', 'true', 'on', 'yes'], true),
             default => $value,

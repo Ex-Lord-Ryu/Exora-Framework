@@ -27,8 +27,14 @@ final class AtomicFile
             @chmod($temporary, $mode);
         }
 
-        // Windows cannot rename over a file while it is open: try twice.
-        if (@rename($temporary, $file) || (usleep(1000) === null && @rename($temporary, $file))) {
+        if (@rename($temporary, $file)) {
+            return true;
+        }
+
+        // Windows cannot rename over a file while it is open: wait and try again.
+        usleep(1000);
+
+        if (@rename($temporary, $file)) {
             return true;
         }
 
