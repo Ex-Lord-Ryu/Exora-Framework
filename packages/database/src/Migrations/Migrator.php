@@ -144,13 +144,7 @@ class Migrator
                 ]);
             };
 
-            // All or nothing where the database can undo a schema change.
-            // MySQL commits each one by itself.
-            if (in_array($this->connection->getDriverName(), ['sqlite', 'pgsql'], true)) {
-                $this->connection->transaction($apply);
-            } else {
-                $apply();
-            }
+            $this->atomically($apply);
 
             $ran[] = $name;
 
@@ -160,6 +154,19 @@ class Migrator
         }
 
         return $ran;
+    }
+
+    /**
+     * All or nothing where the database can undo a schema change. MySQL
+     * commits each one by itself.
+     */
+    private function atomically(\Closure $change): void
+    {
+        if (in_array($this->connection->getDriverName(), ['sqlite', 'pgsql'], true)) {
+            $this->connection->transaction($change);
+        } else {
+            $change();
+        }
     }
 
     /**
@@ -191,9 +198,11 @@ class Migrator
             $name = $row['migration'];
             $started = microtime(true);
             $migration = $this->resolve($name);
-            $migration->down();
+            $this->atomically(function () use ($migration, $name): void {
+                $migration->down();
 
-            $this->connection->table($this->table)->where('migration', '=', $name)->delete();
+                $this->connection->table($this->table)->where('migration', '=', $name)->delete();
+            });
             $rolledBack[] = $name;
 
             if ($each !== null) {
