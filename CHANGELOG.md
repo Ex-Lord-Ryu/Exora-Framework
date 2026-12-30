@@ -32,6 +32,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   beberapa query, tidak lagi gagal "too many variables".
 - Dua `migrate` bersamaan di MySQL tidak lagi menjalankan migration yang sama dua
   kali: yang kedua menunggu.
+- `queue:retry` melewati job yang kelas atau datanya sudah tidak ada; job itu
+  tetap tercatat di failed jobs.
 
 ## [1.11.0] - 2026-12-29
 

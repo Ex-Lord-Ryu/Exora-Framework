@@ -40,14 +40,21 @@ class QueueRetryCommand extends Command
 
         if ($id === 'all') {
             $count = 0;
+            $unreadable = 0;
 
             foreach ($manager->failedJobs() as $record) {
                 if ($manager->retry($record->id)) {
                     $count++;
+                } else {
+                    $unreadable++;
                 }
             }
 
             $output->success("Retried {$count} failed job(s).");
+
+            if ($unreadable > 0) {
+                $output->comment("{$unreadable} could not be read and stayed in the failed jobs.");
+            }
 
             return 0;
         }
@@ -59,7 +66,7 @@ class QueueRetryCommand extends Command
         }
 
         if (!$manager->retry((int) $id)) {
-            $output->error("Failed job [{$id}] not found.");
+            $output->error("Failed job [{$id}] was not found, or its class or record no longer exists.");
 
             return 1;
         }

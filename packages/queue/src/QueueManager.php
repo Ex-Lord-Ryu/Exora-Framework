@@ -273,7 +273,8 @@ class QueueManager
     }
 
     /**
-     * Retry a failed job by its failed_jobs id.
+     * Retry a failed job by its failed_jobs id. False when there is no such
+     * job, or when its payload cannot be read: then it stays listed.
      */
     public function retry(int $id): bool
     {
@@ -283,6 +284,11 @@ class QueueManager
             }
 
             $job = $failed->job;
+
+            if ($job instanceof UnreadableJob) {
+                return false;
+            }
+
             $job->tries = max($job->tries, 1);
 
             $this->driver->push($job, $failed->queue);
