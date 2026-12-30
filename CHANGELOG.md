@@ -52,6 +52,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   dulu. Callback berjalan setelah session disimpan dan tidak bisa seek.
 - `Uploads::response()` mengirim berkas disk lokal langsung dari disk, tanpa
   memuatnya penuh ke memori.
+- Tanggal berisi byte NUL gagal validasi pada `date` dan `date_format`.
 
 ## [1.11.0] - 2026-12-29
 

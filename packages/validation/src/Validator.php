@@ -488,7 +488,7 @@ class Validator
         $other = Arr::get($this->data, $parameters[0] ?? '');
         $values = array_slice($parameters, 1);
 
-        if (!in_array((string) $other, $values, true)) {
+        if (($other !== null && !is_scalar($other)) || !in_array((string) $other, $values, true)) {
             return $value !== null && $value !== '' && $value !== [];
         }
 
@@ -557,7 +557,7 @@ class Validator
             return true;
         }
 
-        if (!is_string($value) || trim($value) === '') {
+        if (!is_string($value) || trim($value) === '' || str_contains($value, "\0")) {
             return false;
         }
 
@@ -731,7 +731,7 @@ class Validator
             return $value->format($format) === $value->format($format);
         }
 
-        if (!is_string($value)) {
+        if (!is_string($value) || str_contains($value, "\0")) {
             return false;
         }
 
