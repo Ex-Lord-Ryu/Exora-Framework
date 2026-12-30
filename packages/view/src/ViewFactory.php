@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Exora\View;
 
+use Exora\Core\Support\AtomicFile;
+
 /**
  * Locates templates, compiles them to a cache directory when stale, and
  * creates View instances.
@@ -125,7 +127,8 @@ class ViewFactory
 
         $php = $this->compiler->compileFile($path);
 
-        if (file_put_contents($compiledPath, $php, LOCK_EX) === false) {
+        // Another request may be running the old one this moment.
+        if (!AtomicFile::write($compiledPath, $php)) {
             throw new ViewException("Unable to write compiled view [{$compiledPath}].");
         }
 

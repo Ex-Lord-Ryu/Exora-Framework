@@ -58,6 +58,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Nilai `.env` dalam tanda kutip (`"true"`, `"null"`) tetap teks.
 - Container meneruskan error dari dependensi yang gagal dibuat, bukan diam-diam
   mengisi parameternya dengan `null`.
+- Template terkompilasi diganti secara atomik, sehingga request lain tidak
+  menjalankan berkas yang baru setengah tertulis.
 
 ## [1.11.0] - 2026-12-29
 
