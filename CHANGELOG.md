@@ -69,6 +69,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Adapter React tidak lagi memanggil komponen sebagai fungsi (hooks rusak):
   oper `createElement` di opsinya, kecuali `React` tersedia global.
 - Client JavaScript tidak mengirim token CSRF ke origin lain.
+- Adapter Svelte berjalan di Svelte 5 bila diberi `mount` dan `unmount`.
 
 ## [1.11.0] - 2026-12-29
 

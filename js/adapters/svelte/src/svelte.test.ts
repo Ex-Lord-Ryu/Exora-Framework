@@ -31,6 +31,21 @@ describe('@exora/svelte adapter', () => {
         expect(destroyed).toHaveBeenCalledTimes(1);
     });
 
+    it('uses the mount and unmount of Svelte 5 when given', () => {
+        const mount = vi.fn(() => ({ id: 'first' }));
+        const unmount = vi.fn();
+        const Home = () => {};
+        const root = document.createElement('div');
+        const adapter = createSvelteAdapter({ components: { Home }, mount, unmount });
+
+        adapter.mount({ component: 'Home', props: { title: 'Hi' }, url: '/' }, root);
+        expect(mount).toHaveBeenCalledWith(Home, { target: root, props: { title: 'Hi' } });
+        expect(unmount).not.toHaveBeenCalled();
+
+        adapter.mount({ component: 'Home', props: {}, url: '/' }, root);
+        expect(unmount).toHaveBeenCalledWith({ id: 'first' });
+    });
+
     it('throws for unknown components', () => {
         const adapter = createSvelteAdapter({ components: {} });
 
