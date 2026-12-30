@@ -10,6 +10,8 @@ export type ReactPageModule = { default: ComponentType<Record<string, unknown>> 
 export interface ReactAdapterOptions {
     /** Map of component name => React component (or module with a default export). */
     components: Record<string, ComponentType<Record<string, unknown>> | ReactPageModule>;
+    /** React's createElement, so that hooks work. Not needed when React is a global. */
+    createElement?: (type: any, props: any) => unknown;
     root?: Element | null;
     fetch?: typeof fetch;
     onNavigate?: (page: PagePayload) => void;
@@ -29,6 +31,13 @@ function unwrap(entry: ComponentType<Record<string, unknown>> | ReactPageModule)
  * renderer (react-dom/client or react-dom/server or tests).
  */
 export function createReactAdapter(options: ReactAdapterOptions, render: (element: unknown, root: Element) => void): AdapterCore<ComponentType<Record<string, unknown>>> {
+    const createElement = options.createElement
+        ?? (globalThis as unknown as { React?: { createElement: (type: unknown, props: unknown) => unknown } }).React?.createElement;
+
+    if (!createElement) {
+        throw new Error("Exora React adapter: pass createElement (import { createElement } from 'react').");
+    }
+
     const adapterOptions: AdapterOptions<ComponentType<Record<string, unknown>>> = {
         resolve: (name: string) => {
             const entry = options.components[name];
@@ -40,11 +49,7 @@ export function createReactAdapter(options: ReactAdapterOptions, render: (elemen
             return unwrap(entry);
         },
         render: (component, props, root) => {
-            // React.createElement without importing React at runtime.
-            const element = (globalThis as unknown as { React?: { createElement: (type: unknown, props: unknown) => unknown } }).React?.createElement(component, props)
-                ?? (component as unknown as (props: Record<string, unknown>) => unknown)(props);
-
-            render(element, root);
+            render(createElement(component, props), root);
         },
         root: options.root,
         fetch: options.fetch,

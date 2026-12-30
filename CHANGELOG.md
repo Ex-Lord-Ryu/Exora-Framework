@@ -66,6 +66,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   bersarang, `additionalProperties`), bukan hanya tipe tingkat atas.
 - Tool yang berhasil tidak lagi dilaporkan gagal bila hasilnya sulit di-encode,
   dan `timeout()` agent membatasi juga request HTTP-nya.
+- Adapter React tidak lagi memanggil komponen sebagai fungsi (hooks rusak):
+  oper `createElement` di opsinya, kecuali `React` tersedia global.
 
 ## [1.11.0] - 2026-12-29
 
