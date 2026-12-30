@@ -28,6 +28,11 @@ DB::table('users')->chunk(100, fn ($rows) => true);
 - Deadlock: `DB::transaction($callback, attempts: 3)` mengulang seluruh
   callback. Jangan kirim email atau memanggil API di dalamnya. Hanya transaksi
   terluar yang diulang.
+- Koneksi yang diputus server (worker yang lama diam) disambung lagi otomatis.
+  Di dalam transaksi errornya diteruskan, dan pengaturan `set session` hilang.
+- PostgreSQL membatalkan seluruh transaksi setelah satu query gagal, walau
+  errornya ditangkap: `commit` lalu melempar error. Untuk mencoba-coba, bungkus
+  query itu dalam `DB::transaction()` tersendiri.
 - Upsert: `upsert($rows, 'code', ['stock'])`, `insertOrIgnore($rows)`,
   `updateOrInsert($cocok, $nilai)`. Di MySQL, `insertOrIgnore` juga meloloskan
   kesalahan lain seperti teks yang dipotong.

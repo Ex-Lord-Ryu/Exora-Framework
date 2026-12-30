@@ -210,6 +210,43 @@ class DriverCompatibilityTest extends TestCase
         self::assertSame($threw ? 1 : 2, $db->table('codes')->count());
     }
 
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function servers(): array
+    {
+        return ['mysql' => ['mysql'], 'pgsql' => ['pgsql']];
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_dropped_connection_is_opened_again(string $driver): void
+    {
+        $db = $this->connect($driver);
+        Schema::create('codes', function (Blueprint $table): void {
+            $table->string('code')->primary();
+        });
+        $drop = function () use ($db, $driver): void {
+            $other = new Connection(['driver' => $driver, ...(array) json_decode((string) getenv('EXORA_TEST_' . strtoupper($driver)), true)]);
+            $id = $db->selectOne($driver === 'mysql' ? 'select connection_id() as id' : 'select pg_backend_pid() as id')['id'] ?? 0;
+            $other->statement($driver === 'mysql' ? 'kill ' . (int) $id : 'select pg_terminate_backend(' . (int) $id . ')');
+            usleep(300_000);
+        };
+
+        $drop();
+        self::assertSame(0, $db->table('codes')->count());
+
+        $drop();
+        $db->transaction(fn () => $db->table('codes')->insert(['code' => 'a']));
+        self::assertSame(1, $db->table('codes')->count());
+
+        // Inside a transaction the earlier writes are gone: the error must show.
+        $this->expectException(\PDOException::class);
+        $db->transaction(function () use ($db, $drop): void {
+            $drop();
+            $db->table('codes')->insert(['code' => 'b']);
+        });
+    }
+
     private function connect(string $driver): Connection
     {
         $config = ['driver' => 'sqlite', 'database' => ':memory:'];

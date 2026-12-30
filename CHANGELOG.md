@@ -20,6 +20,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   dan `stream` pada client JavaScript tidak lagi ditolak 419.
 - PostgreSQL: transaksi yang sudah batal karena query gagal kini melempar error
   saat commit, bukan di-rollback diam-diam.
+- Koneksi yang diputus server disambung lagi di luar transaksi, sehingga
+  worker yang lama diam tidak berhenti.
 
 ## [1.11.0] - 2026-12-29
 

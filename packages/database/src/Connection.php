@@ -213,7 +213,15 @@ class Connection
 
         $this->logQuery($sql, []);
 
-        return $this->pdo()->exec($sql) !== false;
+        try {
+            return $this->pdo()->exec($sql) !== false;
+        } catch (PDOException $e) {
+            if ($this->transactions === 0 && $this->isLostConnection($e)) {
+                $this->pdo = null;
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -387,7 +395,7 @@ class Connection
     public function beginTransaction(): void
     {
         if ($this->transactions === 0) {
-            $this->pdo()->beginTransaction();
+            $this->reconnecting(fn (): bool => $this->pdo()->beginTransaction());
         } else {
             $this->pdo()->exec('SAVEPOINT trans' . ($this->transactions + 1));
         }
@@ -427,8 +435,18 @@ class Connection
         if ($this->transactions === 1) {
             $this->transactions = 0;
 
-            if ($this->pdo()->inTransaction()) {
-                $this->pdo()->rollBack();
+            try {
+                if ($this->pdo()->inTransaction()) {
+                    $this->pdo()->rollBack();
+                }
+            } catch (PDOException $e) {
+                // The server drops the transaction with the connection; the
+                // error that broke it is the one worth reporting.
+                if (!$this->isLostConnection($e)) {
+                    throw $e;
+                }
+
+                $this->pdo = null;
             }
 
             return;
@@ -478,10 +496,11 @@ class Connection
     /**
      * @param array<int, mixed> $bindings
      */
-    protected function run(string $sql, array $bindings): PDOStatement
+    protected function run(string $sql, array $bindings, bool $retry = true): PDOStatement
     {
         $start = microtime(true);
-        $statement = $this->pdo()->prepare($sql);
+        // MySQL prepares on the server, so nothing has run if this fails.
+        $statement = $this->reconnecting(fn () => $this->pdo()->prepare($sql));
 
         foreach (array_values($bindings) as $index => $value) {
             $statement->bindValue($index + 1, $this->prepareBinding($value), $this->bindingType($value));
@@ -490,12 +509,54 @@ class Connection
         try {
             $statement->execute();
         } catch (\PDOException $e) {
+            if ($this->transactions === 0 && $this->isLostConnection($e)) {
+                // A write may or may not have reached the server, so only
+                // reading is repeated; the next statement gets a new link.
+                $this->pdo = null;
+
+                if ($retry && preg_match('/^\s*select\b/i', $sql) === 1) {
+                    return $this->run($sql, $bindings, false);
+                }
+            }
+
             throw UniqueConstraintViolationException::from($e) ?? $e;
         }
 
         $this->logQuery($sql, $bindings, microtime(true) - $start);
 
         return $statement;
+    }
+
+    /**
+     * Send something that changes no data, once more on a new connection when
+     * the server had closed the old one.
+     *
+     * @template T
+     * @param callable(): T $send
+     * @return T
+     */
+    private function reconnecting(callable $send): mixed
+    {
+        try {
+            return $send();
+        } catch (PDOException $e) {
+            if ($this->transactions > 0 || !$this->isLostConnection($e)) {
+                throw $e;
+            }
+
+            $this->pdo = null;
+
+            return $send();
+        }
+    }
+
+    private function isLostConnection(PDOException $e): bool
+    {
+        return preg_match(
+            '/server has gone away|Lost connection|disconnected by the server|server closed the connection'
+                . '|no connection to the server|terminating connection/i',
+            $e->getMessage(),
+        ) === 1;
     }
 
     protected function prepareBinding(mixed $value): mixed
