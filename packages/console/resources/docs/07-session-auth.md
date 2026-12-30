@@ -15,6 +15,9 @@ session()->invalidate();       // logout
 - Sesi berakhir di server setelah `lifetime` menit tanpa aktivitas; file lama dibersihkan berkala.
 - Grup middleware `web` (`StartSession`, `VerifyCsrfToken`) berlaku untuk `routes/web.php`. Route API tidak punya session dan CSRF.
 
+Juga: `session()->has('key')`, `pull('key')` (ambil lalu hapus), dan
+`reflash()` (pertahankan pesan flash satu request lagi).
+
 ## CSRF
 
 - Form: `{!! csrf_field() !!}` (field `_token`).
@@ -62,6 +65,10 @@ cannot('delete', $product);
 ```
 
 Policy didaftarkan di `config/auth.php` (`policies`). Middleware `can:update,post` memeriksa ability terhadap parameter route.
+
+Pada `Gate`: `allows()`, `denies()`, `forUser($user)` untuk memeriksa user lain,
+dan `has('ability')`. Ability dari `define()` menang atas policy bila tidak ada
+model yang diberikan.
 
 ## Rate limiting
 
@@ -261,6 +268,9 @@ Route::get('/api/cars', [CarController::class, 'index'])->middleware('ability:ca
 semuanya. Dari kode: `app(\Exora\Auth\ApiTokens::class)->issue($userId, 'nama', ['cars:read'], 90)`.
 Token tunggal di `users.api_token` tetap berlaku. Semua token mati saat password
 diganti.
+
+`ApiTokens` juga punya `of($userId)` (daftar token), `revoke($id)`, dan
+`revokeAll($userId)`.
 
 ## Konfirmasi password
 

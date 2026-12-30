@@ -45,10 +45,39 @@ Command bawaan didaftarkan oleh `Exora\Console\Kernel` di file `exora`; command 
 - `config('app.name')`, `config('database.connections.sqlite.database')` dengan notasi titik.
 - `php exora config:cache` menggabungkan semua config ke `bootstrap/cache/config.php`.
 
+### Variabel `.env` lain
+
+`config/` juga membaca variabel berikut. Kosong berarti nilai bawaan.
+
+| Variabel | Bawaan | Untuk |
+| --- | --- | --- |
+| `APP_NAME` | `Exora` | nama aplikasi |
+| `DB_CHARSET` / `DB_SOCKET` | `utf8mb4` / kosong | MySQL |
+| `DB_SSLMODE` | kosong | PostgreSQL |
+| `SESSION_LIFETIME` | `120` | menit |
+| `REDIS_PORT` / `REDIS_DB` / `REDIS_USERNAME` | `6379` / `0` / kosong | Redis |
+| `LOG_CHANNEL` / `LOG_LEVEL` | `file` / `debug` | log |
+| `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | `hello@example.com` / kosong | pengirim email |
+| `AI_MODEL` | kosong | model bila `ANTHROPIC_MODEL` / `OPENAI_MODEL` kosong |
+| `OPENAI_MODEL` | `gpt-4o-mini` | model OpenAI |
+| `RESET_RESPONSE_SECONDS` | `2` | lama jawaban "lupa password", agar email terdaftar tidak tertebak |
+| `RATE_LIMIT_PATH` | `storage/rate-limits` | hitungan pembatas request |
+
 ## Logging
 
 - PSR-3 logger: channel `file` (harian di `storage/logs/exora-YYYY-MM-DD.log`), `stderr`, `null`.
 - Helper `logger()->info('...', ['key' => 'value'])`.
+
+## Bantuan umum
+
+- `Exora\Core\Support\Str`: `studly`, `camel`, `snake`, `kebab`, `plural`,
+  `singular`, `random`.
+- `Exora\Core\Support\Arr`: `get`, `set`, `has`, `forget`, `only`, `except`
+  dengan notasi titik untuk `get`, `set`, dan `has`.
+- `collect([...])` membuat `Exora\Core\Support\Collection`.
+- `optional($value)->name` tidak error saat `$value` null.
+- `encrypt($value)` / `decrypt($payload)` memakai `APP_KEY`
+  (`Exora\Core\Crypto\Encrypter`).
 
 ## Helper global
 

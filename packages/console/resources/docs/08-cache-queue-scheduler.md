@@ -16,6 +16,8 @@ cache()->flush();
 - TTL menerima detik, `DateInterval`, `DateTimeInterface`, atau `null` (selamanya).
 - `cache()->flexible($key, $ttl, $callback)` memakai lock agar tidak stampede.
 
+Juga: `forever($key, $value)`, `has($key)`, `missing($key)`.
+
 ## Queue
 
 ```php

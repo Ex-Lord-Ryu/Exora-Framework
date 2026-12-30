@@ -47,6 +47,17 @@ DB::table('users')->chunk(100, fn ($rows) => true);
 MySQL. PostgreSQL tidak bisa mengunci sambil menghitung dan melempar error: ambil
 barisnya dengan `get()` dulu.
 
+Method Query Builder lain:
+
+- Gabung: `leftJoin`, `rightJoin` (argumen seperti `join`).
+- Kondisi: `orWhere`, `whereNotIn`, `orWhereIn`, `whereNull`, `whereNotNull`,
+  `whereContains('name', $teks)` (mengandung teks; `%` dan `_` dari input
+  dianggap huruf biasa), `whereRaw('price > ?', [$batas])`,
+  `having('total', '>', 10)`.
+- Urutan: `latest()` / `oldest()` (bawaan kolom `created_at`), `reorder()`
+  membuang urutan sebelumnya, `forPage(2, 15)`.
+- Lain: `insertGetId([...])`, `truncate()`, `toSql()` untuk memeriksa query.
+
 ## Schema dan Migration
 
 ```php
@@ -81,6 +92,12 @@ Schema::table('products', function (Blueprint $table): void {
 `nullable()` dan `default()`. Index dan foreign key yang ada tetap. Di SQLite,
 kolom primary key tidak bisa diubah.
 
+Tipe kolom lain: `bigInteger`, `unsignedInteger`, `unsignedBigInteger`,
+`double`, `time`, `mediumText`. Di `Schema::table()`: `dropColumn('a', 'b')`
+dan `renameColumn('lama', 'baru')`. Pada `Schema`: `rename('lama', 'baru')`,
+`hasTable('t')`, `hasColumn('t', 'c')`. `primary()` pada tabel yang sudah ada
+berlaku di MySQL dan PostgreSQL; SQLite menolaknya.
+
 ## Model
 
 ```php
@@ -108,6 +125,11 @@ class Product extends Model
   Listener `-ing` yang mengembalikan `false` membatalkan. Perubahan lewat query
   (`where()->update()`) tidak memicu event.
 - `paginate()` mengembalikan `Paginator`; `cursor()` mengembalikan `Generator`; `chunk(100, fn (ModelCollection $rows) => ...)` mengembalikan `bool` (`false` bila callback menghentikannya).
+
+Bantuan lain: `Product::findMany([1, 2])`, `firstOrFail()`, `isDirty('price')`,
+`getDirty()` (perubahan yang belum disimpan), `wasRecentlyCreated()`. Dengan
+`SoftDeletes`: `Product::withTrashed()`, `Product::onlyTrashed()`, `trashed()`,
+`restore()`, dan `forceDelete()` untuk menghapus sungguhan.
 
 ## Perbedaan PostgreSQL
 
