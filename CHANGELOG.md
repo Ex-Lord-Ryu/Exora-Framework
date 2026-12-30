@@ -53,6 +53,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `Uploads::response()` mengirim berkas disk lokal langsung dari disk, tanpa
   memuatnya penuh ke memori.
 - Tanggal berisi byte NUL gagal validasi pada `date` dan `date_format`.
+- Rule dengan dua `*` (`items.*.tags.*`) memeriksa setiap elemen dan tidak lagi
+  menolak data yang benar.
 
 ## [1.11.0] - 2026-12-29
 
