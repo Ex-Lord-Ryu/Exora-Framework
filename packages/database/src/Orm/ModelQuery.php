@@ -215,7 +215,7 @@ class ModelQuery
 
         $first = $models[0];
 
-        if (!method_exists($first, $relationName)) {
+        if (!RelationMethod::exists($first, $relationName)) {
             throw new RelationNotFoundException("Call to undefined relationship [{$relationName}] on model [" . $first::class . '].');
         }
 

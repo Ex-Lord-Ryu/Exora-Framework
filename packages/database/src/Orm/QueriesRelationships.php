@@ -93,7 +93,7 @@ trait QueriesRelationships
      */
     private function relationQuery(string $name, ?Closure $callback): Builder
     {
-        $relation = method_exists($this->model, $name) ? $this->model->{$name}() : null;
+        $relation = RelationMethod::exists($this->model, $name) ? $this->model->{$name}() : null;
 
         if (!$relation instanceof Relation) {
             throw new RelationNotFoundException('There is no relation [' . $name . '] on [' . $this->model::class . '].');

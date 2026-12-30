@@ -151,6 +151,14 @@ $car->loadMissing('branch');
 Method `*Raw` memakai teks SQL apa adanya: nilai dari input masukkan lewat
 binding, jangan disambung ke teksnya.
 
+## Method relasi
+
+Relasi adalah method `public` tanpa parameter wajib. Beri return type turunan
+`Relation` (`BelongsTo`, `HasMany`, dan seterusnya): method dengan return type
+lain, serta method milik `Model` dan `SoftDeletes`, tidak pernah dipanggil lewat
+properti, `with()`, atau `whereHas()`. Method tanpa return type masih dipanggil,
+jadi jangan biarkan method aksi (mis. `archive()`) tanpa `: void` atau `: bool`.
+
 ## Relasi polimorfik dan "through"
 
 ```php

@@ -4,6 +4,13 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [Unreleased]
+
+### Diperbaiki
+
+- Membaca properti, `with()`, `whereHas()`, dan `withCount()` tidak lagi bisa
+  menjalankan method model yang bukan relasi (mis. `$car->forceDelete`).
+
 ## [1.11.0] - 2026-12-29
 
 ### Ditambah
