@@ -50,7 +50,9 @@ final class Dotenv
                 continue;
             }
 
-            $result[$key] = self::normalize(self::parseValue($value));
+            // Quotes say "this is text", also for true and null.
+            $quoted = str_starts_with($value, '"') || str_starts_with($value, "'");
+            $result[$key] = $quoted ? self::parseValue($value) : self::normalize(self::parseValue($value));
         }
 
         return $result;

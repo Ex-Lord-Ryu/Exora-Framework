@@ -55,6 +55,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Tanggal berisi byte NUL gagal validasi pada `date` dan `date_format`.
 - Rule dengan dua `*` (`items.*.tags.*`) memeriksa setiap elemen dan tidak lagi
   menolak data yang benar.
+- Nilai `.env` dalam tanda kutip (`"true"`, `"null"`) tetap teks.
 
 ## [1.11.0] - 2026-12-29
 
