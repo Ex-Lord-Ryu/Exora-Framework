@@ -21,6 +21,9 @@ class Event
 
     public bool $withoutOverlapping = false;
 
+    /** How long the lock of a task that never reported back stays. */
+    protected int $lockMinutes = 60;
+
     public bool $runInBackground = false;
 
     /** @var list<callable(Event): bool> */
@@ -143,9 +146,10 @@ class Event
         return $this;
     }
 
-    public function withoutOverlapping(): static
+    public function withoutOverlapping(int $minutes = 60): static
     {
         $this->withoutOverlapping = true;
+        $this->lockMinutes = max(1, $minutes);
 
         return $this;
     }
@@ -283,12 +287,20 @@ class Event
         $lockKey = 'schedule:lock:' . sha1($this->getDescription() . '|' . $this->expression);
         $cache = $this->cache();
 
-        if ($this->withoutOverlapping && $cache !== null && !$cache->add($lockKey, time(), 3600)) {
+        if ($this->withoutOverlapping && $cache !== null && !$cache->add($lockKey, time(), $this->lockMinutes * 60)) {
             return false;
         }
 
         if ($this->beforeCallback !== null) {
-            ($this->beforeCallback)();
+            try {
+                ($this->beforeCallback)();
+            } catch (\Throwable $e) {
+                if ($this->withoutOverlapping && $cache !== null) {
+                    $cache->forget($lockKey);
+                }
+
+                throw $e;
+            }
         }
 
         // A queued job keeps the lock until the job itself is done.

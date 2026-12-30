@@ -34,6 +34,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   kali: yang kedua menunggu.
 - `queue:retry` melewati job yang kelas atau datanya sudah tidak ada; job itu
   tetap tercatat di failed jobs.
+- `before()` yang gagal tidak lagi mengunci tugas satu jam;
+  `withoutOverlapping($menit)` mengatur lama lock.
 
 ## [1.11.0] - 2026-12-29
 
