@@ -157,7 +157,7 @@ class Gate
             $policyClass = $this->policyFor($model::class);
         } elseif (is_string($model) && class_exists($model)) {
             $policyClass = $this->policyFor($model);
-        } elseif ($model === null && count($this->policies) === 1) {
+        } elseif ($model === null && count($this->policies) === 1 && !isset($this->abilities[$ability])) {
             // Ability without explicit model: try every registered policy.
             foreach ($this->policies as $candidate) {
                 $policy = new $candidate();

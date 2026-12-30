@@ -42,6 +42,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   membaca berkasnya.
 - Berkas cache yang sudah kedaluwarsa dibersihkan sesekali saat menulis.
 - Kredensial dengan pengenal `null` atau kosong tidak lagi mengembalikan user pertama.
+- Ability yang didefinisikan dengan `Gate::define()` tidak lagi dikalahkan oleh
+  satu-satunya policy yang terdaftar.
 
 ## [1.11.0] - 2026-12-29
 
