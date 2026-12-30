@@ -79,9 +79,49 @@ final class OrmSafetyTest extends TestCase
 
         self::assertCount(0, $item->untypedTags);
     }
+
+    // DB-02
+    public function testChangingTheKeyDoesNotOverwriteAnotherRow(): void
+    {
+        $first = SafetyItem::create(['name' => 'first']);
+        $second = SafetyItem::create(['name' => 'second']);
+
+        $first->id = $second->id;
+        $first->name = 'changed';
+        $first->save();
+
+        self::assertSame('second', SafetyItem::findOrFail($second->getKey())->getAttribute('name'));
+        self::assertSame(1, $first->getKey(), 'the model must point at its own row again');
+    }
+
+    // DB-02
+    public function testDeletingAfterChangingTheKeyRemovesTheOwnRow(): void
+    {
+        $first = SafetyItem::create(['name' => 'first']);
+        $second = SafetyItem::create(['name' => 'second']);
+
+        $first->id = $second->id;
+        $first->delete();
+
+        self::assertSame('second', SafetyItem::query()->first()?->getAttribute('name'));
+    }
+
+    // DB-02
+    public function testANaturalKeyCanBeRenamed(): void
+    {
+        $this->db->statement('create table codes (code text primary key, created_at text, updated_at text)');
+        $code = SafetyCode::create(['code' => 'A1']);
+
+        $code->code = 'B2';
+        $code->save();
+
+        self::assertSame(['B2'], array_column($this->db->select('select code from codes'), 'code'));
+    }
 }
 
 /**
+ * @property int $id
+ * @property string $name
  * @property-read \Exora\Database\Orm\ModelCollection $untypedTags
  */
 class SafetyItem extends Model
@@ -115,4 +155,20 @@ class SafetyItem extends Model
 class SafetyTag extends Model
 {
     protected string $table = 'tags';
+}
+
+/**
+ * @property string $code
+ */
+class SafetyCode extends Model
+{
+    protected string $table = 'codes';
+
+    protected string $primaryKey = 'code';
+
+    protected string $keyType = 'string';
+
+    protected bool $incrementing = false;
+
+    protected array $fillable = ['code'];
 }

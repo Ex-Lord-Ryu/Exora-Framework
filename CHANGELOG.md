@@ -10,6 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 - Membaca properti, `with()`, `whereHas()`, dan `withCount()` tidak lagi bisa
   menjalankan method model yang bukan relasi (mis. `$car->forceDelete`).
+- `save()`, `delete()`, `increment()`, dan `refresh()` memakai primary key asli\n  baris itu; mengubah `id` tidak lagi menimpa baris lain. Key auto-increment\n  tidak pernah diubah oleh `save()`.
 
 ## [1.11.0] - 2026-12-29
 

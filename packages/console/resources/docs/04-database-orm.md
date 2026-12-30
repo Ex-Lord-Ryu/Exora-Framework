@@ -151,6 +151,12 @@ $car->loadMissing('branch');
 Method `*Raw` memakai teks SQL apa adanya: nilai dari input masukkan lewat
 binding, jangan disambung ke teksnya.
 
+## Primary key
+
+`save()` dan `delete()` selalu mengenai baris tempat model itu dimuat. Mengubah
+key auto-increment diabaikan saat `save()`; natural key (`$incrementing = false`)
+bisa diganti, dan ditolak database bila sudah dipakai.
+
 ## Method relasi
 
 Relasi adalah method `public` tanpa parameter wajib. Beri return type turunan
