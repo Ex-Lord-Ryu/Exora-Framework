@@ -38,6 +38,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   `withoutOverlapping($menit)` mengatur lama lock.
 - Job dengan `$afterCommit = true` baru dikirim setelah transaksi commit, dan
   batal bila rollback.
+- Windows: menulis session dan cache tidak lagi gagal saat request lain sedang
+  membaca berkasnya.
 
 ## [1.11.0] - 2026-12-29
 

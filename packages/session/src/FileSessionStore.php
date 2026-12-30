@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Exora\Session;
 
+use Exora\Core\Support\AtomicFile;
+
 /**
  * File-based session storage: one JSON file per session id in the storage path.
  */
@@ -33,9 +35,9 @@ class FileSessionStore implements SessionStore
             return [];
         }
 
-        $content = @file_get_contents($file);
+        $content = AtomicFile::read($file);
 
-        if ($content === false || $content === '') {
+        if ($content === null || $content === '') {
             return [];
         }
 
@@ -58,16 +60,7 @@ class FileSessionStore implements SessionStore
         }
 
         $file = $this->file($id);
-        $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
-
-        if (@file_put_contents($tmp, json_encode($data, JSON_THROW_ON_ERROR), LOCK_EX) === false) {
-            throw new SessionException("Unable to write session file [{$file}].");
-        }
-
-        @chmod($tmp, 0600);
-
-        if (!@rename($tmp, $file)) {
-            @unlink($tmp);
+        if (!AtomicFile::write($file, json_encode($data, JSON_THROW_ON_ERROR), 0600)) {
             throw new SessionException("Unable to save session file [{$file}].");
         }
     }

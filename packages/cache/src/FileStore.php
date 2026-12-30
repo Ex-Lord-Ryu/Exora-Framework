@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Exora\Cache;
 
+use Exora\Core\Support\AtomicFile;
+
 /**
  * File-based cache store: one serialized file per key with atomic writes and
  * an expiry timestamp.
@@ -45,9 +47,9 @@ class FileStore implements CacheStore
     private function read(string $key): ?array
     {
         $file = $this->path($key);
-        $content = is_file($file) ? @file_get_contents($file) : false;
+        $content = AtomicFile::read($file);
 
-        if ($content === false) {
+        if ($content === null) {
             return null;
         }
 
@@ -107,14 +109,7 @@ class FileStore implements CacheStore
             'expires_at' => $seconds !== null ? time() + max(0, $seconds) : null,
         ]);
 
-        $file = $this->path($key);
-        $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
-
-        if (@file_put_contents($tmp, $payload, LOCK_EX) === false) {
-            return false;
-        }
-
-        return @rename($tmp, $file);
+        return AtomicFile::write($this->path($key), $payload);
     }
 
     public function forget(string $key): bool
