@@ -247,4 +247,5 @@ return [
     'Delete :name?' => 'Hapus :name?',
     'This cannot be undone.' => 'Tidak bisa dikembalikan.',
     'Save' => 'Simpan',
+    'Only the first 10,000 rows are here. Search to get the rest.' => 'Hanya 10.000 baris pertama. Gunakan pencarian untuk mendapat sisanya.',
 ];

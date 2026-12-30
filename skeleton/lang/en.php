@@ -247,4 +247,5 @@ return [
     'Delete :name?' => 'Delete :name?',
     'This cannot be undone.' => 'This cannot be undone.',
     'Save' => 'Save',
+    'Only the first 10,000 rows are here. Search to get the rest.' => 'Only the first 10,000 rows are here. Search to get the rest.',
 ];
