@@ -42,11 +42,11 @@ class QueueEdgeCaseTest extends TestCase
     public function testAFailingBeforeCallbackReleasesTheOverlapLock(): void
     {
         $this->application();
-        $fail = true;
+        $runs = 0;
         $event = (new Event(static function (): void {
         }))->withoutOverlapping();
-        $event->before(static function () use (&$fail): void {
-            if ($fail) {
+        $event->before(static function () use (&$runs): void {
+            if (++$runs === 1) {
                 throw new \RuntimeException('before failed');
             }
         });
@@ -56,7 +56,6 @@ class QueueEdgeCaseTest extends TestCase
         } catch (\RuntimeException) {
         }
 
-        $fail = false;
         self::assertTrue($event->run(), 'the task stayed locked');
     }
 
@@ -89,7 +88,7 @@ class QueueEdgeCaseTest extends TestCase
             $db->transaction(fn () => $queue->dispatch(new CommitJob('kept')));
             self::assertSame([], CommitJob::$ran, 'ran before the commit');
         });
-        self::assertSame(['kept'], CommitJob::$ran);
+        self::assertSame(['kept'], CommitJob::ran());
 
         try {
             $db->transaction(function () use ($queue): void {
@@ -114,10 +113,10 @@ class QueueEdgeCaseTest extends TestCase
         } catch (\RuntimeException) {
         }
 
-        self::assertSame(['kept'], CommitJob::$ran);
+        self::assertSame(['kept'], CommitJob::ran());
 
         $queue->dispatch(new CommitJob('no transaction'));
-        self::assertSame(['kept', 'no transaction'], CommitJob::$ran);
+        self::assertSame(['kept', 'no transaction'], CommitJob::ran());
     }
 
     private function application(): ArrayStore
@@ -145,5 +144,15 @@ class CommitJob extends Job
     public function handle(): void
     {
         self::$ran[] = $this->name;
+    }
+
+    /**
+     * @return list<string>
+     *
+     * @phpstan-impure
+     */
+    public static function ran(): array
+    {
+        return self::$ran;
     }
 }
