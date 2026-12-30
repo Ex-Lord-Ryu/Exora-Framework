@@ -12,6 +12,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   menjalankan method model yang bukan relasi (mis. `$car->forceDelete`).
 - `save()`, `delete()`, `increment()`, dan `refresh()` memakai primary key asli\n  baris itu; mengubah `id` tidak lagi menimpa baris lain. Key auto-increment\n  tidak pernah diubah oleh `save()`.
 - `commit()` yang gagal tidak lagi membiarkan transaksi terbuka.
+- Transaksi yang ditinggalkan sebuah job dibatalkan oleh worker, sehingga tulisan\n  job berikutnya tetap ter-commit.
 
 ## [1.11.0] - 2026-12-29
 
