@@ -46,6 +46,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   satu-satunya policy yang terdaftar.
 - Parameter route bertipe `int`/`float` yang tidak cocok (`/users/abc`) menjadi
   404, bukan error 500.
+- Header `Host` yang rusak tidak lagi membuat fatal error sebelum aplikasi
+  jalan; nama server dipakai sebagai gantinya.
 
 ## [1.11.0] - 2026-12-29
 
