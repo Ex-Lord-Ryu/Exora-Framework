@@ -39,10 +39,45 @@ class VerifyCsrfToken
             /** @var ResponseInterface $response */
             $response = $next($request);
 
-            return $response;
+            return $this->addCsrfCookie($request, $response);
         }
 
         throw new TokenMismatchException('CSRF token mismatch.');
+    }
+
+    /**
+     * The token as a cookie that scripts can read, so the JavaScript client can
+     * send it back as a header. The cookie itself is never accepted as proof.
+     */
+    private function addCsrfCookie(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    {
+        $config = $this->container->make(SessionConfig::class);
+        $csrf = $this->container->make(Csrf::class);
+
+        if (!$config instanceof SessionConfig || !$csrf instanceof Csrf) {
+            return $response;
+        }
+
+        // Read after the request: signing in gives a new token.
+        $parts = [
+            $config->csrfCookie . '=' . $csrf->token(),
+            'Max-Age=' . $config->lifetime * 60,
+            'Path=' . $config->path,
+            'SameSite=' . $config->sameSite,
+        ];
+
+        if (preg_match('/^\.?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/', $config->domain) === 1) {
+            $parts[] = 'Domain=' . $config->domain;
+        }
+
+        $https = $request->getUri()->getScheme() === 'https'
+            || strtolower($request->getHeaderLine('X-Forwarded-Proto')) === 'https';
+
+        if ($config->secure ?? $https) {
+            $parts[] = 'Secure';
+        }
+
+        return $response->withAddedHeader('Set-Cookie', implode('; ', $parts));
     }
 
     protected function isReading(ServerRequestInterface $request): bool
