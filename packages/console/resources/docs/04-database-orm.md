@@ -64,6 +64,10 @@ Schema::create('products', function (Blueprint $table): void {
 
 Migration adalah file di `database/migrations/` yang mengembalikan anonymous class turunan `Exora\Database\Migrations\Migration` dengan `up()` dan `down()`.
 
+Di MySQL dan PostgreSQL, hanya satu `migrate`/`migrate:rollback` berjalan pada
+satu waktu; deploy lain menunggu sampai 60 detik. Lewat PgBouncer mode
+`transaction`, lock ini tidak berlaku.
+
 Mengubah tabel yang sudah berisi data:
 
 ```php

@@ -14,6 +14,7 @@ class Migrator
         protected Connection $connection,
         protected string $path,
         protected string $table = 'migrations',
+        protected int $lockSeconds = 60,
     ) {
     }
 
@@ -121,6 +122,16 @@ class Migrator
      */
     public function run(?callable $each = null): array
     {
+        return $this->locked(fn (): array => $this->runPending($each));
+    }
+
+    /**
+     * @param (callable(string, float): void)|null $each
+     *
+     * @return list<string>
+     */
+    private function runPending(?callable $each): array
+    {
         $this->ensureRepository();
 
         $pending = $this->pendingMigrations();
@@ -157,6 +168,52 @@ class Migrator
     }
 
     /**
+     * One migrate or rollback at a time, so two servers deploying together do
+     * not run the same migration twice. SQLite needs no help: it is one file on
+     * one server, and its transaction rejects the second run.
+     *
+     * @param \Closure(): list<string> $work
+     *
+     * @return list<string>
+     */
+    private function locked(\Closure $work): array
+    {
+        $driver = $this->connection->getDriverName();
+
+        if (!in_array($driver, ['mysql', 'pgsql'], true)) {
+            return $work();
+        }
+
+        // MySQL lock names are shared by every database of the server.
+        $name = 'exora_migrate_' . md5($this->connection->getConfig('database') . '.' . $this->connection->getTablePrefix() . $this->table);
+        $deadline = microtime(true) + $this->lockSeconds;
+
+        while (!$this->tryLock($driver, $name)) {
+            if (microtime(true) >= $deadline) {
+                throw new MigrationException('Another migration is still running on this database.');
+            }
+
+            usleep(200_000);
+        }
+
+        try {
+            return $work();
+        } finally {
+            $this->connection->select($driver === 'mysql' ? 'select release_lock(?)' : 'select pg_advisory_unlock(hashtext(?))', [$name]);
+        }
+    }
+
+    private function tryLock(string $driver, string $name): bool
+    {
+        $row = $this->connection->selectOne(
+            $driver === 'mysql' ? 'select get_lock(?, 0) as locked' : 'select pg_try_advisory_lock(hashtext(?)) as locked',
+            [$name],
+        );
+
+        return (bool) ($row['locked'] ?? false);
+    }
+
+    /**
      * All or nothing where the database can undo a schema change. MySQL
      * commits each one by itself.
      */
@@ -177,6 +234,16 @@ class Migrator
      * @return list<string> names that were rolled back
      */
     public function rollback(?int $steps = null, ?callable $each = null): array
+    {
+        return $this->locked(fn (): array => $this->undo($steps, $each));
+    }
+
+    /**
+     * @param (callable(string, float): void)|null $each
+     *
+     * @return list<string>
+     */
+    private function undo(?int $steps, ?callable $each): array
     {
         $ran = $this->getRan();
 

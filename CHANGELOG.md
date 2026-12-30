@@ -30,6 +30,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   tidak meninggalkan skema setengah terhapus.
 - Eager load atas puluhan ribu induk dan `insert`/`upsert` massal dipecah menjadi
   beberapa query, tidak lagi gagal "too many variables".
+- Dua `migrate` bersamaan di MySQL tidak lagi menjalankan migration yang sama dua
+  kali: yang kedua menunggu.
 
 ## [1.11.0] - 2026-12-29
 

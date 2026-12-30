@@ -6,6 +6,7 @@ namespace Exora\Tests\Database;
 
 use Exora\Database\Connection;
 use Exora\Database\DatabaseManager;
+use Exora\Database\Migrations\MigrationException;
 use Exora\Database\Migrations\Migrator;
 use Exora\Database\Orm\Model;
 use Exora\Database\Schema;
@@ -245,6 +246,49 @@ class DriverCompatibilityTest extends TestCase
             $drop();
             $db->table('codes')->insert(['code' => 'b']);
         });
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_second_migrate_waits_for_the_first(string $driver): void
+    {
+        $db = $this->connect($driver);
+        $path = sys_get_temp_dir() . '/exora_lock_' . bin2hex(random_bytes(4));
+        mkdir($path);
+        file_put_contents($path . '/2026_01_01_000000_slow.php', <<<'PHP'
+            <?php
+            return new class extends \Exora\Database\Migrations\Migration {
+                public function up(): void { ($GLOBALS['whileMigrating'])(); }
+                public function down(): void {}
+            };
+            PHP);
+        $runs = 0;
+        $refused = null;
+        $GLOBALS['whileMigrating'] = function () use (&$runs, &$refused, $driver, $path): void {
+            if (++$runs > 1) {
+                return;
+            }
+
+            $other = new Connection(['driver' => $driver, ...(array) json_decode((string) getenv('EXORA_TEST_' . strtoupper($driver)), true)]);
+
+            try {
+                (new Migrator($other, $path, lockSeconds: 1))->run();
+            } catch (MigrationException $e) {
+                $refused = $e->getMessage();
+            }
+        };
+
+        try {
+            (new Migrator($db, $path))->run();
+            // The lock is gone once the first one is done.
+            self::assertSame([], (new Migrator($db, $path, lockSeconds: 1))->run());
+        } finally {
+            unlink($path . '/2026_01_01_000000_slow.php');
+            rmdir($path);
+            unset($GLOBALS['whileMigrating']);
+        }
+
+        self::assertSame(1, $runs, 'the migration ran twice');
+        self::assertStringContainsString('Another migration', (string) $refused);
     }
 
     private function connect(string $driver): Connection
