@@ -6,10 +6,12 @@ namespace Exora\Tests\Database;
 
 use Exora\Database\Connection;
 use Exora\Database\DatabaseManager;
+use Exora\Database\Migrations\MigrationException;
 use Exora\Database\Migrations\Migrator;
 use Exora\Database\Orm\Model;
 use Exora\Database\Schema;
 use Exora\Database\Schema\Blueprint;
+use Exora\Database\UniqueConstraintViolationException;
 use Exora\Queue\DatabaseDriver;
 use Exora\Queue\Job;
 use Exora\Validation\Factory;
@@ -174,6 +176,136 @@ class DriverCompatibilityTest extends TestCase
 
         $migrator->reset();
         $this->assertFalse(Schema::hasTable('jobs'));
+    }
+
+    #[DataProvider('drivers')]
+    public function test_a_caught_query_error_never_loses_writes_silently(string $driver): void
+    {
+        $db = $this->connect($driver);
+
+        Schema::create('codes', function (Blueprint $table): void {
+            $table->string('code')->primary();
+        });
+
+        $threw = false;
+
+        try {
+            $db->transaction(function () use ($db): void {
+                $db->table('codes')->insert(['code' => 'a']);
+
+                try {
+                    $db->table('codes')->insert(['code' => 'a']);
+                } catch (UniqueConstraintViolationException) {
+                }
+            });
+        } catch (\PDOException) {
+            $threw = true;
+        }
+
+        // Either the write is there, or the application was told it is not.
+        self::assertSame($threw ? 0 : 1, $db->table('codes')->count());
+        self::assertSame($driver === 'pgsql', $threw);
+        self::assertSame(0, $db->transactionLevel());
+
+        $db->transaction(fn () => $db->table('codes')->insert(['code' => 'b']));
+        self::assertSame($threw ? 1 : 2, $db->table('codes')->count());
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function servers(): array
+    {
+        return ['mysql' => ['mysql'], 'pgsql' => ['pgsql']];
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_dropped_connection_is_opened_again(string $driver): void
+    {
+        $db = $this->connect($driver);
+        Schema::create('codes', function (Blueprint $table): void {
+            $table->string('code')->primary();
+        });
+        $drop = function () use ($db, $driver): void {
+            $other = new Connection(['driver' => $driver, ...(array) json_decode((string) getenv('EXORA_TEST_' . strtoupper($driver)), true)]);
+            $id = $db->selectOne($driver === 'mysql' ? 'select connection_id() as id' : 'select pg_backend_pid() as id')['id'] ?? 0;
+            $other->statement($driver === 'mysql' ? 'kill ' . (int) $id : 'select pg_terminate_backend(' . (int) $id . ')');
+            usleep(300_000);
+        };
+
+        $drop();
+        self::assertSame(0, $db->table('codes')->count());
+
+        $drop();
+        $db->transaction(fn () => $db->table('codes')->insert(['code' => 'a']));
+        self::assertSame(1, $db->table('codes')->count());
+
+        // Inside a transaction the earlier writes are gone: the error must show.
+        $this->expectException(\PDOException::class);
+        $db->transaction(function () use ($db, $drop): void {
+            $drop();
+            $db->table('codes')->insert(['code' => 'b']);
+        });
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_second_migrate_waits_for_the_first(string $driver): void
+    {
+        $db = $this->connect($driver);
+        $path = sys_get_temp_dir() . '/exora_lock_' . bin2hex(random_bytes(4));
+        mkdir($path);
+        file_put_contents($path . '/2026_01_01_000000_slow.php', <<<'PHP'
+            <?php
+            return new class extends \Exora\Database\Migrations\Migration {
+                public function up(): void { ($GLOBALS['whileMigrating'])(); }
+                public function down(): void {}
+            };
+            PHP);
+        $runs = 0;
+        $refused = null;
+        $GLOBALS['whileMigrating'] = function () use (&$runs, &$refused, $driver, $path): void {
+            if (++$runs > 1) {
+                return;
+            }
+
+            $other = new Connection(['driver' => $driver, ...(array) json_decode((string) getenv('EXORA_TEST_' . strtoupper($driver)), true)]);
+
+            try {
+                (new Migrator($other, $path, lockSeconds: 1))->run();
+            } catch (MigrationException $e) {
+                $refused = $e->getMessage();
+            }
+        };
+
+        try {
+            (new Migrator($db, $path))->run();
+            // The lock is gone once the first one is done.
+            self::assertSame([], (new Migrator($db, $path, lockSeconds: 1))->run());
+        } finally {
+            unlink($path . '/2026_01_01_000000_slow.php');
+            rmdir($path);
+            unset($GLOBALS['whileMigrating']);
+        }
+
+        self::assertSame(1, $runs, 'the migration ran twice');
+        self::assertStringContainsString('Another migration', (string) $refused);
+    }
+
+    #[DataProvider('servers')]
+    public function test_a_primary_key_can_be_added_and_an_indexed_column_dropped(string $driver): void
+    {
+        $db = $this->connect($driver);
+        Schema::create('codes', function (Blueprint $table): void {
+            $table->string('code');
+            $table->string('slug')->unique();
+        });
+
+        Schema::table('codes', fn (Blueprint $table) => $table->primary('code'));
+        Schema::table('codes', fn (Blueprint $table) => $table->dropColumn('slug'));
+
+        $db->table('codes')->insert(['code' => 'a']);
+        $this->expectException(UniqueConstraintViolationException::class);
+        $db->table('codes')->insert(['code' => 'a']);
     }
 
     private function connect(string $driver): Connection

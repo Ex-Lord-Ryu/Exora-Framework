@@ -263,26 +263,39 @@ class Validator
      */
     protected function validateWildcard(string $pattern, array $rules): void
     {
-        $segments = explode('.', $pattern);
-        $starIndex = array_search('*', $segments, true);
+        foreach ($this->fields($this->data, explode('.', $pattern)) as $field) {
+            $this->validateField($field, $rules, Arr::has($this->data, $field), Arr::get($this->data, $field));
+        }
+    }
 
-        if ($starIndex === false) {
-            return;
+    /**
+     * The fields a wildcard rule is about, also those that are missing: unlike
+     * paths(), a name after the last "*" need not exist, so it can be required.
+     *
+     * @param list<string> $segments
+     *
+     * @return list<string>
+     */
+    private function fields(mixed $data, array $segments, string $prefix = ''): array
+    {
+        if (!in_array('*', $segments, true)) {
+            $rest = implode('.', $segments);
+
+            return [$prefix === '' ? $rest : ($rest === '' ? $prefix : "{$prefix}.{$rest}")];
         }
 
-        $prefix = implode('.', array_slice($segments, 0, $starIndex));
-        $suffix = implode('.', array_slice($segments, $starIndex + 1));
-        $values = Arr::get($this->data, $prefix);
+        $segment = array_shift($segments);
+        $fields = [];
 
-        if (!is_array($values)) {
-            return;
+        if (!is_array($data)) {
+            return [];
         }
 
-        foreach (array_keys($values) as $index) {
-            $field = $prefix . '.' . $index . ($suffix !== '' ? '.' . $suffix : '');
-            $value = Arr::get($this->data, $field);
-            $this->validateField($field, $rules, Arr::has($this->data, $field), $value);
+        foreach ($segment === '*' ? array_keys($data) : [$segment] as $key) {
+            array_push($fields, ...$this->fields($data[$key] ?? null, $segments, $prefix === '' ? (string) $key : "{$prefix}.{$key}"));
         }
+
+        return $fields;
     }
 
     /**
@@ -488,7 +501,7 @@ class Validator
         $other = Arr::get($this->data, $parameters[0] ?? '');
         $values = array_slice($parameters, 1);
 
-        if (!in_array((string) $other, $values, true)) {
+        if (($other !== null && !is_scalar($other)) || !in_array((string) $other, $values, true)) {
             return $value !== null && $value !== '' && $value !== [];
         }
 
@@ -557,7 +570,7 @@ class Validator
             return true;
         }
 
-        if (!is_string($value) || trim($value) === '') {
+        if (!is_string($value) || trim($value) === '' || str_contains($value, "\0")) {
             return false;
         }
 
@@ -731,7 +744,7 @@ class Validator
             return $value->format($format) === $value->format($format);
         }
 
-        if (!is_string($value)) {
+        if (!is_string($value) || str_contains($value, "\0")) {
             return false;
         }
 

@@ -288,11 +288,7 @@ class DatabaseDriver implements QueueDriver
 
             $records[] = new JobRecord(
                 (int) $row['id'],
-                $job ?? new class () extends Job {
-                    public function handle(): void
-                    {
-                    }
-                },
+                $job ?? new UnreadableJob(),
                 (string) $row['queue'],
                 0,
                 0,

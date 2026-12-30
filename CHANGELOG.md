@@ -4,6 +4,92 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.12.0] - 2026-12-30
+
+### Ditambah
+
+- Job dengan `$afterCommit = true` dikirim setelah transaksi commit, dan batal
+  bila rollback.
+- `withoutOverlapping($menit)` mengatur lama lock tugas terjadwal.
+- Adapter Svelte menerima `mount` dan `unmount`, sehingga berjalan di Svelte 5.
+
+### Diubah
+
+- `@exora/react` meminta `createElement` di opsinya, kecuali `React` tersedia
+  global.
+- Method model yang bukan relasi tidak lagi dipanggil lewat properti.
+- Nilai `.env` dalam tanda kutip (`"true"`, `"null"`) tetap teks.
+- Container meneruskan error dari dependensi yang gagal dibuat, bukan mengisi
+  parameternya dengan `null`.
+- `Response::stream()` menjalankan callback saat response dikirim, setelah
+  session disimpan; stream-nya tidak bisa di-seek.
+- Parameter route `int`/`float` yang tidak cocok menjadi 404.
+- Argumen tool AI divalidasi terhadap seluruh schema.
+
+### Diperbaiki
+
+- Membaca properti, `with()`, `whereHas()`, dan `withCount()` tidak lagi bisa
+  menjalankan method model yang bukan relasi (mis. `$car->forceDelete`).
+- `save()`, `delete()`, `increment()`, dan `refresh()` memakai primary key asli
+  baris itu; mengubah `id` tidak lagi menimpa baris lain. Key auto-increment
+  tidak pernah diubah oleh `save()`.
+- `commit()` yang gagal tidak lagi membiarkan transaksi terbuka.
+- Transaksi yang ditinggalkan sebuah job dibatalkan oleh worker, sehingga tulisan
+  job berikutnya tetap ter-commit.
+- Route web kini mengirim cookie `XSRF-TOKEN`, sehingga `post`, `put`, `delete`,
+  dan `stream` pada client JavaScript tidak lagi ditolak 419.
+- PostgreSQL: transaksi yang sudah batal karena query gagal kini melempar error
+  saat commit, bukan di-rollback diam-diam.
+- Koneksi yang diputus server disambung lagi di luar transaksi, sehingga
+  worker yang lama diam tidak berhenti.
+- `find()` dan `findOrFail()` mencari di `$primaryKey` model, bukan selalu di `id`.
+- `sync()` dan `attach()` berjalan dalam satu transaksi: satu id gagal tidak
+  meninggalkan pivot setengah tertulis.
+- `?page=` yang sangat besar menampilkan halaman kosong, bukan error 500.
+- `migrate:rollback` di SQLite dan PostgreSQL transaksional: `down()` yang gagal
+  tidak meninggalkan skema setengah terhapus.
+- Eager load atas puluhan ribu induk dan `insert`/`upsert` massal dipecah menjadi
+  beberapa query, tidak lagi gagal "too many variables".
+- Dua `migrate` bersamaan di MySQL tidak lagi menjalankan migration yang sama dua
+  kali: yang kedua menunggu.
+- `queue:retry` melewati job yang kelas atau datanya sudah tidak ada; job itu
+  tetap tercatat di failed jobs.
+- Windows: menulis session dan cache tidak lagi gagal saat request lain sedang
+  membaca berkasnya.
+- Berkas cache yang sudah kedaluwarsa dibersihkan sesekali saat menulis.
+- Kredensial dengan pengenal `null` atau kosong tidak lagi mengembalikan user pertama.
+- Ability yang didefinisikan dengan `Gate::define()` tidak lagi dikalahkan oleh
+  satu-satunya policy yang terdaftar.
+- Parameter route bertipe `int`/`float` yang tidak cocok (`/users/abc`) menjadi
+  404, bukan error 500.
+- Header `Host` yang rusak tidak lagi membuat fatal error sebelum aplikasi
+  jalan; nama server dipakai sebagai gantinya.
+- `Uploads::response()` mengirim berkas disk lokal langsung dari disk, tanpa
+  memuatnya penuh ke memori.
+- Tanggal berisi byte NUL gagal validasi pada `date` dan `date_format`.
+- Rule dengan dua `*` (`items.*.tags.*`) memeriksa setiap elemen dan tidak lagi
+  menolak data yang benar.
+- Template terkompilasi diganti secara atomik, sehingga request lain tidak
+  menjalankan berkas yang baru setengah tertulis.
+- Email yang sudah diterima server tidak lagi dianggap gagal (dan dikirim ulang)
+  hanya karena `QUIT` gagal.
+- Argumen tool AI divalidasi terhadap seluruh schema (rentang, `enum`, nilai
+  bersarang, `additionalProperties`), bukan hanya tipe tingkat atas.
+- Tool yang berhasil tidak lagi dilaporkan gagal bila hasilnya sulit di-encode,
+  dan `timeout()` agent membatasi juga request HTTP-nya.
+- Client JavaScript tidak mengirim token CSRF ke origin lain.
+- Jawaban `visit()` yang lambat tidak lagi menimpa halaman yang lebih baru.
+- Halaman hasil `make:crud`/`make:admin`: foto yang rusak atau terlalu besar menjadi
+  pesan validasi, bukan error 500.
+- Ekspor Excel hasil generator menulis keterangan bila berhenti di 10.000 baris.
+- `primary()` di `Schema::table()` tidak lagi diabaikan (SQLite melempar error);
+  SQLite kini mendukung `integer()->autoIncrement()` dan menghapus kolom yang
+  berindeks.
+- `before()` yang gagal tidak lagi mengunci tugas satu jam.
+- Adapter React tidak lagi memanggil komponen sebagai fungsi (hooks rusak).
+- `required_unless` yang membandingkan dengan array tidak lagi memunculkan
+  "Array to string conversion".
+
 ## [1.11.0] - 2026-12-29
 
 ### Ditambah

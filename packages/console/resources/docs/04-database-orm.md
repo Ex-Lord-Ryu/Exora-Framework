@@ -28,6 +28,11 @@ DB::table('users')->chunk(100, fn ($rows) => true);
 - Deadlock: `DB::transaction($callback, attempts: 3)` mengulang seluruh
   callback. Jangan kirim email atau memanggil API di dalamnya. Hanya transaksi
   terluar yang diulang.
+- Koneksi yang diputus server (worker yang lama diam) disambung lagi otomatis.
+  Di dalam transaksi errornya diteruskan, dan pengaturan `set session` hilang.
+- PostgreSQL membatalkan seluruh transaksi setelah satu query gagal, walau
+  errornya ditangkap: `commit` lalu melempar error. Untuk mencoba-coba, bungkus
+  query itu dalam `DB::transaction()` tersendiri.
 - Upsert: `upsert($rows, 'code', ['stock'])`, `insertOrIgnore($rows)`,
   `updateOrInsert($cocok, $nilai)`. Di MySQL, `insertOrIgnore` juga meloloskan
   kesalahan lain seperti teks yang dipotong.
@@ -41,6 +46,17 @@ DB::table('users')->chunk(100, fn ($rows) => true);
 `lockForUpdate()` juga berlaku pada `sum()`, `count()`, dan agregat lain di
 MySQL. PostgreSQL tidak bisa mengunci sambil menghitung dan melempar error: ambil
 barisnya dengan `get()` dulu.
+
+Method Query Builder lain:
+
+- Gabung: `leftJoin`, `rightJoin` (argumen seperti `join`).
+- Kondisi: `orWhere`, `whereNotIn`, `orWhereIn`, `whereNull`, `whereNotNull`,
+  `whereContains('name', $teks)` (mengandung teks; `%` dan `_` dari input
+  dianggap huruf biasa), `whereRaw('price > ?', [$batas])`,
+  `having('total', '>', 10)`.
+- Urutan: `latest()` / `oldest()` (bawaan kolom `created_at`), `reorder()`
+  membuang urutan sebelumnya, `forPage(2, 15)`.
+- Lain: `insertGetId([...])`, `truncate()`, `toSql()` untuk memeriksa query.
 
 ## Schema dan Migration
 
@@ -59,6 +75,10 @@ Schema::create('products', function (Blueprint $table): void {
 
 Migration adalah file di `database/migrations/` yang mengembalikan anonymous class turunan `Exora\Database\Migrations\Migration` dengan `up()` dan `down()`.
 
+Di MySQL dan PostgreSQL, hanya satu `migrate`/`migrate:rollback` berjalan pada
+satu waktu; deploy lain menunggu sampai 60 detik. Lewat PgBouncer mode
+`transaction`, lock ini tidak berlaku.
+
 Mengubah tabel yang sudah berisi data:
 
 ```php
@@ -71,6 +91,12 @@ Schema::table('products', function (Blueprint $table): void {
 `change()` mendefinisikan ulang kolom: tulis semua sifatnya, termasuk
 `nullable()` dan `default()`. Index dan foreign key yang ada tetap. Di SQLite,
 kolom primary key tidak bisa diubah.
+
+Tipe kolom lain: `bigInteger`, `unsignedInteger`, `unsignedBigInteger`,
+`double`, `time`, `mediumText`. Di `Schema::table()`: `dropColumn('a', 'b')`
+dan `renameColumn('lama', 'baru')`. Pada `Schema`: `rename('lama', 'baru')`,
+`hasTable('t')`, `hasColumn('t', 'c')`. `primary()` pada tabel yang sudah ada
+berlaku di MySQL dan PostgreSQL; SQLite menolaknya.
 
 ## Model
 
@@ -98,7 +124,12 @@ class Product extends Model
   `Sale::created(fn (Sale $sale) => ...)` atau `Sale::observe(SaleObserver::class)`.
   Listener `-ing` yang mengembalikan `false` membatalkan. Perubahan lewat query
   (`where()->update()`) tidak memicu event.
-- `cursor()`, `chunk()`, `paginate()` mengembalikan `ModelCollection` / `Paginator`.
+- `paginate()` mengembalikan `Paginator`; `cursor()` mengembalikan `Generator`; `chunk(100, fn (ModelCollection $rows) => ...)` mengembalikan `bool` (`false` bila callback menghentikannya).
+
+Bantuan lain: `Product::findMany([1, 2])`, `firstOrFail()`, `isDirty('price')`,
+`getDirty()` (perubahan yang belum disimpan), `wasRecentlyCreated()`. Dengan
+`SoftDeletes`: `Product::withTrashed()`, `Product::onlyTrashed()`, `trashed()`,
+`restore()`, dan `forceDelete()` untuk menghapus sungguhan.
 
 ## Perbedaan PostgreSQL
 
@@ -150,6 +181,20 @@ $car->loadMissing('branch');
 `fromSub`, dan `whereColumn('paid', 'total')` (dua argumen berarti sama dengan).
 Method `*Raw` memakai teks SQL apa adanya: nilai dari input masukkan lewat
 binding, jangan disambung ke teksnya.
+
+## Primary key
+
+`save()` dan `delete()` selalu mengenai baris tempat model itu dimuat. Mengubah
+key auto-increment diabaikan saat `save()`; natural key (`$incrementing = false`)
+bisa diganti, dan ditolak database bila sudah dipakai.
+
+## Method relasi
+
+Relasi adalah method `public` tanpa parameter wajib. Beri return type turunan
+`Relation` (`BelongsTo`, `HasMany`, dan seterusnya): method dengan return type
+lain, serta method milik `Model` dan `SoftDeletes`, tidak pernah dipanggil lewat
+properti, `with()`, atau `whereHas()`. Method tanpa return type masih dipanggil,
+jadi jangan biarkan method aksi (mis. `archive()`) tanpa `: void` atau `: bool`.
 
 ## Relasi polimorfik dan "through"
 

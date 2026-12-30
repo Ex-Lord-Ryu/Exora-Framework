@@ -52,8 +52,10 @@ class MorphTo extends Relation
                 continue;
             }
 
-            foreach ($class::query()->whereIn((new $class())->getKeyName(), array_values($ids))->get()->models() as $owner) {
-                $found[$type][(string) $owner->getKey()] = $owner;
+            foreach ($this->batches($ids) as $batch) {
+                foreach ($class::query()->whereIn((new $class())->getKeyName(), $batch)->get()->models() as $owner) {
+                    $found[$type][(string) $owner->getKey()] = $owner;
+                }
             }
         }
 

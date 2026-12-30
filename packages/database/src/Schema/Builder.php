@@ -79,6 +79,17 @@ class Builder
             }
         }
 
+        // SQLite refuses to drop a column that an index still names.
+        foreach ($this->getIndexes($blueprint->table) as $index) {
+            if (
+                array_diff($index['columns'], $blueprint->dropColumns) === []
+                && !str_starts_with($index['name'], 'sqlite_autoindex')
+                && !in_array($index['name'], array_column($drops, 'name'), true)
+            ) {
+                $drops[] = ['type' => 'index', 'name' => $index['name']];
+            }
+        }
+
         $blueprint->drops = $drops;
         $blueprint->columns = $columns;
     }

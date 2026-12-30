@@ -87,6 +87,19 @@ export class ExoraClient {
         return null;
     }
 
+    /**
+     * The token proves a request came from this site: never hand it to another.
+     */
+    private isOwnOrigin(url: string): boolean {
+        const own = typeof location !== 'undefined' ? location : undefined;
+
+        if (!own) {
+            return true;
+        }
+
+        return new URL(url, own.href).origin === own.origin;
+    }
+
     private buildUrl(path: string, query?: RequestOptions['query']): string {
         const url = /^https?:\/\//i.test(path) ? path : this.baseUrl + (path.startsWith('/') ? path : '/' + path);
 
@@ -124,7 +137,9 @@ export class ExoraClient {
             }
         }
 
-        if (!options.skipCsrf && !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) {
+        const url = this.buildUrl(path, options.query);
+
+        if (!options.skipCsrf && !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && this.isOwnOrigin(url)) {
             const token = this.readCookie(this.csrfCookie);
 
             if (token && !headers[this.csrfHeader]) {
@@ -132,7 +147,7 @@ export class ExoraClient {
             }
         }
 
-        const response = await this.fetchImpl(this.buildUrl(path, options.query), {
+        const response = await this.fetchImpl(url, {
             method,
             headers,
             body,
@@ -190,13 +205,14 @@ export class ExoraClient {
             Accept: 'text/event-stream',
         };
 
-        const token = this.readCookie(this.csrfCookie);
+        const url = this.buildUrl(path);
+        const token = this.isOwnOrigin(url) ? this.readCookie(this.csrfCookie) : null;
 
         if (token) {
             headers[this.csrfHeader] = token;
         }
 
-        const response = await this.fetchImpl(this.buildUrl(path), {
+        const response = await this.fetchImpl(url, {
             method: 'POST',
             headers,
             body: JSON.stringify(body),

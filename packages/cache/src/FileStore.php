@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Exora\Cache;
 
+use Exora\Core\Support\AtomicFile;
+
 /**
  * File-based cache store: one serialized file per key with atomic writes and
  * an expiry timestamp.
  */
 class FileStore implements CacheStore
 {
-    public function __construct(protected string $directory)
+    /**
+     * @param int $pruneChance one write in this many also removes expired
+     *                         files; 0 never does
+     */
+    public function __construct(protected string $directory, protected int $pruneChance = 1000)
     {
     }
 
@@ -45,9 +51,9 @@ class FileStore implements CacheStore
     private function read(string $key): ?array
     {
         $file = $this->path($key);
-        $content = is_file($file) ? @file_get_contents($file) : false;
+        $content = AtomicFile::read($file);
 
-        if ($content === false) {
+        if ($content === null) {
             return null;
         }
 
@@ -107,14 +113,33 @@ class FileStore implements CacheStore
             'expires_at' => $seconds !== null ? time() + max(0, $seconds) : null,
         ]);
 
-        $file = $this->path($key);
-        $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $written = AtomicFile::write($this->path($key), $payload);
 
-        if (@file_put_contents($tmp, $payload, LOCK_EX) === false) {
-            return false;
+        if ($this->pruneChance > 0 && random_int(1, $this->pruneChance) === 1) {
+            $this->prune();
         }
 
-        return @rename($tmp, $file);
+        return $written;
+    }
+
+    /**
+     * Remove the files of entries that have expired. Returns how many.
+     */
+    public function prune(): int
+    {
+        $removed = 0;
+
+        foreach (glob(rtrim($this->directory, '/\\') . DIRECTORY_SEPARATOR . '*.cache') ?: [] as $file) {
+            // No objects are built: only the expiry matters here.
+            $data = @unserialize((string) AtomicFile::read($file), ['allowed_classes' => false]);
+            $expiresAt = is_array($data) ? ($data['expires_at'] ?? null) : null;
+
+            if (is_int($expiresAt) && time() >= $expiresAt && @unlink($file)) {
+                $removed++;
+            }
+        }
+
+        return $removed;
     }
 
     public function forget(string $key): bool

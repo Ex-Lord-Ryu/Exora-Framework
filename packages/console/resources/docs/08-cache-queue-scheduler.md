@@ -16,6 +16,8 @@ cache()->flush();
 - TTL menerima detik, `DateInterval`, `DateTimeInterface`, atau `null` (selamanya).
 - `cache()->flexible($key, $ttl, $callback)` memakai lock agar tidak stampede.
 
+Juga: `forever($key, $value)`, `has($key)`, `missing($key)`.
+
 ## Queue
 
 ```php
@@ -34,8 +36,13 @@ dispatch(new SendWelcomeEmailJob('a@test.test'));
 - Driver `sync` (langsung dijalankan) dan `database` (tabel `jobs`, `failed_jobs`).
 - Tabel dibuat oleh migration `create_jobs_table` dari skeleton; jalankan `php exora migrate`.
 - Worker: `php exora queue:work [--queue=default] [--once] [--max-jobs=N]`.
+- Transaksi database yang belum ditutup saat `handle()` selesai atau gagal
+  di-rollback oleh worker dan dicatat di log. Pakai `DB::transaction()`.
 - Job gagal di-retry dengan backoff sampai `$tries`, lalu pindah ke `failed_jobs`.
 - Job yang ditinggalkan worker mati diambil lagi setelah `retry_after` detik (`config/queue.php`, default 90). Nilainya harus lebih lama dari job terlama, kalau tidak job bisa jalan dua kali.
+- Dispatch di dalam transaksi: pasang `public bool $afterCommit = true;` pada
+  job supaya baru dikirim setelah commit (koneksi default), dan batal bila
+  rollback. Tanpa itu, worker Redis bisa berjalan sebelum datanya ada.
 - `php exora queue:failed`, `php exora queue:retry <id|all>`, `php exora queue:flush`.
 
 ## Scheduler
@@ -51,6 +58,15 @@ return function (Schedule $schedule): void {
     $schedule->command('echo hello')->everyFiveMinutes()->withoutOverlapping();
 };
 ```
+
+Frekuensi: `everyMinute`, `everyTwoMinutes`, `everyFiveMinutes`,
+`everyTenMinutes`, `everyFifteenMinutes`, `everyThirtyMinutes`, `hourly`,
+`hourlyAt(15)`, `daily`, `dailyAt('03:00')`, `weekly`, `monthly`, `yearly`.
+
+`withoutOverlapping()` melewati jadwal selama yang sebelumnya masih berjalan.
+Lock-nya kedaluwarsa setelah 60 menit supaya tugas yang mati tidak terkunci
+selamanya; untuk tugas yang lebih lama, `withoutOverlapping(180)`.
+`runInBackground()` tidak berpengaruh: tugas berjalan bergantian.
 
 Satu entri cron menjalankan `php exora schedule:run` tiap menit. `php exora schedule:list` menampilkan jadwal.
 

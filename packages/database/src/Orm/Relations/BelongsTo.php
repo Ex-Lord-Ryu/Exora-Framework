@@ -67,8 +67,8 @@ class BelongsTo extends Relation
         /** @var array<string, Model> $dictionary */
         $dictionary = [];
 
-        if ($keys !== []) {
-            foreach ($this->relatedQuery()->whereIn($this->ownerKey, array_values($keys))->get()->models() as $related) {
+        foreach ($this->batches($keys) as $batch) {
+            foreach ($this->relatedQuery()->whereIn($this->ownerKey, $batch)->get()->models() as $related) {
                 $key = $related->getAttribute($this->ownerKey);
 
                 if ($key !== null) {

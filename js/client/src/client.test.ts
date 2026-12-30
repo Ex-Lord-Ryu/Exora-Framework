@@ -144,4 +144,26 @@ describe('ExoraClient', () => {
 
         await expect(client.stream('/chat/stream', { message: 'hi' })).rejects.toMatchObject({ status: 401 });
     });
+
+    it('keeps the CSRF token from other origins', async () => {
+        vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=secret' });
+        vi.stubGlobal('location', { href: 'https://app.test/page', origin: 'https://app.test' });
+        const sent: Array<string | undefined> = [];
+        const client = new ExoraClient({
+            fetch: (async (_url: string, init: RequestInit) => {
+                sent.push((init.headers as Record<string, string>)['X-CSRF-TOKEN']);
+
+                return new Response(null, { status: 204 });
+            }) as unknown as typeof fetch,
+        });
+
+        await client.post('/own');
+        await client.post('https://app.test/own');
+        await client.post('https://other.test/hook');
+        await client.post('//other.test/hook');
+        await client.stream('https://other.test/chat', {});
+        vi.unstubAllGlobals();
+
+        expect(sent).toEqual(['secret', 'secret', undefined, undefined, undefined]);
+    });
 });

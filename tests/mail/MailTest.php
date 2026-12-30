@@ -102,6 +102,16 @@ class MailTest extends TestCase
         (new SmtpTransport([]))->send(Message::to('a@example.test')->subject('x'));
     }
 
+    public function testAMessageTheServerTookIsNotReportedFailedWhenQuitIs(): void
+    {
+        $message = Message::to('a@example.test')->from('hangup@example.test')->subject('x')->text('y');
+
+        // A failure here would send the queued mail a second time.
+        $transcript = $this->deliver(['encryption' => 'none'], $message);
+
+        self::assertStringContainsString('QUIT', $transcript);
+    }
+
     /**
      * Send through a minimal SMTP server in a child process.
      *

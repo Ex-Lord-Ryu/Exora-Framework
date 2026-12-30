@@ -167,14 +167,17 @@ abstract class Model implements ArrayAccess, JsonSerializable
         return $this->getKeyName();
     }
 
-    public static function find(int|string $id, string $column = 'id'): ?static
+    /**
+     * Looks in the primary key, or in $column when one is given.
+     */
+    public static function find(int|string $id, string $column = ''): ?static
     {
-        $model = static::query()->where($column, '=', $id)->first();
+        $model = static::query()->find($id, $column);
 
         return $model instanceof static ? $model : null;
     }
 
-    public static function findOrFail(int|string $id, string $column = 'id'): static
+    public static function findOrFail(int|string $id, string $column = ''): static
     {
         $model = static::find($id, $column);
 
@@ -468,7 +471,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
             return $this->relations[$key];
         }
 
-        if (method_exists($this, $key)) {
+        if (RelationMethod::exists($this, $key)) {
             $relation = $this->{$key}();
 
             if ($relation instanceof Relation) {
@@ -838,8 +841,24 @@ abstract class Model implements ArrayAccess, JsonSerializable
         return true;
     }
 
+    /**
+     * The key of the row this model was loaded from, whatever the attribute
+     * says now.
+     */
+    private function savedKey(): mixed
+    {
+        return $this->original[$this->getKeyName()] ?? $this->getKey();
+    }
+
     protected function performUpdate(): bool
     {
+        $keyName = $this->getKeyName();
+
+        // The database hands out an incrementing key; a save never changes it.
+        if ($this->getIncrementing() && isset($this->original[$keyName])) {
+            $this->attributes[$keyName] = $this->original[$keyName];
+        }
+
         $dirty = $this->getDirty();
 
         if ($this->usesTimestamps() && $dirty !== []) {
@@ -861,7 +880,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
             $query->withTrashed();
         }
 
-        $query->where($this->getKeyName(), '=', $this->getKey())->update($dirty);
+        $query->where($this->getKeyName(), '=', $this->savedKey())->update($dirty);
         $this->changes = $dirty;
         $this->syncOriginal();
 
@@ -905,7 +924,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
             $query->withTrashed();
         }
 
-        $deleted = $query->where($this->getKeyName(), '=', $this->getKey())->forceDelete();
+        $deleted = $query->where($this->getKeyName(), '=', $this->savedKey())->forceDelete();
         $this->exists = false;
         $this->fire('deleted');
 
@@ -938,7 +957,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
             $query->withTrashed();
         }
 
-        $changed = $query->where($this->getKeyName(), '=', $this->getKey())->getQuery()->increment($column, $amount, $extra);
+        $changed = $query->where($this->getKeyName(), '=', $this->savedKey())->getQuery()->increment($column, $amount, $extra);
 
         $this->attributes[$column] = ($this->attributes[$column] ?? 0) + $amount;
         $this->attributes = $extra + $this->attributes;
@@ -1032,7 +1051,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
             $query->withTrashed();
         }
 
-        $fresh = $query->where($this->getKeyName(), '=', $this->getKey())->first();
+        $fresh = $query->where($this->getKeyName(), '=', $this->savedKey())->first();
 
         if ($fresh instanceof static) {
             $this->attributes = $fresh->attributes;
@@ -1046,7 +1065,7 @@ abstract class Model implements ArrayAccess, JsonSerializable
 
     public function fresh(): ?static
     {
-        $model = $this->newQuery()->where($this->getKeyName(), '=', $this->getKey())->first();
+        $model = $this->newQuery()->where($this->getKeyName(), '=', $this->savedKey())->first();
 
         return $model instanceof static ? $model : null;
     }

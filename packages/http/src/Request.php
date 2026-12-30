@@ -549,6 +549,12 @@ class Request implements ServerRequestInterface
     {
         $scheme = (!empty($server['HTTPS']) && $server['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = (string) ($server['HTTP_HOST'] ?? $server['SERVER_NAME'] ?? 'localhost');
+
+        // The Host header is whatever the sender typed.
+        if (preg_match('/^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+)(:([0-9]{1,4}|[1-5][0-9]{4}))?$/', $host) !== 1) {
+            $host = (string) ($server['SERVER_NAME'] ?? '');
+            $host = preg_match('/^[A-Za-z0-9._-]+$/', $host) === 1 ? $host : 'localhost';
+        }
         $requestUri = (string) ($server['REQUEST_URI'] ?? '/');
 
         if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $requestUri)) {

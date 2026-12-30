@@ -67,6 +67,8 @@ export interface AdapterOptions<Component = unknown> {
 
 export class AdapterCore<Component = unknown> {
     private page: PagePayload | null = null;
+    /** Counts navigations, so that only the newest one is shown. */
+    private latest = 0;
     private readonly fetchImpl: typeof fetch;
 
     constructor(private readonly options: AdapterOptions<Component>) {
@@ -92,6 +94,7 @@ export class AdapterCore<Component = unknown> {
      * parse the JSON payload and render the resolved component.
      */
     async visit(url: string, root?: Element | null): Promise<PagePayload> {
+        const visit = ++this.latest;
         const response = await this.fetchImpl(url, {
             method: 'GET',
             headers: {
@@ -114,7 +117,10 @@ export class AdapterCore<Component = unknown> {
             version: typeof data.version === 'string' ? data.version : undefined,
         };
 
-        this.apply(page, root ?? this.options.root ?? document.getElementById('app'));
+        // A slower, older visit must not replace a newer page.
+        if (visit === this.latest) {
+            this.apply(page, root ?? this.options.root ?? document.getElementById('app'));
+        }
 
         return page;
     }

@@ -82,4 +82,26 @@ describe('adapter core', () => {
 
         expect(() => adapter.mount({ component: 'Home', props: {}, url: '/' })).toThrow(/root element/);
     });
+
+    it('drops an answer that arrives after a later visit', async () => {
+        const answers: Record<string, (response: Response) => void> = {};
+        const render = vi.fn();
+        const adapter = new AdapterCore({
+            resolve: (name: string) => name,
+            render,
+            fetch: ((url: string) => new Promise<Response>((done) => { answers[url] = done; })) as unknown as typeof fetch,
+            root: document.createElement('div'),
+        });
+        const page = (component: string) => new Response(JSON.stringify({ component }), { headers: { 'Content-Type': 'application/json' } });
+
+        const slow = adapter.visit('/slow');
+        const fast = adapter.visit('/fast');
+        answers['/fast']!(page('Fast'));
+        await fast;
+        answers['/slow']!(page('Slow'));
+        await slow;
+
+        expect(adapter.currentPage?.component).toBe('Fast');
+        expect(render).toHaveBeenCalledTimes(1);
+    });
 });

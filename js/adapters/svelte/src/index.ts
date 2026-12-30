@@ -6,20 +6,23 @@ export { createAdapter, readPagePayload, parsePagePayload, PAGE_SCRIPT_ID } from
 export type SvelteComponent = new (options: { target: Element; props: Record<string, unknown> }) => unknown;
 
 export interface SvelteAdapterOptions {
-    /** Map of component name => Svelte component constructor. */
-    components: Record<string, SvelteComponent>;
+    /** Map of component name => Svelte component. */
+    components: Record<string, any>;
+    /** Svelte 5: its mount and unmount. Without them components are classes (Svelte 4). */
+    mount?: (component: any, options: { target: Element; props: Record<string, unknown> }) => any;
+    unmount?: (instance: any) => void;
     root?: Element | null;
     fetch?: typeof fetch;
     onNavigate?: (page: PagePayload) => void;
 }
 
 /**
- * Create an Exora adapter for Svelte. Each render instantiates the component
- * with `new Component({ target, props })`; the previous instance is destroyed
- * when it exposes `$destroy()`.
+ * Create an Exora adapter for Svelte. With Svelte 5 pass `mount` and `unmount`
+ * from "svelte"; Svelte 4 components are instantiated with
+ * `new Component({ target, props })` and destroyed with `$destroy()`.
  */
 export function createSvelteAdapter(options: SvelteAdapterOptions): AdapterCore<SvelteComponent> {
-    let instance: { $destroy?: () => void } | null = null;
+    let instance: any = null;
 
     const adapterOptions: AdapterOptions<SvelteComponent> = {
         resolve: (name: string) => {
@@ -32,8 +35,17 @@ export function createSvelteAdapter(options: SvelteAdapterOptions): AdapterCore<
             return component;
         },
         render: (component, props, root) => {
-            instance?.$destroy?.();
-            instance = new component({ target: root, props }) as { $destroy?: () => void };
+            if (instance !== null) {
+                if (options.unmount) {
+                    options.unmount(instance);
+                } else {
+                    instance.$destroy?.();
+                }
+            }
+
+            instance = options.mount
+                ? options.mount(component, { target: root, props })
+                : new (component as SvelteComponent)({ target: root, props });
         },
         root: options.root,
         fetch: options.fetch,

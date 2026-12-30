@@ -42,6 +42,11 @@ $request->only('name', 'email');
 $request->all();
 ```
 
+Lainnya: `has('q')`, `except(['_token'])`, `fullUrl()`, `isMethod('post')`,
+`userAgent()`, `ajax()`, dan `wantsJson()`. Route: `Route::any()` untuk semua
+method, `Route::match(['GET', 'POST'], ...)` untuk beberapa. Parameter bertipe
+`int` atau `float` yang tidak cocok dengan alamatnya menjadi 404.
+
 ## Response
 
 ```php

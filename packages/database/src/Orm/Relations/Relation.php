@@ -75,6 +75,18 @@ abstract class Relation
     }
 
     /**
+     * Keys in lists small enough for one query: a database accepts only so many
+     * values in a statement.
+     *
+     * @param array<int|string, mixed> $keys
+     * @return list<list<mixed>>
+     */
+    protected function batches(array $keys): array
+    {
+        return array_chunk(array_values($keys), 10_000);
+    }
+
+    /**
      * Group eager-loaded models by a key attribute.
      *
      * @param list<Model> $models
@@ -94,8 +106,8 @@ abstract class Relation
 
         $dictionary = [];
 
-        if ($keys !== []) {
-            foreach ($this->relatedQuery()->whereIn($foreignKeyColumn, array_values($keys))->get()->models() as $related) {
+        foreach ($this->batches($keys) as $batch) {
+            foreach ($this->relatedQuery()->whereIn($foreignKeyColumn, $batch)->get()->models() as $related) {
                 $foreign = $related->getAttribute($foreignKeyColumn);
 
                 if ($foreign !== null) {

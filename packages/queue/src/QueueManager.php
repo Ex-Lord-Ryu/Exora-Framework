@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Exora\Queue;
 
 use Exora\Core\Container\Container;
+use Exora\Database\Connection;
 use Exora\Database\DatabaseManager;
 use Exora\Redis\Client;
 
@@ -57,6 +58,21 @@ class QueueManager
      * Dispatch a job to the queue.
      */
     public function dispatch(Job $job, ?string $queue = null, int $delay = 0): void
+    {
+        $manager = $job->afterCommit && $this->container->has(DatabaseManager::class)
+            ? $this->container->make(DatabaseManager::class)
+            : null;
+
+        if ($manager instanceof DatabaseManager) {
+            $manager->connection()->afterCommit(fn () => $this->push($job, $queue, $delay));
+
+            return;
+        }
+
+        $this->push($job, $queue, $delay);
+    }
+
+    private function push(Job $job, ?string $queue, int $delay): void
     {
         // The sync driver runs the job here and now.
         if ($this->driver instanceof SyncDriver) {
@@ -140,8 +156,15 @@ class QueueManager
             return;
         }
 
+        $levels = $this->transactionLevels();
+
         try {
-            $this->runWithin($job, $record->timeout);
+            try {
+                $this->runWithin($job, $record->timeout);
+            } finally {
+                // Before the job's result is written, or it joins the leftover.
+                $this->rollBackLeftovers($job, $levels);
+            }
         } catch (\Throwable $e) {
             $this->handleFailure($record, $e);
 
@@ -155,6 +178,54 @@ class QueueManager
 
         $this->driver->delete($record);
         $this->releaseLock($job);
+    }
+
+    /**
+     * The connections a job can reach, with their transaction depth.
+     *
+     * @return list<array{Connection, int}>
+     */
+    private function transactionLevels(): array
+    {
+        $connections = [];
+
+        if ($this->driver instanceof DatabaseDriver) {
+            $connections[] = \Closure::bind(fn (): Connection => $this->connection, $this->driver, DatabaseDriver::class)();
+        }
+
+        $manager = $this->container->has(DatabaseManager::class) ? $this->container->make(DatabaseManager::class) : null;
+
+        if ($manager instanceof DatabaseManager) {
+            $configured = $manager->getConfig()['connections'] ?? [];
+
+            foreach (array_keys(is_array($configured) ? $configured : []) as $name) {
+                // Creating one does not open it.
+                $connections[] = $manager->connection((string) $name);
+            }
+        }
+
+        return array_map(static fn (Connection $db): array => [$db, $db->transactionLevel()], $connections);
+    }
+
+    /**
+     * A worker reuses its connections: a transaction one job left open would
+     * swallow the writes of every job after it.
+     *
+     * @param list<array{Connection, int}> $levels
+     */
+    private function rollBackLeftovers(Job $job, array $levels): void
+    {
+        foreach ($levels as [$connection, $level]) {
+            if ($connection->transactionLevel() <= $level) {
+                continue;
+            }
+
+            error_log('Job [' . $job::class . "] left a transaction open on [{$connection->getName()}]; it was rolled back.");
+
+            while ($connection->transactionLevel() > $level) {
+                $connection->rollBack();
+            }
+        }
     }
 
     /**
@@ -217,7 +288,8 @@ class QueueManager
     }
 
     /**
-     * Retry a failed job by its failed_jobs id.
+     * Retry a failed job by its failed_jobs id. False when there is no such
+     * job, or when its payload cannot be read: then it stays listed.
      */
     public function retry(int $id): bool
     {
@@ -227,6 +299,11 @@ class QueueManager
             }
 
             $job = $failed->job;
+
+            if ($job instanceof UnreadableJob) {
+                return false;
+            }
+
             $job->tries = max($job->tries, 1);
 
             $this->driver->push($job, $failed->queue);

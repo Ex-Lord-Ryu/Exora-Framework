@@ -45,7 +45,12 @@ class SmtpTransport implements Transport
 
             $this->command('DATA', 354);
             $this->command($this->compose($message) . "\r\n.", 250);
-            $this->command('QUIT', 221);
+
+            try {
+                $this->command('QUIT', 221);
+            } catch (MailException) {
+                // The message is already accepted: failing now would send it again.
+            }
         } finally {
             if (is_resource($this->socket)) {
                 fclose($this->socket);

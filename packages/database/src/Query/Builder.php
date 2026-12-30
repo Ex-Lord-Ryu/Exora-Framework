@@ -498,9 +498,7 @@ class Builder
             return 0;
         }
 
-        $rows = $this->rows($values);
-
-        return $this->connection->affectingStatement($this->grammar->compileInsertOrIgnore($this, $rows), $this->flatten($rows));
+        return $this->inBatches($this->rows($values), fn (array $batch): int => $this->connection->affectingStatement($this->grammar->compileInsertOrIgnore($this, $batch), $this->flatten($batch)));
     }
 
     /**
@@ -528,7 +526,7 @@ class Builder
             $this->assertColumn($column);
         }
 
-        return $this->connection->affectingStatement($this->grammar->compileUpsert($this, $rows, $uniqueBy, $update), $this->flatten($rows));
+        return $this->inBatches($rows, fn (array $batch): int => $this->connection->affectingStatement($this->grammar->compileUpsert($this, $batch, $uniqueBy, $update), $this->flatten($batch)));
     }
 
     /**
@@ -580,6 +578,24 @@ class Builder
         }
 
         return $rows;
+    }
+
+    /**
+     * Send rows in as many statements as their values need, all or nothing.
+     *
+     * @param non-empty-list<array<string, mixed>>                $rows
+     * @param \Closure(non-empty-list<array<string, mixed>>): int $send
+     */
+    private function inBatches(array $rows, \Closure $send): int
+    {
+        // Within the value limit of SQLite, MySQL, and PostgreSQL.
+        $batches = array_chunk($rows, max(1, intdiv(30_000, max(1, count($rows[0])))));
+
+        if (count($batches) === 1) {
+            return $send($batches[0]);
+        }
+
+        return $this->connection->transaction(fn (): int => array_sum(array_map($send, $batches)));
     }
 
     /**
@@ -861,7 +877,8 @@ class Builder
 
     public function forPage(int $page, int $perPage = 15): static
     {
-        $page = max(1, $page);
+        // A page from the address bar must not overflow the offset.
+        $page = max(1, min($page, intdiv(PHP_INT_MAX, max(1, $perPage))));
 
         return $this->limit($perPage)->offset(($page - 1) * $perPage);
     }
@@ -1105,9 +1122,9 @@ class Builder
         // Returns true when at least one row is affected; callers needing row counts should use insertGetId() or affectingStatement().
 
         if (array_is_list($values) && is_array($values[0])) {
-            $rows = $this->rows($values);
+            $this->inBatches($this->rows($values), fn (array $rows): int => $this->connection->affectingStatement($this->grammar->compileInsertBatch($this, $rows), $this->flatten($rows)));
 
-            return $this->connection->affectingStatement($this->grammar->compileInsertBatch($this, $rows), $this->flatten($rows)) >= 0;
+            return true;
         }
 
         /** @var array<string, mixed> $values */

@@ -28,7 +28,7 @@ class Paginator implements Countable, IteratorAggregate, JsonSerializable
             ? ($request->getQueryParams()['page'] ?? 1)
             : ($_GET['page'] ?? 1);
 
-        return is_numeric($page) ? max(1, (int) $page) : 1;
+        return is_numeric($page) ? max(1, min((int) $page, 1_000_000_000_000)) : 1;
     }
 
     /**

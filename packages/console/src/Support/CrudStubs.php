@@ -131,10 +131,15 @@ class %Class%Controller
         [$query] = $this->listing($request);
         $rows = [];
 
-        foreach ($query->limit(10000)->get() as $%one%) {
+        // One more than is shown, to know whether something was left out.
+        foreach ($query->limit(10001)->get() as $%one%) {
             $rows[] = [
                 %exportcells%
             ];
+        }
+
+        if (count($rows) > 10000) {
+            $rows[10000] = [__('Only the first 10,000 rows are here. Search to get the rest.')];
         }
 
         return Excel::download('%table%.xlsx', $rows, [%exportheadings%]);
@@ -249,10 +254,15 @@ class %Class%Controller
         [$query] = $this->listing($request);
         $rows = [];
 
-        foreach ($query->limit(10000)->get() as $%one%) {
+        // One more than is shown, to know whether something was left out.
+        foreach ($query->limit(10001)->get() as $%one%) {
             $rows[] = [
                 %exportcells%
             ];
+        }
+
+        if (count($rows) > 10000) {
+            $rows[10000] = [__('Only the first 10,000 rows are here. Search to get the rest.')];
         }
 
         return Excel::download('%table%.xlsx', $rows, [%exportheadings%]);

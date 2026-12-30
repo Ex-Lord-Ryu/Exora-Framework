@@ -51,6 +51,8 @@ class MakeCrudCommand extends Command
         'Name' => 'Nama',
         'Description' => 'Deskripsi',
         'Export' => 'Ekspor',
+        'Only the first 10,000 rows are here. Search to get the rest.' => 'Hanya 10.000 baris pertama. Gunakan pencarian untuk mendapat sisanya.',
+        'This photo cannot be read. Try another one.' => 'Foto ini tidak bisa dibaca. Coba foto lain.',
         'View' => 'Lihat',
         'Remove' => 'Hapus',
         'Current file' => 'Berkas saat ini',
@@ -449,9 +451,21 @@ class MakeCrudCommand extends Command
         $taken = '';
 
         foreach ($uploads as $field) {
+            $store = "\$values['{$field->name}'] = Uploads::{$field->type}(\$file, '{$names['%table%']}');";
+
+            // A picture that is damaged or too large is the sender's to fix.
+            if ($field->type === 'image') {
+                $store = "try {\n                {$store}\n"
+                    . "            } catch (ImageException) {\n"
+                    . "                Uploads::forget(...array_values(\$values));\n"
+                    . "                \$message = __('This photo cannot be read. Try another one.');\n"
+                    . "                throw new ValidationException(\$message, ['{$field->name}' => [\$message]]);\n"
+                    . '            }';
+            }
+
             $taken .= "\n        \$file = \$request->request()->file('{$field->name}');\n\n"
                 . "        if (Uploads::given(\$file)) {\n"
-                . "            \$values['{$field->name}'] = Uploads::{$field->type}(\$file, '{$names['%table%']}');\n"
+                . "            {$store}\n"
                 . ($field->nullable ? "        } elseif (\$request->request()->input('remove_{$field->name}')) {\n            \$values['{$field->name}'] = null;\n" : '')
                 . "        }\n";
         }
@@ -536,6 +550,10 @@ class MakeCrudCommand extends Command
 
         if (str_contains($controller, 'Uploads::')) {
             array_push($needed, 'Exora\\Http\\Exception\\NotFoundHttpException', 'Exora\\Http\\Uploads');
+        }
+
+        if (str_contains($controller, 'catch (ImageException)')) {
+            array_push($needed, 'Exora\\Http\\Exception\\ValidationException', 'Exora\\Image\\ImageException');
         }
 
         // The stubs may have either kind of line ending.

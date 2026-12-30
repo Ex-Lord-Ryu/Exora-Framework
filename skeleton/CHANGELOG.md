@@ -5,6 +5,15 @@ Semua perubahan penting proyek ini dicatat di file ini.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versi mengikuti [Semantic Versioning](https://semver.org/).
 Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
+## [1.12.0] - 2026-12-30
+
+### Ditambah
+
+- `REDIS_USERNAME`, `REDIS_DB`, `S3_PREFIX`, `S3_PATH_STYLE`, dan
+  `AI_CONVERSATIONS` sebagai contoh di `.env.example`.
+
+Membutuhkan `exora/exora` 1.12.0.
+
 ## [1.11.0] - 2026-12-29
 
 ### Ditambah

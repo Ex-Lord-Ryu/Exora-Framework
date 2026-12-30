@@ -60,22 +60,36 @@ class Uploads
      */
     public static function response(mixed $path, string $name): Response
     {
-        $contents = is_string($path) && $path !== '' ? storage()->get($path) : null;
+        $body = null;
+        $type = '';
 
-        if ($contents === null) {
+        if (is_string($path) && $path !== '') {
+            $disk = storage();
+
+            if ($disk instanceof \Exora\Storage\LocalDisk) {
+                // Read while it is sent, not loaded whole first.
+                $resource = $disk->exists($path) ? fopen($disk->path($path), 'rb') : false;
+                $body = $resource === false ? null : new Message\Stream($resource);
+                $type = (string) $disk->mimeType($path);
+            } elseif (($contents = $disk->get($path)) !== null) {
+                $body = Message\Stream::fromString($contents);
+                $type = (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+            }
+        }
+
+        if ($body === null) {
             return Response::make('', 404);
         }
 
         $extension = strtolower(pathinfo((string) $path, PATHINFO_EXTENSION));
-        $type = (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
         $picture = in_array($type, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true);
         $name = preg_replace('/[^A-Za-z0-9_-]/', '', $name) . ($extension === '' ? '' : ".{$extension}");
 
-        return Response::make($contents, 200, [
+        return Response::make('', 200, [
             'Content-Type' => $picture ? $type : 'application/octet-stream',
             'Content-Disposition' => ($picture ? 'inline' : 'attachment') . '; filename="' . $name . '"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=0, no-cache',
-        ]);
+        ])->withBody($body);
     }
 }

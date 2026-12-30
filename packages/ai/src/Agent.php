@@ -170,7 +170,12 @@ abstract class Agent
                     model: $this->model,
                     system: $this->systemPrompt($tools),
                     tools: array_values(array_map(static fn (Tool $tool): array => $tool->toDefinition(), $tools)),
-                    options: array_merge(['max_tokens' => 1024], $this->options),
+                    options: array_merge(
+                        ['max_tokens' => 1024],
+                        $this->options,
+                        // One request may not outlast what is left of the run.
+                        ['http_timeout' => max(1, min((int) ($this->options['http_timeout'] ?? 60), (int) ceil($this->timeout - (microtime(true) - $startedAt))))],
+                    ),
                 );
 
                 if ($this->onStepCallback !== null) {
@@ -330,7 +335,8 @@ abstract class Agent
 
         try {
             $result = $tool->execute($call->arguments);
-            $content = is_string($result) ? $result : (string) json_encode($result, JSON_THROW_ON_ERROR);
+            // It ran: what cannot be encoded is replaced, never called a failure.
+            $content = is_string($result) ? $result : (string) json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
             $executed[] = ['name' => $call->name, 'arguments' => $call->arguments, 'result' => $result, 'error' => null];
 
             return ['content' => $content, 'error' => null];

@@ -149,6 +149,10 @@ class BindingAndThrottleTest extends TestCase
         $this->assertSame('application/octet-stream', $response->getHeaderLine('Content-Type'));
         $this->assertStringStartsWith('attachment;', $response->getHeaderLine('Content-Disposition'));
         $this->assertSame(404, \Exora\Http\Uploads::response('cars/none.png', 'x')->getStatusCode());
+        // Sent from the disk, so a large file does not have to fit in memory.
+        $this->assertSame('<script>alert(1)</script>', (string) $response->getBody());
+        $this->assertStringEndsWith('a.html', (string) $response->getBody()->getMetadata('uri'));
+        unset($response);
         \Exora\Http\Uploads::forget('cars/a.html', null);
         $this->assertFalse(storage()->exists('cars/a.html'));
         @rmdir($directory . '/cars');

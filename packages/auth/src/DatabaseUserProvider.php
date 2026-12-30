@@ -38,15 +38,18 @@ class DatabaseUserProvider implements UserProvider
      */
     public function retrieveByCredentials(array $credentials): ?Authenticatable
     {
+        unset($credentials['password']);
+
+        // Without something to look for, the first user would be "found".
+        if ($credentials === [] || in_array(null, $credentials, true)) {
+            return null;
+        }
+
         $query = $this->connection->table($this->table);
 
         foreach ($credentials as $key => $value) {
-            if ($key === 'password') {
-                continue;
-            }
-
-            if (!is_string($key) || $value === null) {
-                continue;
+            if (!is_string($key)) {
+                return null;
             }
 
             $query->where($key, '=', $value);

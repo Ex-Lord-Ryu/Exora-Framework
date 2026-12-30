@@ -197,11 +197,7 @@ class RedisDriver implements QueueDriver
             $row = (array) @unserialize((string) $stored, ['allowed_classes' => false]);
             $payload = (string) ($row['payload'] ?? '');
             // Keep the failed job listed even if its payload is unreadable.
-            $job = $this->job($payload) ?? new class () extends Job {
-                public function handle(): void
-                {
-                }
-            };
+            $job = $this->job($payload) ?? new UnreadableJob();
             $records[] = new JobRecord((int) $id, $job, (string) ($row['queue'] ?? 'default'), 0, 0, 0, 0, 0, $payload);
         }
 
