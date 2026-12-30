@@ -92,10 +92,6 @@ class VerifyCsrfToken
         foreach ($this->except as $except) {
             $pattern = '/' . trim($except, '/');
 
-            if ($pattern === '/' . trim($except, '/') && (str_ends_with($except, '*') || $except === '/')) {
-                // wildcard support: "api/*"
-            }
-
             if ($pattern === $path || str_ends_with($except, '*') && str_starts_with($path, rtrim($pattern, '*'))) {
                 return true;
             }
