@@ -16,6 +16,11 @@ class SqliteGrammar extends Grammar
 
     protected function typeDefinition(ColumnDefinition $column): string
     {
+        // SQLite numbers rows only for a column typed exactly like this.
+        if ($column->autoIncrement && in_array($column->type, ['integer', 'bigInteger'], true)) {
+            return 'integer primary key autoincrement';
+        }
+
         return match ($column->type) {
             'increments', 'bigIncrements' => 'integer primary key autoincrement',
             'string' => 'varchar(' . ($column->parameters[0] ?? 255) . ')',
@@ -109,6 +114,11 @@ class SqliteGrammar extends Grammar
     public function columnDefinition(ColumnDefinition $column): string
     {
         return $this->columnSql($column);
+    }
+
+    public function compileAddPrimary(string $table, array $columns): string
+    {
+        throw new \LogicException("SQLite cannot add a primary key to [{$table}]; define it when the table is created.");
     }
 
     public function compileDropColumn(string $table, string $column): string

@@ -74,6 +74,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Halaman hasil `make:crud`/`make:admin`: foto yang rusak atau terlalu besar menjadi
   pesan validasi, bukan error 500.
 - Ekspor Excel hasil generator menulis keterangan bila berhenti di 10.000 baris.
+- `primary()` di `Schema::table()` tidak lagi diabaikan (SQLite melempar error);
+  SQLite kini mendukung `integer()->autoIncrement()` dan menghapus kolom yang
+  berindeks.
 
 ## [1.11.0] - 2026-12-29
 

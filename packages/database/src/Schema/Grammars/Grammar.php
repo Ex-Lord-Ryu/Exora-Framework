@@ -60,7 +60,23 @@ abstract class Grammar
             $statements[] = $this->compileRenameColumn($blueprint->table, $rename['from'], $rename['to']);
         }
 
+        foreach ($blueprint->commands as $command) {
+            if ($command['type'] === 'primary') {
+                $statements[] = $this->compileAddPrimary($blueprint->table, $command['columns']);
+            }
+        }
+
         return [...$statements, ...$this->compileIndexes($blueprint)];
+    }
+
+    /**
+     * @param list<string> $columns
+     */
+    public function compileAddPrimary(string $table, array $columns): string
+    {
+        $columns = implode(', ', array_map(fn (string $c): string => $this->quote($c), $columns));
+
+        return 'alter table ' . $this->quote($table) . " add primary key ({$columns})";
     }
 
     /**

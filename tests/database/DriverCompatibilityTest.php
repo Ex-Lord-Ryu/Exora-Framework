@@ -291,6 +291,23 @@ class DriverCompatibilityTest extends TestCase
         self::assertStringContainsString('Another migration', (string) $refused);
     }
 
+    #[DataProvider('servers')]
+    public function test_a_primary_key_can_be_added_and_an_indexed_column_dropped(string $driver): void
+    {
+        $db = $this->connect($driver);
+        Schema::create('codes', function (Blueprint $table): void {
+            $table->string('code');
+            $table->string('slug')->unique();
+        });
+
+        Schema::table('codes', fn (Blueprint $table) => $table->primary('code'));
+        Schema::table('codes', fn (Blueprint $table) => $table->dropColumn('slug'));
+
+        $db->table('codes')->insert(['code' => 'a']);
+        $this->expectException(UniqueConstraintViolationException::class);
+        $db->table('codes')->insert(['code' => 'a']);
+    }
+
     private function connect(string $driver): Connection
     {
         $config = ['driver' => 'sqlite', 'database' => ':memory:'];
