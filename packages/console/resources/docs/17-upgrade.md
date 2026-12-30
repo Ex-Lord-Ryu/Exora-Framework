@@ -1,6 +1,6 @@
 # Upgrade
 
-## Dari 1.11.0 ke versi berikutnya (perbaikan hasil audit)
+## Dari 1.11.0 ke 1.12.0 (perbaikan hasil audit)
 
 ```
 composer update exora/exora

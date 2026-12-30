@@ -4,7 +4,27 @@ Semua perubahan penting Exora Framework dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [Semantic Versioning](https://semver.org/). Gunakan hanya bagian **Ditambah**, **Diubah**, **Diperbaiki**, dan **Dihapus**.
 
-## [Unreleased]
+## [1.12.0] - 2026-12-30
+
+### Ditambah
+
+- Job dengan `$afterCommit = true` dikirim setelah transaksi commit, dan batal
+  bila rollback.
+- `withoutOverlapping($menit)` mengatur lama lock tugas terjadwal.
+- Adapter Svelte menerima `mount` dan `unmount`, sehingga berjalan di Svelte 5.
+
+### Diubah
+
+- `@exora/react` meminta `createElement` di opsinya, kecuali `React` tersedia
+  global.
+- Method model yang bukan relasi tidak lagi dipanggil lewat properti.
+- Nilai `.env` dalam tanda kutip (`"true"`, `"null"`) tetap teks.
+- Container meneruskan error dari dependensi yang gagal dibuat, bukan mengisi
+  parameternya dengan `null`.
+- `Response::stream()` menjalankan callback saat response dikirim, setelah
+  session disimpan; stream-nya tidak bisa di-seek.
+- Parameter route `int`/`float` yang tidak cocok menjadi 404.
+- Argumen tool AI divalidasi terhadap seluruh schema.
 
 ### Diperbaiki
 
@@ -34,10 +54,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   kali: yang kedua menunggu.
 - `queue:retry` melewati job yang kelas atau datanya sudah tidak ada; job itu
   tetap tercatat di failed jobs.
-- `before()` yang gagal tidak lagi mengunci tugas satu jam;
-  `withoutOverlapping($menit)` mengatur lama lock.
-- Job dengan `$afterCommit = true` baru dikirim setelah transaksi commit, dan
-  batal bila rollback.
 - Windows: menulis session dan cache tidak lagi gagal saat request lain sedang
   membaca berkasnya.
 - Berkas cache yang sudah kedaluwarsa dibersihkan sesekali saat menulis.
@@ -48,16 +64,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   404, bukan error 500.
 - Header `Host` yang rusak tidak lagi membuat fatal error sebelum aplikasi
   jalan; nama server dipakai sebagai gantinya.
-- `Response::stream()` menulis saat response dikirim, bukan menampung seluruh isi
-  dulu. Callback berjalan setelah session disimpan dan tidak bisa seek.
 - `Uploads::response()` mengirim berkas disk lokal langsung dari disk, tanpa
   memuatnya penuh ke memori.
 - Tanggal berisi byte NUL gagal validasi pada `date` dan `date_format`.
 - Rule dengan dua `*` (`items.*.tags.*`) memeriksa setiap elemen dan tidak lagi
   menolak data yang benar.
-- Nilai `.env` dalam tanda kutip (`"true"`, `"null"`) tetap teks.
-- Container meneruskan error dari dependensi yang gagal dibuat, bukan diam-diam
-  mengisi parameternya dengan `null`.
 - Template terkompilasi diganti secara atomik, sehingga request lain tidak
   menjalankan berkas yang baru setengah tertulis.
 - Email yang sudah diterima server tidak lagi dianggap gagal (dan dikirim ulang)
@@ -66,10 +77,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   bersarang, `additionalProperties`), bukan hanya tipe tingkat atas.
 - Tool yang berhasil tidak lagi dilaporkan gagal bila hasilnya sulit di-encode,
   dan `timeout()` agent membatasi juga request HTTP-nya.
-- Adapter React tidak lagi memanggil komponen sebagai fungsi (hooks rusak):
-  oper `createElement` di opsinya, kecuali `React` tersedia global.
 - Client JavaScript tidak mengirim token CSRF ke origin lain.
-- Adapter Svelte berjalan di Svelte 5 bila diberi `mount` dan `unmount`.
 - Jawaban `visit()` yang lambat tidak lagi menimpa halaman yang lebih baru.
 - Halaman hasil `make:crud`/`make:admin`: foto yang rusak atau terlalu besar menjadi
   pesan validasi, bukan error 500.
@@ -77,6 +85,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - `primary()` di `Schema::table()` tidak lagi diabaikan (SQLite melempar error);
   SQLite kini mendukung `integer()->autoIncrement()` dan menghapus kolom yang
   berindeks.
+- `before()` yang gagal tidak lagi mengunci tugas satu jam.
+- Adapter React tidak lagi memanggil komponen sebagai fungsi (hooks rusak).
+- `required_unless` yang membandingkan dengan array tidak lagi memunculkan
+  "Array to string conversion".
 
 ## [1.11.0] - 2026-12-29
 
