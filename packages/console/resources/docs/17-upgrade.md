@@ -1,5 +1,29 @@
 # Upgrade
 
+## Dari 1.11.0 ke versi berikutnya (perbaikan hasil audit)
+
+```
+composer update exora/exora
+php exora view:clear
+```
+
+Berlaku otomatis. Periksa bila aplikasi Anda bergantung pada perilaku lama:
+
+- Method model yang bukan relasi tidak lagi dipanggil lewat properti. Beri
+  relasi return type turunan `Relation`.
+- `find()` memakai `$primaryKey` model.
+- `.env`: `"true"` dan `"null"` dalam kutip kini teks. Hapus kutipnya bila yang
+  dimaksud nilai boolean.
+- Container tidak lagi mengisi `null` saat dependensi gagal dibuat.
+- `Response::stream()` menjalankan callback saat response dikirim, setelah
+  session disimpan; stream-nya tidak bisa di-seek.
+- Parameter route `int`/`float` yang tidak cocok menjadi 404.
+- Argumen tool AI divalidasi terhadap seluruh schema.
+- `@exora/react`: oper `createElement` dari `react` di opsi adapter.
+
+Halaman `make:crud` yang sudah dibuat tidak berubah. Untuk menangani foto rusak
+dan ekspor terpotong di sana, bandingkan dengan hasil generator yang baru.
+
 ## Dari 1.10.0 ke 1.11.0
 
 ```
