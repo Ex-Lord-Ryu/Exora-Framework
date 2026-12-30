@@ -60,6 +60,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   mengisi parameternya dengan `null`.
 - Template terkompilasi diganti secara atomik, sehingga request lain tidak
   menjalankan berkas yang baru setengah tertulis.
+- Email yang sudah diterima server tidak lagi dianggap gagal (dan dikirim ulang)
+  hanya karena `QUIT` gagal.
 
 ## [1.11.0] - 2026-12-29
 

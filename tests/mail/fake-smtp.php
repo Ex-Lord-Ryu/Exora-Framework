@@ -27,6 +27,11 @@ while (($line = fgets($client)) !== false) {
     $line = rtrim($line, "\r\n");
     $log .= $line . "\n";
 
+    // A server that drops the line after it took the message.
+    if ($line === 'QUIT' && str_contains($log, 'MAIL FROM:<hangup')) {
+        break;
+    }
+
     if ($data) {
         if ($line === '.') {
             $data = false;
