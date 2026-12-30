@@ -8,6 +8,7 @@ use Exora\Core\Application;
 use Exora\Core\Config\Repository;
 use Exora\Core\Support\Locale;
 use Exora\Core\Support\Maintenance;
+use Exora\Http\Exception\NotFoundHttpException;
 use Exora\Http\Exception\Handler;
 use Exora\Http\Exception\HttpException;
 use Exora\Http\Exception\MaintenanceException;
@@ -434,9 +435,10 @@ class HttpKernel
             return $value;
         }
 
+        // An address that does not fit the type names no page.
         return match ($type->getName()) {
-            'int' => preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : $value,
-            'float' => is_numeric($value) ? (float) $value : $value,
+            'int' => preg_match('/^-?\d+$/', $value) === 1 && is_int($value + 0) ? (int) $value : throw new NotFoundHttpException(),
+            'float' => is_numeric($value) ? (float) $value : throw new NotFoundHttpException(),
             'bool' => in_array(strtolower($value), ['1', 'true', 'on', 'yes'], true),
             default => $value,
         };
