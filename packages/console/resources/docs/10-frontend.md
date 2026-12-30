@@ -37,7 +37,8 @@ await api.stream('/chat/stream', { message: 'Halo' }, {
 });
 ```
 
-- CSRF otomatis: cookie `XSRF-TOKEN` → header `X-CSRF-TOKEN` untuk request non-GET.
+- CSRF otomatis: route web mengirim cookie `XSRF-TOKEN`, dan client menyalinnya
+  ke header `X-CSRF-TOKEN` untuk request non-GET ke origin yang sama.
 - Error HTTP dilempar sebagai `HttpError` dengan `status` dan `body`.
 
 ## Adapter SPA (React, Vue, Svelte)
@@ -59,11 +60,24 @@ public function show(Request $request): mixed
 Client:
 
 ```ts
+import { createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { createReactAdapter } from '@exora/react';
 
-const adapter = createReactAdapter({ components: { 'Products/Show': ProductShow } }, (element, root) => render(element, root));
+let view: Root | undefined;
+const adapter = createReactAdapter(
+    { components: { 'Products/Show': ProductShow }, createElement },
+    (element, root) => (view ??= createRoot(root)).render(element),
+);
 adapter.mount();                       // dari payload tertanam
 await adapter.visit('/products/7');    // navigasi client-side
 ```
+
+Svelte 5: `createSvelteAdapter({ components, mount, unmount })`, keduanya dari
+`'svelte'`. Tanpa itu komponen dianggap class Svelte 4.
+
+`visit()` tidak mengubah alamat di browser; lakukan di `onNavigate` bila perlu
+(`history.pushState`, dan `popstate` untuk tombol kembali). Bila dua `visit()`
+berdekatan, hanya yang terakhir yang ditampilkan.
 
 Tersedia `@exora/adapter-core`, `@exora/react`, `@exora/vue`, `@exora/svelte`.
