@@ -20,6 +20,9 @@ class Response implements ResponseInterface
     /** @var iterable<string>|null */
     protected ?iterable $streamChunks = null;
 
+    /** Writes the body of a stream() response; not run until it is needed. */
+    protected ?\Closure $writer = null;
+
     /** @var array<int, string> */
     public const PHRASES = [
         100 => 'Continue',
@@ -162,24 +165,16 @@ class Response implements ResponseInterface
 
     /**
      * Create a streaming response from a callable that receives an output stream
-     * and writes chunks to it.
+     * and writes chunks to it. It runs while the response is sent, after the
+     * headers and after the session was saved, and cannot seek in the stream.
      *
      * @param callable(resource): void $callback
      * @param array<string, string|list<string>> $headers
      */
     public static function stream(callable $callback, int $status = 200, array $headers = []): self
     {
-        $resource = fopen('php://temp', 'r+b');
-
-        if ($resource === false) {
-            throw new \RuntimeException('Unable to open temporary stream for streaming response.');
-        }
-
-        $callback($resource);
-        rewind($resource);
-
         $response = new self('', $status, $headers);
-        $response->body = new Stream($resource);
+        $response->writer = \Closure::fromCallable($callback);
 
         return $response;
     }
@@ -213,7 +208,29 @@ class Response implements ResponseInterface
 
     public function getBody(): StreamInterface
     {
+        if ($this->body === null && $this->writer !== null) {
+            // Someone wants the whole body now: collect what would be sent.
+            $resource = fopen('php://temp', 'r+b');
+
+            if ($resource === false) {
+                throw new \RuntimeException('Unable to open temporary stream for streaming response.');
+            }
+
+            ($this->writer)($resource);
+            rewind($resource);
+            $this->body = new Stream($resource);
+        }
+
         return $this->body ??= Stream::fromString();
+    }
+
+    public function withBody(StreamInterface $body): static
+    {
+        $new = clone $this;
+        $new->body = $body;
+        $new->writer = null;
+
+        return $new;
     }
 
     public function sendHeaders(): static
@@ -246,6 +263,17 @@ class Response implements ResponseInterface
                 }
 
                 @flush();
+            }
+
+            return $this;
+        }
+
+        if ($this->writer !== null && $this->body === null) {
+            $output = fopen('php://output', 'wb');
+
+            if ($output !== false) {
+                ($this->writer)($output);
+                fclose($output);
             }
 
             return $this;

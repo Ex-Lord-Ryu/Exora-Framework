@@ -48,6 +48,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   404, bukan error 500.
 - Header `Host` yang rusak tidak lagi membuat fatal error sebelum aplikasi
   jalan; nama server dipakai sebagai gantinya.
+- `Response::stream()` menulis saat response dikirim, bukan menampung seluruh isi
+  dulu. Callback berjalan setelah session disimpan dan tidak bisa seek.
 
 ## [1.11.0] - 2026-12-29
 
