@@ -56,6 +56,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 - Rule dengan dua `*` (`items.*.tags.*`) memeriksa setiap elemen dan tidak lagi
   menolak data yang benar.
 - Nilai `.env` dalam tanda kutip (`"true"`, `"null"`) tetap teks.
+- Container meneruskan error dari dependensi yang gagal dibuat, bukan diam-diam
+  mengisi parameternya dengan `null`.
 
 ## [1.11.0] - 2026-12-29
 

@@ -296,6 +296,12 @@ class Container implements ContainerInterface
                 try {
                     return $this->make($className);
                 } catch (BindingResolutionException $e) {
+                    // An error thrown while building it is a fault to report,
+                    // not a sign that nothing provides it.
+                    if ($e->getPrevious() !== null) {
+                        throw $e;
+                    }
+
                     if ($parameter->isDefaultValueAvailable()) {
                         return $parameter->getDefaultValue();
                     }
