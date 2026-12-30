@@ -460,7 +460,7 @@ class MakeCrudCommand extends Command
                     . "                Uploads::forget(...array_values(\$values));\n"
                     . "                \$message = __('This photo cannot be read. Try another one.');\n"
                     . "                throw new ValidationException(\$message, ['{$field->name}' => [\$message]]);\n"
-                    . "            }";
+                    . '            }';
             }
 
             $taken .= "\n        \$file = \$request->request()->file('{$field->name}');\n\n"

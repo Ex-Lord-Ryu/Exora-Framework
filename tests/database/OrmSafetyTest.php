@@ -6,7 +6,6 @@ namespace Exora\Tests\Database;
 
 use Exora\Database\Connection;
 use Exora\Database\DatabaseManager;
-use Exora\Database\Migrations\Migrator;
 use Exora\Database\Orm\Model;
 use Exora\Database\Orm\RelationNotFoundException;
 use PHPUnit\Framework\TestCase;
