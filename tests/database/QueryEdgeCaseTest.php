@@ -72,7 +72,7 @@ class QueryEdgeCaseTest extends TestCase
         self::assertCount(0, $page->items());
         self::assertSame(1, $page->total());
         self::assertCount(0, $this->db->table('items')->forPage(PHP_INT_MAX, 15)->get());
-        self::assertIsString($page->links());
+        self::assertSame('', (string) $page->links());
     }
 
     public function testAFailedRollbackLeavesTheSchemaUnchanged(): void
