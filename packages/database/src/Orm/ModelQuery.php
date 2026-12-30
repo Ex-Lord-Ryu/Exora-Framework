@@ -349,15 +349,16 @@ class ModelQuery
         return $model;
     }
 
-    public function find(int|string $id, string $column = 'id'): ?Model
+    public function find(int|string $id, string $column = ''): ?Model
     {
+        $column = $column === '' ? $this->model->getKeyName() : $column;
         $query = clone $this;
         $query->getQuery()->groupWheres();
 
         return $query->where($column, '=', $id)->first();
     }
 
-    public function findOrFail(int|string $id, string $column = 'id'): Model
+    public function findOrFail(int|string $id, string $column = ''): Model
     {
         $model = $this->find($id, $column);
 

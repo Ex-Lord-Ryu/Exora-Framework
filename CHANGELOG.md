@@ -22,6 +22,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
   saat commit, bukan di-rollback diam-diam.
 - Koneksi yang diputus server disambung lagi di luar transaksi, sehingga
   worker yang lama diam tidak berhenti.
+- `find()` dan `findOrFail()` mencari di `$primaryKey` model, bukan selalu di `id`.
 
 ## [1.11.0] - 2026-12-29
 

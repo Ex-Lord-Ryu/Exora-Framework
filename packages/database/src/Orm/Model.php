@@ -167,14 +167,17 @@ abstract class Model implements ArrayAccess, JsonSerializable
         return $this->getKeyName();
     }
 
-    public static function find(int|string $id, string $column = 'id'): ?static
+    /**
+     * Looks in the primary key, or in $column when one is given.
+     */
+    public static function find(int|string $id, string $column = ''): ?static
     {
-        $model = static::query()->where($column, '=', $id)->first();
+        $model = static::query()->find($id, $column);
 
         return $model instanceof static ? $model : null;
     }
 
-    public static function findOrFail(int|string $id, string $column = 'id'): static
+    public static function findOrFail(int|string $id, string $column = ''): static
     {
         $model = static::find($id, $column);
 
